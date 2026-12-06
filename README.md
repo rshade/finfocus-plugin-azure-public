@@ -1,5 +1,8 @@
 # finfocus-plugin-azure-public
 
+![FinFocus](assets/finfocus-logo-horizontal-light.svg#gh-light-mode-only)
+![FinFocus](assets/finfocus-logo-horizontal-dark.svg#gh-dark-mode-only)
+
 [![Test](https://github.com/rshade/finfocus-plugin-azure-public/actions/workflows/test.yml/badge.svg)](https://github.com/rshade/finfocus-plugin-azure-public/actions/workflows/test.yml)
 
 A Live/Runtime gRPC plugin for FinFocus that estimates Azure infrastructure
