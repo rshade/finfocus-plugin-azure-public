@@ -33,7 +33,7 @@ actionlint = "1.7.12"
 vale = "3.20.0"
 
 # Review comments on GitHub pull requests.
-"aqua:reviewdog/reviewdog" = "0.21.0"
+"aqua:reviewdog/reviewdog" = "0.21.3"
 
 # ---------------------------------------------------------------- openspec
 
