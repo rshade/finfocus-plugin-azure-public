@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.1.1...v0.1.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ci:** track the Vale vocabulary and fail on Vale runtime errors ([#110](https://github.com/rshade/finfocus-plugin-azure-public/issues/110)) ([e1bb987](https://github.com/rshade/finfocus-plugin-azure-public/commit/e1bb98755fbc9d78d391c38c64e18fd11545ac22))
+
+
+### Documentation
+
+* add the FinFocus logo to the README ([#122](https://github.com/rshade/finfocus-plugin-azure-public/issues/122)) ([00bda92](https://github.com/rshade/finfocus-plugin-azure-public/commit/00bda92bce5796784a5416041c79527d2c79dca4))
+* link the Azure Retail Prices API and FinFocus from the README ([#116](https://github.com/rshade/finfocus-plugin-azure-public/issues/116)) ([d9d25a0](https://github.com/rshade/finfocus-plugin-azure-public/commit/d9d25a05b9e957ed85955b0cdb83119fb0001c4c))
+* link the FinFocus docs at finfocus.dev ([#117](https://github.com/rshade/finfocus-plugin-azure-public/issues/117)) ([0b7cd78](https://github.com/rshade/finfocus-plugin-azure-public/commit/0b7cd78c209717ec65dcdb04cb7db5c40d50952e))
+* **readme:** link FinFocus to finfocus.dev ([#125](https://github.com/rshade/finfocus-plugin-azure-public/issues/125)) ([899ecaf](https://github.com/rshade/finfocus-plugin-azure-public/commit/899ecaf021480c22a3c425e482e48ee061cb7997))
+
 ## [0.1.1](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.1.0...v0.1.1) (2026-10-05)
 
 
