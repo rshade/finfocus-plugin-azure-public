@@ -11,7 +11,7 @@ costs by querying the Azure Retail Prices API.
 This plugin integrates the
 [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices)
 from [Microsoft Azure](https://azure.microsoft.com/en-us) and is a plugin for
-[FinFocus](https://github.com/rshade/finfocus), the Pulumi cost CLI.
+[FinFocus](https://finfocus.dev/), the Pulumi cost CLI.
 See the [FinFocus docs page for this plugin](https://finfocus.dev/docs/plugins/azure-public/).
 
 ## Purpose
