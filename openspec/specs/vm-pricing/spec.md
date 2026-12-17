@@ -18,9 +18,6 @@ that amount under the `compute` breakdown key, SHALL use pricing category
 (`azure:compute/virtualMachine:VirtualMachine`) and native (`azure-native:compute:VirtualMachine`)
 tokens SHALL produce the same quote. A row with an empty product name SHALL still be priceable.
 
-Tests: `TestGetProjectedCostVMIncludesBreakdownAndCategory`, `TestAzureNativeVMQuoteMatchesAzure`,
-`TestSelectVMItemSkipsWindowsAndEmbeddedSpot`, `TestSelectVMItemEmptyProductNamePricesItem`
-
 #### Scenario: Standard_B1s in eastus
 
 - **WHEN** `GetProjectedCost` is called for `Standard_B1s` in `eastus` and the row costs 0.0104
@@ -32,6 +29,8 @@ Tests: `TestGetProjectedCostVMIncludesBreakdownAndCategory`, `TestAzureNativeVMQ
 - **WHEN** the candidate rows are a `Spotlight` row and a real `Spot` row and Spot is requested
 - **THEN** the real `Spot` row is selected
 
+Tested by: TestGetProjectedCostVMIncludesBreakdownAndCategory, TestAzureNativeVMQuoteMatchesAzure, TestSelectVMItemSkipsWindowsAndEmbeddedSpot, TestSelectVMItemEmptyProductNamePricesItem
+
 ### Requirement: Priority selects on-demand or Spot
 
 The VM quote SHALL read tag `priority` case-insensitively. An empty value or `Regular` SHALL
@@ -40,10 +39,6 @@ price the on-demand row with category Standard and a `billing_detail` that says 
 `billing_detail` that says `Spot`. Any other value (`Low`, `LowPriority`) SHALL return
 `InvalidArgument`. A Spot request with no Spot row SHALL return `NotFound`. `EstimateCost` SHALL
 apply the same rule to attribute `priority`.
-
-Tests: `TestGetProjectedCostSpotVMFromFixture`, `TestPriorityRegularIsOnDemand`,
-`TestPriorityLowStaysInvalid`, `TestGetProjectedCostSpotMissingIsNotFound`,
-`TestGetProjectedCostSpotOverGRPC`, `TestEstimateCostSpotD2sV3Eastus`
 
 #### Scenario: Spot priority
 
@@ -61,13 +56,13 @@ Tests: `TestGetProjectedCostSpotVMFromFixture`, `TestPriorityRegularIsOnDemand`,
 - **WHEN** `priority=Spot` and the price page has no Spot row
 - **THEN** the call fails with `NotFound`
 
+Tested by: TestGetProjectedCostSpotVMFromFixture, TestPriorityRegularIsOnDemand, TestPriorityLowStaysInvalid, TestGetProjectedCostSpotMissingIsNotFound, TestGetProjectedCostSpotOverGRPC, TestEstimateCostSpotD2sV3Eastus
+
 ### Requirement: pricing_model is a Spot alias when priority is empty
 
 When `priority` is empty, tag `pricing_model=spot` SHALL select the Spot row and
 `pricing_model=consumption` SHALL stay on demand. A non-empty `priority` SHALL win over
 `pricing_model`. Any other `pricing_model` value SHALL return `InvalidArgument` naming the value.
-
-Tests: `TestPricingModelSpotAlias`
 
 #### Scenario: priority wins
 
@@ -79,6 +74,8 @@ Tests: `TestPricingModelSpotAlias`
 - **WHEN** the tag is `pricing_model=reserved`
 - **THEN** the call fails with `InvalidArgument` and the message names `reserved`
 
+Tested by: TestPricingModelSpotAlias
+
 ### Requirement: Size sources for real Pulumi inputs
 
 When the descriptor `Sku` is empty, the VM size SHALL be read from tag `size`, from
@@ -88,14 +85,13 @@ as must-pass (for example `azure/linuxVm`, `azure/windowsVm`, `azure/vmss`, `azu
 `azure-native/linuxVm`, `azure-native/windowsVm`) SHALL match `plan-expected.json` for the core,
 dotted, and attributes input forms.
 
-Tests: `TestClassicVMReadsSizeTag`, `TestNativeVMReadsHardwareProfile`,
-`TestDottedHardwareProfileVMSize`, `TestRealPulumiPlan`
-
 #### Scenario: Collapsed hardwareProfile
 
 - **WHEN** a native `azure-native:compute:VirtualMachine` has no `Sku` and tag
   `hardwareProfile=Standard_B2s`
 - **THEN** the quote is the `Standard_B2s` row times 730
+
+Tested by: TestClassicVMReadsSizeTag, TestNativeVMReadsHardwareProfile, TestDottedHardwareProfileVMSize, TestRealPulumiPlan
 
 ### Requirement: Windows guests and Hybrid Benefit
 
@@ -104,9 +100,6 @@ A Windows guest (for example the classic `windowsVirtualMachine` token, or nativ
 product whose name contains Windows and SHALL NOT fall back to the Linux row; with only a Linux
 row available it SHALL return `NotFound`. `licenseType=Windows_Server` SHALL price the Linux
 (base) rate and SHALL add a `billing_detail` note that the licence is already paid.
-
-Tests: `TestWindowsVMQuoteIsNotLinuxPrice`, `TestWindowsWithoutLicenseDoesNotUseLinuxMeter`,
-`TestHybridBenefitUsesLinuxRateAndNote`
 
 #### Scenario: Windows token
 
@@ -120,13 +113,13 @@ Tests: `TestWindowsVMQuoteIsNotLinuxPrice`, `TestWindowsWithoutLicenseDoesNotUse
 - **THEN** `cost_per_month` is the Linux rate times 730
 - **AND** `billing_detail` contains the Azure Hybrid Benefit note
 
+Tested by: TestWindowsVMQuoteIsNotLinuxPrice, TestWindowsWithoutLicenseDoesNotUseLinuxMeter, TestHybridBenefitUsesLinuxRateAndNote
+
 ### Requirement: Scale sets multiply by instance count
 
 A scale set SHALL be priced as meter times 730 times the instance count, read from tag
 `instances` or native `sku.capacity`. For a native scale set, `virtualMachineProfile.priority`
 of `Spot` SHALL select the Spot row when `priority` is empty.
-
-Tests: `TestScaleSetMultipliesInstances`, `TestScaleSetNestedPrioritySelectsSpot`
 
 #### Scenario: Three instances
 
@@ -138,6 +131,8 @@ Tests: `TestScaleSetMultipliesInstances`, `TestScaleSetNestedPrioritySelectsSpot
 - **WHEN** a native scale set has `sku.capacity=3` and `virtualMachineProfile.priority=Spot`
 - **THEN** `cost_per_month` is the Spot rate times 730 times 3
 
+Tested by: TestScaleSetMultipliesInstances, TestScaleSetNestedPrioritySelectsSpot
+
 ### Requirement: Price options list alternatives without changing the selected cost
 
 A VM quote SHALL add `price_options` for Consumption, Spot, Savings Plan (`1 Year`,
@@ -148,11 +143,6 @@ the `upfront_cost`. The selected `cost_per_month` and `compute` breakdown SHALL 
 options. `savings_fraction` SHALL compare unit prices for `GetProjectedCost`, monthly costs for
 `EstimateCost`, and SHALL be 0 when the selected price is 0. A failed advisory query (preview,
 Reservation, or regionless page) SHALL be omitted, and the quote SHALL still succeed.
-
-Tests: `TestGetProjectedCostVMAlternativesFromFixtures`,
-`TestGetProjectedCostVMReservationOptionsFromFixtures`,
-`TestPriceOptionProtosUsesTheRequestedBasis`,
-`TestGetProjectedCostVMZeroPrimarySavingsFraction`, `TestVMQuoteIgnoresAdvisoryFetchErrors`
 
 #### Scenario: Standard_D2s_v3 alternatives
 
@@ -171,6 +161,8 @@ Tests: `TestGetProjectedCostVMAlternativesFromFixtures`,
 - **WHEN** the Reservation, preview, and regionless queries return HTTP 500
 - **THEN** the quote succeeds with only the Consumption option and no region prices
 
+Tested by: TestGetProjectedCostVMAlternativesFromFixtures, TestGetProjectedCostVMReservationOptionsFromFixtures, TestPriceOptionProtosUsesTheRequestedBasis, TestGetProjectedCostVMZeroPrimarySavingsFraction, TestVMQuoteIgnoresAdvisoryFetchErrors
+
 ### Requirement: Region prices from the regionless page
 
 A VM quote SHALL read the regionless Consumption page and return `region_prices` for the other
@@ -179,8 +171,6 @@ currency. The requested region SHALL stay the parent price and SHALL NOT be list
 with no selected row SHALL be omitted. `SortRegionPrices` SHALL order found regions by ascending
 price, then by region name, and SHALL place a region with no selected row last with `Found` false
 and price 0.
-
-Tests: `TestGetProjectedCostVMRegionPricesFromFixtures`, `TestSortRegionPrices`
 
 #### Scenario: Other regions
 
@@ -192,3 +182,5 @@ Tests: `TestGetProjectedCostVMRegionPricesFromFixtures`, `TestSortRegionPrices`
 
 - **WHEN** westus2 and eastus have the same price
 - **THEN** `SortRegionPrices` returns eastus before westus2
+
+Tested by: TestGetProjectedCostVMRegionPricesFromFixtures, TestSortRegionPrices

@@ -15,9 +15,6 @@ requested window, with a confidence level that says how much of the window the c
 (managed disk, blob storage) SHALL scale the same way, so a 730-hour window costs exactly the
 monthly quote.
 
-Tests: `TestGetActualCostScalesByRuntimeAndConfidence`, `TestGetActualCostDiskAndBlob`,
-`TestDescriptorLimits_CoreShapedTags_Price`
-
 #### Scenario: One day of a B1s virtual machine
 
 - **WHEN** `GetActualCost` is called with tags `region=eastus`, `sku=Standard_B1s`, a 24-hour
@@ -31,14 +28,14 @@ Tests: `TestGetActualCostScalesByRuntimeAndConfidence`, `TestGetActualCostDiskAn
   730-hour window and the P10 LRS meter is 19.71
 - **THEN** the cost is 19.71
 
+Tested by: TestGetActualCostScalesByRuntimeAndConfidence, TestGetActualCostDiskAndBlob, TestDescriptorLimits_CoreShapedTags_Price
+
 ### Requirement: Confidence and default window
 
 The result `source` SHALL be `azure-retail-prices[confidence:HIGH]` when both start and end are
 set, `azure-retail-prices[confidence:MEDIUM]` when only start is set, and
 `azure-retail-prices[confidence:LOW]` when neither is set. With no window the cost SHALL assume
 730 hours (`pluginsdk.HoursPerMonth`).
-
-Tests: `TestGetActualCostScalesByRuntimeAndConfidence`, `TestGetActualCostConfidenceLevels`
 
 #### Scenario: No window
 
@@ -51,16 +48,18 @@ Tests: `TestGetActualCostScalesByRuntimeAndConfidence`, `TestGetActualCostConfid
 - **WHEN** only `start` is set
 - **THEN** the source is `azure-retail-prices[confidence:MEDIUM]`
 
+Tested by: TestGetActualCostScalesByRuntimeAndConfidence, TestGetActualCostConfidenceLevels
+
 ### Requirement: Inverted window is rejected
 
 `GetActualCost` SHALL return `InvalidArgument` when the window end is before its start.
-
-Tests: `TestGetActualCostRejectsInvertedWindowAndMissingSKU`
 
 #### Scenario: End before start
 
 - **WHEN** start is 2026-09-02 and end is 2026-09-01
 - **THEN** the call fails with `InvalidArgument`
+
+Tested by: TestGetActualCostRejectsInvertedWindowAndMissingSKU
 
 ### Requirement: Request resource descriptor is priced when set
 
@@ -69,11 +68,6 @@ including its structured attributes (for example native `sku.capacity` and `disk
 own tags. The request's cloud tags SHALL then be labels only: a cloud tag named `region`, `sku`,
 `provider`, `resource_type`, or `instances` SHALL NOT reach the Azure query or change the cost.
 When `resource` is not set, the request tags are the pricing inputs.
-
-Tests: `TestGetActualCost_ScaleSetCapacityInResource_PricesInstances`,
-`TestGetActualCost_ResourceTagsWithoutAttributes_AreRead`,
-`TestGetActualCost_DiskSizeInResource_PicksTier`,
-`TestGetActualCost_ResourceSet_CloudTagsAreNotPricingInputs`
 
 #### Scenario: Native scale set capacity in attributes
 
@@ -93,19 +87,21 @@ Tests: `TestGetActualCost_ScaleSetCapacityInResource_PricesInstances`,
 - **THEN** no Azure `$filter` contains `prod-eu` or `gold`
 - **AND** the cost is the descriptor's VM price times the window hours
 
+Tested by: TestGetActualCost_ScaleSetCapacityInResource_PricesInstances, TestGetActualCost_ResourceTagsWithoutAttributes_AreRead, TestGetActualCost_DiskSizeInResource_PicksTier, TestGetActualCost_ResourceSet_CloudTagsAreNotPricingInputs
+
 ### Requirement: Invalid descriptors fail like projected cost
 
 `GetActualCost` SHALL reject a descriptor with the same `InvalidArgument` code and message as
 `GetProjectedCost`, without querying Azure, when a required field holds the Pulumi unknown
 placeholder (`missing required field(s): region`) or the attributes exceed 65536 bytes.
 
-Tests: `TestGetActualCost_ResourceUnknownOrOversize_MatchesProjected`
-
 #### Scenario: Unknown location
 
 - **WHEN** `resource` has `location` set to the Pulumi unknown placeholder
 - **THEN** both RPCs fail with `InvalidArgument` and the same message naming `region`
 - **AND** no price request is sent
+
+Tested by: TestGetActualCost_ResourceUnknownOrOversize_MatchesProjected
 
 ### Requirement: SDK descriptor limits apply on every descriptor RPC
 
@@ -115,23 +111,22 @@ descriptor over the SDK limits (more than 256 tags, or a tag value longer than 2
 supported type with an invalid configuration. No Azure request SHALL be sent. A descriptor with
 49 tags of 2048-byte values SHALL still price.
 
-Tests: `TestDescriptorLimits_EachRPC_RejectOverLimitTags`,
-`TestDescriptorLimits_CoreShapedTags_Price`
-
 #### Scenario: 300 tags
 
 - **WHEN** a descriptor carries 300 tags
 - **THEN** each cost RPC fails with `InvalidArgument` containing `tag count 300 exceeds maximum 256`
 - **AND** Azure is not queried
 
+Tested by: TestDescriptorLimits_EachRPC_RejectOverLimitTags, TestDescriptorLimits_CoreShapedTags_Price
+
 ### Requirement: No price client names the task
 
 `GetActualCost` on a calculator built without a price client SHALL return `Unimplemented` with a
 message naming `AZ-2.2`.
 
-Tests: `TestGetActualCostNilClientNamesTask`
-
 #### Scenario: Calculator without a client
 
 - **WHEN** `GetActualCost` is called on `NewCalculator` with no cached client
 - **THEN** the code is `Unimplemented` and the message contains `AZ-2.2`
+
+Tested by: TestGetActualCostNilClientNamesTask
