@@ -17,9 +17,6 @@ monthly amount SHALL be under the `storage` breakdown key. The SKU SHALL be acce
 in any case, or as tags `tier` or `access_tier` plus `redundancy`; `capacity_gb` SHALL be an
 alias of `size_gb`.
 
-Tests: `TestGetProjectedCostStorageAccountHotLRSFromFixture`,
-`TestGetProjectedCostStorageAccountOverGRPC`
-
 #### Scenario: Hot LRS, 100 GB
 
 - **WHEN** a storage account with `Sku=Hot LRS` and `size_gb=100` is quoted in `eastus`
@@ -31,6 +28,8 @@ Tests: `TestGetProjectedCostStorageAccountHotLRSFromFixture`,
 - **WHEN** `Sku` is empty and the tags are `access_tier=hot`, `redundancy=lrs`, `size_gb=100`
 - **THEN** the quote equals the `Hot LRS` quote
 
+Tested by: TestGetProjectedCostStorageAccountHotLRSFromFixture, TestGetProjectedCostStorageAccountOverGRPC
+
 ### Requirement: Storage account query shape
 
 The storage account query SHALL filter on region, service `Storage`, product
@@ -39,15 +38,14 @@ filter on `armSkuName`. `MapDescriptorToQuery` SHALL leave `ArmSkuName` empty, a
 `ErrMissingRequiredFields` naming `sku` when neither `Sku` nor the tier tags are set. `Supports`
 SHALL accept a storage account described by `tier` and `redundancy` tags.
 
-Tests: `TestStorageAccountQueryOmitsArmSKU`, `TestMapDescriptorToQueryStorageAccount`,
-`TestSupportsStorageAccountFromTags`
-
 #### Scenario: EUR query
 
 - **WHEN** a `Hot LRS` account is quoted with tag `currency=EUR`
 - **THEN** the `$filter` contains `productName eq 'General Block Blob v2'` and
   `currencyCode eq 'EUR'`
 - **AND** it does not contain `armSkuName`
+
+Tested by: TestStorageAccountQueryOmitsArmSKU, TestMapDescriptorToQueryStorageAccount, TestSupportsStorageAccountFromTags
 
 ### Requirement: SKU resolution from real Pulumi properties
 
@@ -57,10 +55,6 @@ The descriptor `Sku` SHALL win over the `tier` and `redundancy` tags. Classic `a
 `redundancy` tags. A native ARM SKU such as `Standard_GRS` SHALL take its access tier from
 `accessTier` or `access_tier`, default `Hot`. Native `kind=StorageV2` SHALL be priced. Native
 `kind=BlobStorage`, classic `accountKind=Storage`, and `Premium` performance SHALL be rejected.
-
-Tests: `TestGetProjectedCostStorageAccountSKUBeatsTags`,
-`TestStorageAccountSKU_RealPulumiProperties_ResolvesTierAndRedundancy`,
-`TestMapDescriptorToQuery_UnpriceablePulumiInput_ReturnsError`
 
 #### Scenario: Native ARM SKU
 
@@ -72,6 +66,8 @@ Tests: `TestGetProjectedCostStorageAccountSKUBeatsTags`,
 - **WHEN** an `azure-native:storage:StorageAccount` has `Sku=Standard_LRS` and `kind=BlobStorage`
 - **THEN** `MapDescriptorToQuery` returns an error
 
+Tested by: TestGetProjectedCostStorageAccountSKUBeatsTags, TestStorageAccountSKU_RealPulumiProperties_ResolvesTierAndRedundancy, TestMapDescriptorToQuery_UnpriceablePulumiInput_ReturnsError
+
 ### Requirement: Storage account input errors
 
 An unknown tier (`Premium`), redundancy (`LOCAL`), or access tier (`Frozen`) SHALL return
@@ -79,14 +75,12 @@ An unknown tier (`Premium`), redundancy (`LOCAL`), or access tier (`Frozen`) SHA
 `size_gb`. When the product has no `Data Stored` row for the SKU, the call SHALL return
 `NotFound` naming the tier and the redundancy.
 
-Tests: `TestGetProjectedCostStorageAccountRejectsUnknownSKU`,
-`TestGetProjectedCostStorageAccountMissingSize`,
-`TestGetProjectedCostStorageAccountMissingMeterIsNotFound`
-
 #### Scenario: Archive ZRS missing
 
 - **WHEN** an `Archive ZRS` account is quoted and the page has no `Archive ZRS Data Stored` row
 - **THEN** the call fails with `NotFound` and the message names `Archive` and `ZRS`
+
+Tested by: TestGetProjectedCostStorageAccountRejectsUnknownSKU, TestGetProjectedCostStorageAccountMissingSize, TestGetProjectedCostStorageAccountMissingMeterIsNotFound
 
 ### Requirement: Blob storage uses Data Stored meters with marginal bands
 
@@ -95,9 +89,6 @@ Tests: `TestGetProjectedCostStorageAccountRejectsUnknownSKU`,
 a band starts at its `tierMinimumUnits`. A size inside the first band SHALL be
 `retailPrice * size_gb`, and `unit_price` SHALL be the first-band price. A page with no
 `Data Stored` meter SHALL be `ErrNotFound`.
-
-Tests: `TestGetProjectedCostBlobScalesBySizeAndPrefersDataStored`,
-`TestChosenBlobStoredWriteOperationsReturnsNotFound`
 
 #### Scenario: First band
 
@@ -109,6 +100,8 @@ Tests: `TestGetProjectedCostBlobScalesBySizeAndPrefersDataStored`,
 - **WHEN** the size is 60000 GB and the second band starts at 51200 GB at 0.019968
 - **THEN** `cost_per_month` is `51200 * 0.0208 + 8800 * 0.019968`
 
+Tested by: TestGetProjectedCostBlobScalesBySizeAndPrefersDataStored, TestChosenBlobStoredWriteOperationsReturnsNotFound
+
 ### Requirement: Blob storage falls back to the legacy Blob Storage product
 
 The blob query SHALL filter on product `General Block Blob v2` and `skuName` equal to the given
@@ -116,10 +109,6 @@ SKU. When that product has a `Data Stored` row for the SKU, the quote SHALL use 
 request. Otherwise the quote SHALL make a second request for the legacy `Blob Storage` product,
 price from it, and add a `billing_detail` note naming `Blob Storage`. When neither product sells
 the SKU, the call SHALL return `NotFound` naming the SKU.
-
-Tests: `TestQuoteBlob_Query_UsesGeneralBlockBlobV2Product`,
-`TestQuoteBlob_ProductWithoutSKU_FallsBackToLegacyProduct`,
-`TestQuoteBlob_NeitherProductSellsSKU_ReturnsNotFoundNamingSKU`
 
 #### Scenario: Hot GRS only on the legacy product
 
@@ -132,3 +121,5 @@ Tests: `TestQuoteBlob_Query_UsesGeneralBlockBlobV2Product`,
 
 - **WHEN** `Cold RA-GRS` is sold by neither product
 - **THEN** the call fails with `NotFound` and the error names `Cold RA-GRS`
+
+Tested by: TestQuoteBlob_Query_UsesGeneralBlockBlobV2Product, TestQuoteBlob_ProductWithoutSKU_FallsBackToLegacyProduct, TestQuoteBlob_NeitherProductSellsSKU_ReturnsNotFoundNamingSKU

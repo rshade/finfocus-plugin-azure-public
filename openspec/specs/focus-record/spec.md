@@ -15,10 +15,6 @@ set, and otherwise the id set with `SetBillingAccountID`. A request id SHALL pro
 when no process id is set. When the request is a dry run, the request id SHALL be ignored and the
 process id used.
 
-Tests: `TestGetActualCostFocusRecordOverGRPC`, `TestGetActualCostRequestBillingAccountOverGRPC`,
-`TestGetActualCostRequestBillingAccountWithoutProcessOverGRPC`,
-`TestGetActualCostDryRunIgnoresRequestBillingAccount`
-
 #### Scenario: Request id wins
 
 - **WHEN** the process id is `ba-process` and the request id is `ba-request`
@@ -30,6 +26,8 @@ Tests: `TestGetActualCostFocusRecordOverGRPC`, `TestGetActualCostRequestBillingA
 - **WHEN** `dry_run` is true, the request id is `ba-request`, and the process id is `ba-process`
 - **THEN** the record's billing account id is `ba-process`
 
+Tested by: TestGetActualCostFocusRecordOverGRPC, TestGetActualCostRequestBillingAccountOverGRPC, TestGetActualCostRequestBillingAccountWithoutProcessOverGRPC, TestGetActualCostDryRunIgnoresRequestBillingAccount
+
 ### Requirement: No record without a billing account id
 
 When neither the request nor the process supplies a billing account id, `GetActualCost` SHALL
@@ -37,14 +35,13 @@ still return the cost and confidence source, and SHALL leave `focus_record` nil.
 builder SHALL refuse an empty id with an error naming `billing_account_id`, and SHALL refuse an
 empty currency with an error naming `billing_currency` rather than substituting USD.
 
-Tests: `TestGetActualCostOmitsFocusRecordWithoutAccountOverGRPC`, `TestFocusEmptyBillingAccountID`,
-`TestFocusEmptyCurrency`
-
 #### Scenario: No id configured
 
 - **WHEN** `GetActualCost` is called with no request id and no process id
 - **THEN** the cost is `0.0104 * 24` with source `azure-retail-prices[confidence:HIGH]`
 - **AND** `focus_record` is nil
+
+Tested by: TestGetActualCostOmitsFocusRecordWithoutAccountOverGRPC, TestFocusEmptyBillingAccountID, TestFocusEmptyCurrency
 
 ### Requirement: Provider names, costs, and periods
 
@@ -56,15 +53,13 @@ Charge category SHALL be Usage, class Regular, frequency Usage-Based, and pricin
 Standard. `invoice_id` and commitment discount fields SHALL stay unset. The charge description
 SHALL be the quote's billing detail, or the resource type when the detail is empty.
 
-Tests: `TestBuildFocusRecord_FOCUS13Providers_SetsMandatoryNames`,
-`TestFocusRecordMatchesActualCost`,
-`TestBuildFocusRecord_CostColumns_AgreeWithUnitPrice`
-
 #### Scenario: Virtual machine over 24 hours
 
 - **WHEN** a record is built for a VM quote of `0.0104 * 730` per month over a 24-hour window
 - **THEN** billed, effective, and list cost equal `0.0104 * 24`
 - **AND** the five provider name columns are `Microsoft`
+
+Tested by: TestBuildFocusRecord_FOCUS13Providers_SetsMandatoryNames, TestFocusRecordMatchesActualCost, TestBuildFocusRecord_CostColumns_AgreeWithUnitPrice
 
 ### Requirement: Pricing unit and quantity come from the billed meter
 
@@ -75,12 +70,6 @@ quantity equal to window hours divided by 730. The list and contracted unit pric
 meter price. Every other quote (several meters, a zero price, a total that is not the meter, a
 `1 GB/Month` or `1/Hour` unit, or no meters) SHALL use window `Hours` with both unit prices unset.
 Pricing and consumed quantity SHALL be equal and exact (24 hours is exactly 24).
-
-Tests: `TestFocusPricingBasis_Quotes_ReturnMeterOrWindowBasis`,
-`TestBuildFocusRecord_ProductionCostPath_QuantityIsExact`,
-`TestGetActualCost_RealQuotes_SetFocusPricingBasis`,
-`TestGetActualCost_VMSizeKeys_BuildsFocusRecord`,
-`TestGetActualCost_ScaleSetCapacityInResource_PricesInstances`
 
 #### Scenario: Scale set of three
 
@@ -93,6 +82,8 @@ Tests: `TestFocusPricingBasis_Quotes_ReturnMeterOrWindowBasis`,
 - **WHEN** an AKS cluster with a node pool, a SQL database, or a Functions Consumption app is
   priced over 24 hours
 - **THEN** the unit is `Hours`, the quantity is 24, and both unit prices are 0
+
+Tested by: TestFocusPricingBasis_Quotes_ReturnMeterOrWindowBasis, TestBuildFocusRecord_ProductionCostPath_QuantityIsExact, TestGetActualCost_RealQuotes_SetFocusPricingBasis, TestGetActualCost_VMSizeKeys_BuildsFocusRecord, TestGetActualCost_ScaleSetCapacityInResource_PricesInstances
 
 ### Requirement: Service name and category follow the Microsoft mapping
 
@@ -108,11 +99,6 @@ are `Functions` / Compute / `Serverless Compute`; AKS is `Azure Kubernetes Servi
 the type and SHALL NOT default to Other. Every supported type's record SHALL pass aggregate FOCUS
 validation with a non-empty subcategory.
 
-Tests: `TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping`,
-`TestFocusServiceCategory`,
-`TestFocusNativeFunctionWebApp`, `TestFocusUnknownType`,
-`TestBuildFocusRecord_EverySupportedType_PassesAggregateValidation`
-
 #### Scenario: Managed disk
 
 - **WHEN** a record is built for `storage/ManagedDisk`
@@ -123,15 +109,14 @@ Tests: `TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping`,
 - **WHEN** a record is built for `compute/VirtualMachineScaleSet`
 - **THEN** the builder returns an error naming that type
 
+Tested by: TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping, TestFocusServiceCategory, TestFocusNativeFunctionWebApp, TestFocusUnknownType, TestBuildFocusRecord_EverySupportedType_PassesAggregateValidation
+
 ### Requirement: Web services are Other with FOCUS extended columns
 
 App Service plans, and Function Apps whose SKU is an App Service plan SKU, SHALL be
 `Azure App Service` with category Other and subcategory `Other (Other)`, and SHALL carry extended
 columns `x_ServiceCategory=Web` and `x_ServiceSubcategory=Application Platforms`. Types inside the
 category enum SHALL NOT carry those columns.
-
-Tests: `TestBuildFocusRecord_CategoryOutsideEnum_CarriesFocusValuesInExtendedColumns`,
-`TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping`, `TestFocusServiceCategory`
 
 #### Scenario: Function App on a plan SKU
 
@@ -144,14 +129,16 @@ Tests: `TestBuildFocusRecord_CategoryOutsideEnum_CarriesFocusValuesInExtendedCol
 - **WHEN** a record is built for `compute/VirtualMachine`
 - **THEN** the category is Compute and both `x_` columns are empty
 
+Tested by: TestBuildFocusRecord_CategoryOutsideEnum_CarriesFocusValuesInExtendedColumns, TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping, TestFocusServiceCategory
+
 ### Requirement: Spot is a dynamic pricing category
 
 A virtual machine with tag `priority=Spot` SHALL have pricing category Dynamic, and the costs
 SHALL equal those of the same quote at pricing category Standard.
 
-Tests: `TestFocusSpotPricingCategory`
-
 #### Scenario: Spot VM record
 
 - **WHEN** a record is built for a VM descriptor tagged `priority=Spot`
 - **THEN** the pricing category is Dynamic and billed cost is unchanged
+
+Tested by: TestFocusSpotPricingCategory

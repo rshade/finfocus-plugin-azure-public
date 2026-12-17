@@ -14,13 +14,6 @@ The client SHALL retry network errors, HTTP 429, and HTTP 503. It SHALL NOT retr
 4xx statuses (400, 401, 403, 404), or other 5xx statuses (500, 502, 504). A cancelled context
 SHALL stop retrying and return `context.Canceled`.
 
-Tests: `TestCustomRetryPolicy_ContextCancelled`, `TestCustomRetryPolicy_NetworkError`,
-`TestCustomRetryPolicy_RateLimit429`, `TestCustomRetryPolicy_ServiceUnavailable503`,
-`TestCustomRetryPolicy_NoRetryOn4xx`, `TestCustomRetryPolicy_NoRetryOn5xx`,
-`TestCustomRetryPolicy_Success200`, `TestClient_GetPrices_Retry429`,
-`TestClient_GetPrices_Retry503`, `TestClient_GetPrices_NoRetryOn400`,
-`TestClient_GetPrices_Logging`
-
 #### Scenario: Rate limit recovers after retries
 
 - **WHEN** the API answers 429 twice and then a price page
@@ -31,23 +24,21 @@ Tests: `TestCustomRetryPolicy_ContextCancelled`, `TestCustomRetryPolicy_NetworkE
 - **WHEN** the API answers 400
 - **THEN** `GetPrices` returns an error after exactly 1 request
 
+Tested by: TestCustomRetryPolicy_ContextCancelled, TestCustomRetryPolicy_NetworkError, TestCustomRetryPolicy_RateLimit429, TestCustomRetryPolicy_ServiceUnavailable503, TestCustomRetryPolicy_NoRetryOn4xx, TestCustomRetryPolicy_NoRetryOn5xx, TestCustomRetryPolicy_Success200, TestClient_GetPrices_Retry429, TestClient_GetPrices_Retry503, TestClient_GetPrices_NoRetryOn400, TestClient_GetPrices_Logging
+
 ### Requirement: Retry-After parsing
 
 The client SHALL read `Retry-After` as whole seconds or as an HTTP date. A missing header, a nil
 response, an unparsable value, a floating point value (`5.5`), zero, a negative number, and a
 date in the past SHALL all yield a zero wait.
 
-Tests: `TestParseRetryAfter_Seconds`, `TestParseRetryAfter_EmptyHeader`,
-`TestParseRetryAfter_InvalidValue`, `TestParseRetryAfter_HTTPDate`,
-`TestParseRetryAfter_NegativeDuration`, `TestParseRetryAfter_ZeroSeconds`,
-`TestParseRetryAfter_NegativeSeconds`, `TestParseRetryAfter_LargeNumber`,
-`TestParseRetryAfter_FloatingPoint`, `TestParseRetryAfter_NilResponse`
-
 #### Scenario: Seconds and dates
 
 - **WHEN** `Retry-After` is `5`
 - **THEN** the wait is 5 seconds
 - **AND** an HTTP date 10 seconds ahead yields a wait of about 10 seconds
+
+Tested by: TestParseRetryAfter_Seconds, TestParseRetryAfter_EmptyHeader, TestParseRetryAfter_InvalidValue, TestParseRetryAfter_HTTPDate, TestParseRetryAfter_NegativeDuration, TestParseRetryAfter_ZeroSeconds, TestParseRetryAfter_NegativeSeconds, TestParseRetryAfter_LargeNumber, TestParseRetryAfter_FloatingPoint, TestParseRetryAfter_NilResponse
 
 ### Requirement: Error classification
 
@@ -59,17 +50,13 @@ statuses such as 400 are `ErrRequestFailed`; a 200 body that is not valid JSON i
 cancelled context SHALL surface `context.Canceled`. An invalid client configuration (negative
 `RetryMax`, zero `Timeout`, `RetryWaitMin` greater than `RetryWaitMax`) SHALL be `ErrInvalidConfig`.
 
-Tests: `TestFetchPage_HTTP404_ReturnsErrNotFound`, `TestClient_GetPrices_RateLimitExhausted`,
-`TestClient_GetPrices_ServiceUnavailableExhausted`, `TestGetPrices_ErrorPreservesRootCause`,
-`TestClient_GetPrices_InvalidJSON`, `TestFetchPage_InvalidJSON_IncludesResponseSnippet`,
-`TestFetchPage_LargeResponseBody_TruncatedAt256Bytes`, `TestClient_GetPrices_ContextCancelled`,
-`TestNewClient_InvalidConfig`, `TestNewClient_DefaultConfig`
-
 #### Scenario: Invalid body snippet is truncated
 
 - **WHEN** the API answers 200 with a 500-byte non-JSON body
 - **THEN** the error is `ErrInvalidResponse`
 - **AND** the message contains a 256-byte snippet and not the full body
+
+Tested by: TestFetchPage_HTTP404_ReturnsErrNotFound, TestClient_GetPrices_RateLimitExhausted, TestClient_GetPrices_ServiceUnavailableExhausted, TestGetPrices_ErrorPreservesRootCause, TestClient_GetPrices_InvalidJSON, TestFetchPage_InvalidJSON_IncludesResponseSnippet, TestFetchPage_LargeResponseBody_TruncatedAt256Bytes, TestClient_GetPrices_ContextCancelled, TestNewClient_InvalidConfig, TestNewClient_DefaultConfig
 
 ### Requirement: Query context and empty results
 
@@ -77,10 +64,6 @@ Every `GetPrices` error SHALL include the query context, such as `region=eastus`
 `sku=Standard_B1s`, and the zero-based page index of the failing request (the second request is
 `page 1`). A query whose pages hold no rows SHALL return `ErrNotFound` whose message includes the
 query context and `no pricing data`.
-
-Tests: `TestGetPrices_ErrorIncludesQueryContext`, `TestGetPrices_MidPaginationErrorIncludesPage`,
-`TestGetPrices_EmptyResults_ReturnsErrNotFound`, `TestGetPrices_NonEmptyResults_ReturnsSuccess`,
-`TestClient_GetPrices_Success`
 
 #### Scenario: Empty answer is not found
 
@@ -93,6 +76,8 @@ Tests: `TestGetPrices_ErrorIncludesQueryContext`, `TestGetPrices_MidPaginationEr
 - **WHEN** the first page succeeds with a `NextPageLink` and the second answers 500
 - **THEN** the error message contains `page 1` and `region=eastus`
 
+Tested by: TestGetPrices_ErrorIncludesQueryContext, TestGetPrices_MidPaginationErrorIncludesPage, TestGetPrices_EmptyResults_ReturnsErrNotFound, TestGetPrices_NonEmptyResults_ReturnsSuccess, TestClient_GetPrices_Success
+
 ### Requirement: Pagination
 
 `GetPrices` SHALL follow `NextPageLink` and return the rows of every page in order, including
@@ -101,15 +86,6 @@ exactly 10 pages succeed, and a query that still has a next link after 10 pages 
 `ErrPaginationLimitExceeded` without an 11th request. Cancelling the context between pages SHALL
 return `context.Canceled`. Each page after the first SHALL log a debug `pagination progress`
 entry with `page`, `items_this_page`, and `total_items`; a single-page query SHALL log none.
-
-Tests: `TestClient_GetPrices_Pagination`, `TestClient_GetPrices_ThreePageQueryReturnsAll250Items`,
-`TestClient_GetPrices_SinglePageQueryDoesNotRequestAdditionalPages`,
-`TestClient_GetPrices_EmptyPageWithNextLinkFollowsPagination`,
-`TestClient_GetPrices_ContextCancellationMidPagination`,
-`TestClient_GetPrices_ExceedingTenPagesReturnsPaginationLimitExceeded`,
-`TestClient_GetPrices_ExactlyTenPagesSucceeds`,
-`TestClient_GetPrices_MultiPageQueryLogsPaginationProgress`,
-`TestClient_GetPrices_SinglePageQueryEmitsNoPaginationProgressLogs`
 
 #### Scenario: Three pages
 
@@ -121,6 +97,8 @@ Tests: `TestClient_GetPrices_Pagination`, `TestClient_GetPrices_ThreePageQueryRe
 - **WHEN** every page has a next link for 11 pages
 - **THEN** `GetPrices` returns `ErrPaginationLimitExceeded` after 10 requests
 
+Tested by: TestClient_GetPrices_Pagination, TestClient_GetPrices_ThreePageQueryReturnsAll250Items, TestClient_GetPrices_SinglePageQueryDoesNotRequestAdditionalPages, TestClient_GetPrices_EmptyPageWithNextLinkFollowsPagination, TestClient_GetPrices_ContextCancellationMidPagination, TestClient_GetPrices_ExceedingTenPagesReturnsPaginationLimitExceeded, TestClient_GetPrices_ExactlyTenPagesSucceeds, TestClient_GetPrices_MultiPageQueryLogsPaginationProgress, TestClient_GetPrices_SinglePageQueryEmitsNoPaginationProgressLogs
+
 ### Requirement: OData filter output
 
 The filter SHALL always contain a price type clause, `priceType eq 'Consumption'` by default; a
@@ -129,18 +107,6 @@ in sorted order, so the output does not depend on call order. Blank names or val
 omitted, a named field set twice SHALL keep the last value, and `Or` groups with two or more
 conditions SHALL be parenthesized and sorted inside. Single quotes in values SHALL be doubled.
 A query with `APIVersion` SHALL send `api-version` beside `$filter`.
-
-Tests: `TestEscapeODataValue`, `TestIsBlank`, `TestConditionConstructors`,
-`TestFilterBuilderSingleFieldFilters`, `TestFilterBuilderMultiFieldFilters`,
-`TestFilterBuilderTypeDefaultAndOverride`, `TestFilterBuilderFieldMethod`,
-`TestFilterBuilderBuildMinimal`, `TestFilterBuilderLastWriteWins`, `TestFilterBuilderOrGroups`,
-`TestFilterBuilderMixedAndOr`, `TestFilterBuilderDeterministicOrdering`,
-`TestFilterBuilderFluentChaining`, `TestFilterBuilderEscapingInOutput`,
-`TestFilterBuilderEdgeCases`, `TestBuildFilterQuery_Empty`, `TestBuildFilterQuery_SingleField`,
-`TestBuildFilterQuery_MultipleFields`, `TestBuildFilterQuery_AllFields`,
-`TestBuildFilterQuery_PriceTypeOverride`, `TestBuildFilterQuery_ODataEscape`,
-`TestBuildFilterQuery_ODataEscapeMultipleQuotes`, `TestBuildFilterQuery_ODataInjectionPrevention`,
-`TestClient_GetPrices_SendsAPIVersion`
 
 #### Scenario: Or group with an and clause
 
@@ -153,20 +119,21 @@ Tests: `TestEscapeODataValue`, `TestIsBlank`, `TestConditionConstructors`,
 - **WHEN** the region is `east' or 'a' eq 'a`
 - **THEN** the filter is `armRegionName eq 'east'' or ''a'' eq ''a' and priceType eq 'Consumption'`
 
+Tested by: TestEscapeODataValue, TestIsBlank, TestConditionConstructors, TestFilterBuilderSingleFieldFilters, TestFilterBuilderMultiFieldFilters, TestFilterBuilderTypeDefaultAndOverride, TestFilterBuilderFieldMethod, TestFilterBuilderBuildMinimal, TestFilterBuilderLastWriteWins, TestFilterBuilderOrGroups, TestFilterBuilderMixedAndOr, TestFilterBuilderDeterministicOrdering, TestFilterBuilderFluentChaining, TestFilterBuilderEscapingInOutput, TestFilterBuilderEdgeCases, TestBuildFilterQuery_Empty, TestBuildFilterQuery_SingleField, TestBuildFilterQuery_MultipleFields, TestBuildFilterQuery_AllFields, TestBuildFilterQuery_PriceTypeOverride, TestBuildFilterQuery_ODataEscape, TestBuildFilterQuery_ODataEscapeMultipleQuotes, TestBuildFilterQuery_ODataInjectionPrevention, TestClient_GetPrices_SendsAPIVersion
+
 ### Requirement: Structured error logging
 
 A failed query SHALL log a `pricing query error` entry with `region`, `sku`, and
 `error_category` fields. The level SHALL be `warn` for HTTP 400, `error` for HTTP 500 and invalid
 JSON, and `debug` for an empty result. A zero-value logger SHALL NOT panic.
 
-Tests: `TestGetPrices_LogsErrorWithStructuredFields`, `TestGetPrices_LogSeverityDifferentiation`,
-`TestZeroValueLogger_NoPanic`
-
 #### Scenario: Severity by category
 
 - **WHEN** the API answers 500 for region `eastus` and SKU `Standard_B1s`
 - **THEN** the `pricing query error` entry has level `error`, `region=eastus`, and
   `sku=Standard_B1s`
+
+Tested by: TestGetPrices_LogsErrorWithStructuredFields, TestGetPrices_LogSeverityDifferentiation, TestZeroValueLogger_NoPanic
 
 ### Requirement: gRPC status mapping
 
@@ -178,12 +145,10 @@ to `ResourceExhausted`, `ErrServiceUnavailable` to `Unavailable`, `ErrUnsupporte
 `Internal`. Wrapped sentinels SHALL map the same way, and the status message SHALL equal the
 error text.
 
-Tests: `TestMapToGRPCStatus`, `TestMapToGRPCStatus_WrappedErrors`,
-`TestMapToGRPCStatus_WrappedUnsupportedResourceType`,
-`TestMapToGRPCStatus_WrappedMissingRequiredFields`, `TestMapToGRPCStatus_PreservesErrorMessage`
-
 #### Scenario: Wrapped rate limit
 
 - **WHEN** the error is `ErrRateLimited` wrapped with `status 429: too many requests`
 - **THEN** the status code is `ResourceExhausted`
 - **AND** the status message equals the error text
+
+Tested by: TestMapToGRPCStatus, TestMapToGRPCStatus_WrappedErrors, TestMapToGRPCStatus_WrappedUnsupportedResourceType, TestMapToGRPCStatus_WrappedMissingRequiredFields, TestMapToGRPCStatus_PreservesErrorMessage

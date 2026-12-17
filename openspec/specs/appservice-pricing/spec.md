@@ -17,9 +17,6 @@ A plan with no SKU SHALL be `ErrMissingRequiredFields`; a Function App with no S
 type that only starts with the plan type SHALL be `ErrUnsupportedResourceType`. A Function App
 whose SKU is a plan SKU SHALL query `Azure App Service`.
 
-Tests: `TestMapDescriptorToQueryAppServiceAndFunctions`, `TestAppServiceQueryOmitsArmSKU`,
-`TestFunctionsQueryOmitsArmSKU`
-
 #### Scenario: Plan filter
 
 - **WHEN** a `web/AppServicePlan` with SKU `P1v3` is priced
@@ -31,6 +28,8 @@ Tests: `TestMapDescriptorToQueryAppServiceAndFunctions`, `TestAppServiceQueryOmi
 - **WHEN** a `web/FunctionApp` with SKU `P1v3` is priced
 - **THEN** the filter contains `serviceName eq 'Azure App Service'`
 
+Tested by: TestMapDescriptorToQueryAppServiceAndFunctions, TestAppServiceQueryOmitsArmSKU, TestFunctionsQueryOmitsArmSKU
+
 ### Requirement: Plan SKU matching and OS product
 
 The plan SKU SHALL be matched against the price row SKU with spaces removed and case ignored. The
@@ -40,9 +39,6 @@ Linux SHALL be the default, from a product whose name contains `Linux`; tag `os=
 whose name does not contain `Linux`. The monthly cost SHALL be `retailPrice * 730` in the single
 breakdown key `compute`, with `unit_price` equal to the retail price. A zero-priced row such as
 `F1` SHALL price at 0.
-
-Tests: `TestGetProjectedCostAppServicePlanFromFixture`, `TestGetProjectedCostAppServiceF1IsZeroRow`,
-`TestGetProjectedCostAppServiceOverGRPC`
 
 #### Scenario: Spaced and lower-case SKU
 
@@ -59,12 +55,12 @@ Tests: `TestGetProjectedCostAppServicePlanFromFixture`, `TestGetProjectedCostApp
 - **WHEN** SKU `F1` is priced
 - **THEN** `cost_per_month`, `unit_price`, and `compute` are 0
 
+Tested by: TestGetProjectedCostAppServicePlanFromFixture, TestGetProjectedCostAppServiceF1IsZeroRow, TestGetProjectedCostAppServiceOverGRPC
+
 ### Requirement: Unknown SKU, os, and ambiguous price
 
 An unknown plan SKU, the `ASIP` SKU, an `os` tag other than `Windows` (including `Linux`), and a
 SKU matching rows with different prices SHALL each return `InvalidArgument` naming the value.
-
-Tests: `TestGetProjectedCostAppServiceUnknownSKU`, `TestGetProjectedCostAppServiceAmbiguousPrice`
 
 #### Scenario: Explicit Linux tag
 
@@ -76,6 +72,8 @@ Tests: `TestGetProjectedCostAppServiceUnknownSKU`, `TestGetProjectedCostAppServi
 - **WHEN** the price page has two Linux `P1v3` rows with different prices
 - **THEN** the call fails with `InvalidArgument` naming `P1v3`
 
+Tested by: TestGetProjectedCostAppServiceUnknownSKU, TestGetProjectedCostAppServiceAmbiguousPrice
+
 ### Requirement: Real Pulumi plan properties and worker count
 
 The plan SKU SHALL be the descriptor `Sku`, then classic `skuName` or native `sku.name`. Classic
@@ -84,11 +82,6 @@ be `InvalidArgument`. The monthly cost SHALL be multiplied by `workerCount`, or 
 when `workerCount` is absent. With neither, or with the Pulumi unknown placeholder, one worker
 SHALL be priced with a note that the count was missing or unknown. A non-numeric, zero, or
 negative count SHALL be `InvalidArgument`.
-
-Tests: `TestAppServicePlanSKU_RealPulumiProperties_ResolvesShortSKU`,
-`TestAppServicePlanWorkers_RealPulumiProperties_ReadsCount`,
-`TestDescriptorWindows_ClassicOSType_SelectsProduct`,
-`TestGetProjectedCost_ClassicServicePlan_PricesWorkersOnOSProduct`
 
 #### Scenario: Two Linux workers
 
@@ -103,6 +96,8 @@ Tests: `TestAppServicePlanSKU_RealPulumiProperties_ResolvesShortSKU`,
 - **THEN** one worker is priced on the Windows product and `billing_detail` carries the
   missing-count note
 
+Tested by: TestAppServicePlanSKU_RealPulumiProperties_ResolvesShortSKU, TestAppServicePlanWorkers_RealPulumiProperties_ReadsCount, TestDescriptorWindows_ClassicOSType_SelectsProduct, TestGetProjectedCost_ClassicServicePlan_PricesWorkersOnOSProduct
+
 ### Requirement: Functions Consumption
 
 A Function App with SKU `Standard`, `Y1`, `Dynamic`, `Consumption`, an empty SKU, or
@@ -112,11 +107,6 @@ of 1,000,000 executions and 400,000 GB-seconds SHALL be subtracted first, billab
 SHALL be divided by 10, and the result SHALL NOT be multiplied by 730. Components SHALL be
 `executions` and `gb_seconds`, with no `compute` key. A missing positive execution row SHALL be
 `NotFound`, and an execution row whose unit is not `10` SHALL be `InvalidArgument`.
-
-Tests: `TestGetProjectedCostFunctionsConsumptionOverage`,
-`TestGetProjectedCostFunctionsConsumptionInsideGrant`, `TestGetProjectedCostFunctionsOverGRPC`,
-`TestGetProjectedCostFunctionsMissingNonZeroExecutionIsNotFound`,
-`TestGetProjectedCostFunctionsRejectsExecutionUnit`
 
 #### Scenario: Just over the grant
 
@@ -129,6 +119,8 @@ Tests: `TestGetProjectedCostFunctionsConsumptionOverage`,
 - **WHEN** usage is at or below both grants
 - **THEN** both components are 0
 
+Tested by: TestGetProjectedCostFunctionsConsumptionOverage, TestGetProjectedCostFunctionsConsumptionInsideGrant, TestGetProjectedCostFunctionsOverGRPC, TestGetProjectedCostFunctionsMissingNonZeroExecutionIsNotFound, TestGetProjectedCostFunctionsRejectsExecutionUnit
+
 ### Requirement: Functions Premium and refused plans
 
 SKU `Premium` or `pricing_model=premium` (any case) SHALL price `Premium vCPU Duration`
@@ -137,9 +129,6 @@ SKU `Premium` or `pricing_model=premium` (any case) SHALL price `Premium vCPU Du
 SKU SHALL use the plan quote with key `compute`. SKU `EP1` and `pricing_model=flex` SHALL be
 `InvalidArgument`, and a missing `executions`, `gb_seconds`, `vcpu_count`, or `memory_gib` for
 its model SHALL be `InvalidArgument` naming that tag.
-
-Tests: `TestGetProjectedCostFunctionsPremiumComponents`,
-`TestGetProjectedCostFunctionDedicatedUsesPlan`, `TestGetProjectedCostFunctionsRejectsUnknown`
 
 #### Scenario: Premium two vCPU
 
@@ -152,3 +141,5 @@ Tests: `TestGetProjectedCostFunctionsPremiumComponents`,
 
 - **WHEN** a Function App has SKU `EP1`
 - **THEN** the call fails with `InvalidArgument` naming `EP1`
+
+Tested by: TestGetProjectedCostFunctionsPremiumComponents, TestGetProjectedCostFunctionDedicatedUsesPlan, TestGetProjectedCostFunctionsRejectsUnknown

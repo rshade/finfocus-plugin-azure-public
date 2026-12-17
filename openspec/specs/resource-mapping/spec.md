@@ -19,15 +19,14 @@ reject incomplete or unsupported descriptors with the right error.
 `network/LoadBalancer`, `sql/Database`, `storage/BlobStorage`, `storage/ManagedDisk`,
 `storage/StorageAccount`, `web/AppServicePlan`, `web/FunctionApp`.
 
-Tests: `TestMapDescriptorToQuery_ValidVM`, `TestMapDescriptorToQuery_DiskResources`,
-`TestSupportedResourceTypes`
-
 #### Scenario: Virtual machine query
 
 - **WHEN** a descriptor has provider `azure`, type `compute/VirtualMachine`, region `eastus`, and
   SKU `Standard_B1s`
 - **THEN** the query has `ArmRegionName` `eastus`, `ArmSkuName` `Standard_B1s`, service
   `Virtual Machines`, and currency `USD`
+
+Tested by: TestMapDescriptorToQuery_ValidVM, TestMapDescriptorToQuery_DiskResources, TestSupportedResourceTypes
 
 ### Requirement: Case-insensitive types and Pulumi type tokens
 
@@ -50,11 +49,6 @@ classifier SHALL return `Unimplemented`. Per-type Pulumi SKU properties (classic
 A request SHALL get the same answer from every cost RPC whether its provider is `azure` or
 `azure-native`.
 
-Tests: `TestMapDescriptorToQuery_CaseInsensitiveResourceType`, `TestSupportsRealPulumiTokens`,
-`TestAzureNativeVMQuoteMatchesAzure`, `TestCostRPCs_AzureNativeTokens_SameForBothProviders`,
-`TestMapDescriptorToQuery_RealPulumiProperties_AcceptsPerTypeSKU`,
-`TestMapDescriptorToQuery_UnpriceablePulumiInput_ReturnsError`
-
 #### Scenario: Upper-case canonical type
 
 - **WHEN** the resource type is `COMPUTE/VIRTUALMACHINE`
@@ -73,13 +67,12 @@ Tests: `TestMapDescriptorToQuery_CaseInsensitiveResourceType`, `TestSupportsReal
 - **THEN** `GetProjectedCost`, `Supports`, `DryRun`, and `GetPricingSpec` return equal responses
   or the same error code and message
 
+Tested by: TestMapDescriptorToQuery_CaseInsensitiveResourceType, TestSupportsRealPulumiTokens, TestAzureNativeVMQuoteMatchesAzure, TestCostRPCs_AzureNativeTokens_SameForBothProviders, TestMapDescriptorToQuery_RealPulumiProperties_AcceptsPerTypeSKU, TestMapDescriptorToQuery_UnpriceablePulumiInput_ReturnsError
+
 ### Requirement: Tag fallback and primary-field precedence
 
 When the descriptor `Region` or `Sku` is empty, the mapper SHALL read tag `region` or tag `sku`.
 A non-empty primary field SHALL take precedence over the tag.
-
-Tests: `TestMapDescriptorToQuery_TagFallback`,
-`TestMapDescriptorToQuery_PrimaryFieldTakesPrecedence`
 
 #### Scenario: Tags fill empty fields
 
@@ -92,6 +85,8 @@ Tests: `TestMapDescriptorToQuery_TagFallback`,
   `Standard_D2s_v3`
 - **THEN** the query uses `eastus` and `Standard_B1s`
 
+Tested by: TestMapDescriptorToQuery_TagFallback, TestMapDescriptorToQuery_PrimaryFieldTakesPrecedence
+
 ### Requirement: Missing fields are reported together as InvalidArgument
 
 A nil descriptor, or one whose region or SKU is missing or empty after tag fallback, SHALL return
@@ -99,17 +94,13 @@ an error wrapping `ErrMissingRequiredFields` that names every missing field. The
 `InvalidArgument` with message `missing required field(s): region, sku` when both are missing, and
 the field list SHALL survive wrapping.
 
-Tests: `TestMapDescriptorToQuery_MissingRegion`, `TestMapDescriptorToQuery_MissingSKU`,
-`TestMapDescriptorToQuery_BothFieldsMissing`,
-`TestMapDescriptorToQuery_EmptyStringTreatedAsMissing`,
-`TestMapDescriptorToQuery_NilDescriptor`, `TestMissingFieldsError_Wrapped_KeepsStatusAndFields`,
-`TestMapToGRPCStatus_WrappedMissingRequiredFields`
-
 #### Scenario: Both fields missing
 
 - **WHEN** a VM descriptor has no region, no SKU, and no tags
 - **THEN** the error wraps `ErrMissingRequiredFields`
 - **AND** the message names both `region` and `sku`
+
+Tested by: TestMapDescriptorToQuery_MissingRegion, TestMapDescriptorToQuery_MissingSKU, TestMapDescriptorToQuery_BothFieldsMissing, TestMapDescriptorToQuery_EmptyStringTreatedAsMissing, TestMapDescriptorToQuery_NilDescriptor, TestMissingFieldsError_Wrapped_KeepsStatusAndFields, TestMapToGRPCStatus_WrappedMissingRequiredFields
 
 ### Requirement: Unsupported types and providers
 
@@ -119,10 +110,6 @@ provider. `MapToGRPCStatus` SHALL map that error, wrapped or not, to `Unimplemen
 message. The cost RPCs check the provider before the mapper runs, so this mapper error reaches a
 caller only as the reason in a `Supports` or `DryRun` response; the codes the cost RPCs return are
 in "Unpriced providers and types return documented status codes".
-
-Tests: `TestMapDescriptorToQuery_UnsupportedResourceType`,
-`TestMapDescriptorToQuery_NonAzureProvider`,
-`TestMapToGRPCStatus`, `TestMapToGRPCStatus_WrappedUnsupportedResourceType`
 
 #### Scenario: Unknown type
 
@@ -134,17 +121,14 @@ Tests: `TestMapDescriptorToQuery_UnsupportedResourceType`,
 - **WHEN** the provider is `aws`
 - **THEN** the error wraps `ErrUnsupportedResourceType` and contains `aws`
 
+Tested by: TestMapDescriptorToQuery_UnsupportedResourceType, TestMapDescriptorToQuery_NonAzureProvider, TestMapToGRPCStatus, TestMapToGRPCStatus_WrappedUnsupportedResourceType
+
 ### Requirement: Pulumi unknown placeholder is skipped
 
 The Pulumi unknown value `04da6b54-80e4-46f7-96ec-b56ff0331ba9` SHALL be treated as absent wherever
 it appears: an attribute value containing it SHALL produce no tag, and a per-type SKU property
 holding it SHALL fall through to the next source. A VM whose region or size is only that
 placeholder SHALL fail with `InvalidArgument` naming `region` or `sku` without calling Azure.
-
-Tests: `TestAttributeTags_UnknownPlaceholder_SkipsEveryValueContainingIt`,
-`TestDiskSKU_RealPulumiProperties_ResolvesDiskType`,
-`TestGetProjectedCost_UnknownAttributes_MatchTagOnlyResults`,
-`TestGetProjectedCost_NativeScaleSetUnknownCapacity_FallsBackToTag`
 
 #### Scenario: Unknown location attribute
 
@@ -157,6 +141,8 @@ Tests: `TestAttributeTags_UnknownPlaceholder_SkipsEveryValueContainingIt`,
 - **WHEN** tag `storageAccountType` is the placeholder and `disk_type` is `Standard_LRS`
 - **THEN** the disk SKU is `Standard_LRS`
 
+Tested by: TestAttributeTags_UnknownPlaceholder_SkipsEveryValueContainingIt, TestDiskSKU_RealPulumiProperties_ResolvesDiskType, TestGetProjectedCost_UnknownAttributes_MatchTagOnlyResults, TestGetProjectedCost_NativeScaleSetUnknownCapacity_FallsBackToTag
+
 ### Requirement: Attributes merge into tags
 
 Descriptor `attributes` SHALL be flattened into tags the way FinFocus core formats them: nested
@@ -166,17 +152,13 @@ summary value (`sku` is `GP_Gen5` for `{name: GP_Gen5, capacity: 4}`, `hardwareP
 On a key conflict the attribute value SHALL win; tag-only keys SHALL be kept and the request
 descriptor SHALL NOT be modified. A descriptor without attributes SHALL be returned unchanged.
 
-Tests: `TestAttributeTags_Flatten_MatchesCoreTagFormat`,
-`TestAttributeTags_ValueShapes_MatchCoreConvertValueToString`,
-`TestWithAttributeTags_NoAttributes_ReturnsSameDescriptor`,
-`TestWithAttributeTags_Conflict_AttributesWin`,
-`TestGetProjectedCost_NativeScaleSetCapacityInAttributes_PricesInstances`
-
 #### Scenario: Attribute overrides a stale tag
 
 - **WHEN** tag `sku.capacity` is `2` and attribute `sku.capacity` is `5`
 - **THEN** the merged tag `sku.capacity` is `5`
 - **AND** the original descriptor tag is still `2`
+
+Tested by: TestAttributeTags_Flatten_MatchesCoreTagFormat, TestAttributeTags_ValueShapes_MatchCoreConvertValueToString, TestWithAttributeTags_NoAttributes_ReturnsSameDescriptor, TestWithAttributeTags_Conflict_AttributesWin, TestGetProjectedCost_NativeScaleSetCapacityInAttributes_PricesInstances
 
 ### Requirement: Attribute and tag size limits
 
@@ -186,15 +168,14 @@ Flattening SHALL stay bounded: at most `maxAttributeTags` tags and keys of at mo
 value longer than 2048 bytes, SHALL fail every cost RPC with `InvalidArgument` naming the limit
 and SHALL NOT query Azure.
 
-Tests: `TestWithAttributeTags_OverSizeLimit_ReturnsInvalidArgument`,
-`TestAttributeTags_DeepAndWide_StaysBounded`, `TestDescriptorLimits_EachRPC_RejectOverLimitTags`
-
 #### Scenario: Too many tags
 
 - **WHEN** a descriptor carries 300 tags
 - **THEN** `GetProjectedCost`, `GetActualCost`, and `GetPricingSpec` return `InvalidArgument`
   containing `tag count 300 exceeds maximum 256`
 - **AND** no price request is sent
+
+Tested by: TestWithAttributeTags_OverSizeLimit_ReturnsInvalidArgument, TestAttributeTags_DeepAndWide_StaysBounded, TestDescriptorLimits_EachRPC_RejectOverLimitTags
 
 ### Requirement: Unpriced providers and types return documented status codes
 
@@ -212,8 +193,6 @@ return `Unimplemented` for a type it does not price. `Supports` SHALL answer
 unsupported with a reason, and `DryRun` SHALL report the type unsupported, without
 an error, for both inputs.
 
-Tests: `TestDescriptorRPCs_UnpricedInput_ReturnDocumentedCode`
-
 #### Scenario: Core conformance AWS resource
 
 - **WHEN** `GetProjectedCost` is called with provider `aws`, type `invalid:resource`, region `us-east-1`, SKU `non-existent`
@@ -229,3 +208,5 @@ Tests: `TestDescriptorRPCs_UnpricedInput_ReturnDocumentedCode`
 
 - **WHEN** `Supports` is called with either input
 - **THEN** it returns `supported=false` with a non-empty reason and no error
+
+Tested by: TestDescriptorRPCs_UnpricedInput_ReturnDocumentedCode

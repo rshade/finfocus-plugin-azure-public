@@ -15,13 +15,13 @@ For every supported resource type, `GetPricingSpec` SHALL return one spec that p
 `USD`, source `azure-retail-prices`, and a non-empty SKU. `rate_per_unit` SHALL be the selected
 meter's retail price, not a monthly total (not the price times 730) and not another meter's price.
 
-Tests: `TestGetPricingSpecEverySupportedType`, `TestGetPricingSpecPremiumFunctions`
-
 #### Scenario: Virtual machine rate
 
 - **WHEN** `GetPricingSpec` is called for `compute/VirtualMachine` with SKU `Standard_B1s` in
   `eastus` and the Linux meter retail price is 0.0104
 - **THEN** `rate_per_unit` is 0.0104 and `billing_mode` is `per_hour` with unit `hour`
+
+Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFunctions
 
 ### Requirement: Billing mode and unit per rate
 
@@ -38,17 +38,14 @@ The spec SHALL use these billing modes and units:
   `GB processed`, rate from the data processed meter.
 - A meter whose unit is not recognised: `not_implemented`.
 
-Tests: `TestGetPricingSpecEverySupportedType`, `TestGetPricingSpecPremiumFunctions`,
-`TestGetPricingSpec_UsageNotSupplied_ReturnsUnitRate`,
-`TestGetPricingSpec_LoadBalancerNoRulesWithData_ReportsProcessedDataRate`,
-`TestSpecRate_EveryBranch_ReturnsListedBillingMode`
-
 #### Scenario: Load Balancer with no rules and processed data
 
 - **WHEN** a Standard Load Balancer has `rule_count=0` and `data_processed_gb=100`
 - **THEN** `GetProjectedCost` is 100 times the data processed price with only the data component
 - **AND** the spec is `per_data_transfer_gb` with unit `GB processed` at the data processed price
 - **AND** no assumption mentions the included rules meter
+
+Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFunctions, TestGetPricingSpec_UsageNotSupplied_ReturnsUnitRate, TestGetPricingSpec_LoadBalancerNoRulesWithData_ReportsProcessedDataRate, TestSpecRate_EveryBranch_ReturnsListedBillingMode
 
 ### Requirement: Modes core cannot read never use units core reads
 
@@ -57,13 +54,12 @@ a monthly total, the unit SHALL NOT be one of core's fallback units (for example
 `month`, `gb-month`), so core skips the spec instead of mispricing it. `assumptions` SHALL NOT be
 empty, and a `per_hour` spec's assumptions SHALL state `730 hours`.
 
-Tests: `TestGetPricingSpec_EverySupportedType_ModeIsValidAndReadableOrSkipped`,
-`TestGetPricingSpec_LoadBalancerNoRulesWithData_ReportsProcessedDataRate`
-
 #### Scenario: Hourly spec assumptions
 
 - **WHEN** a spec has mode `per_hour`
 - **THEN** one assumption contains `730 hours`
+
+Tested by: TestGetPricingSpec_EverySupportedType_ModeIsValidAndReadableOrSkipped, TestGetPricingSpec_LoadBalancerNoRulesWithData_ReportsProcessedDataRate
 
 ### Requirement: Metric hints name meters and usage inputs
 
@@ -74,13 +70,13 @@ SQL, and Cosmos; `workerCount` (`count`) for App Service plans; `rule_count` (`c
 `vcpu_count` (`vCPU`) and `memory_gib` (`GiB`) for Premium Functions; and `node_pool_N_count`
 (`count`) for AKS.
 
-Tests: `TestGetPricingSpecEverySupportedType`, `TestGetPricingSpecPremiumFunctions`
-
 #### Scenario: AKS hints
 
 - **WHEN** `GetPricingSpec` is called for an AKS cluster with two node pools
 - **THEN** the hints are `control_plane`, `node_pool_pool_1`, `node_pool_pool_2` with the meter
   units, and `node_pool_N_count` with unit `count`
+
+Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFunctions
 
 ### Requirement: Missing rate-neutral usage returns the unit rate
 
@@ -90,9 +86,6 @@ naming each missing input and a metric hint for it. This SHALL apply to Cosmos `
 and `request_units` and to the Functions usage inputs (`executions`, `gb_seconds`, `vcpu_count`,
 `memory_gib`). `GetProjectedCost` SHALL still return `InvalidArgument` for the same descriptor.
 
-Tests: `TestGetPricingSpec_UsageNotSupplied_ReturnsUnitRate`,
-`TestGetProjectedCost_UsageNotSupplied_StillInvalidArgument`
-
 #### Scenario: Cosmos without RU/s
 
 - **WHEN** `GetPricingSpec` is called for `cosmosdb/Account` without `ru_per_second`
@@ -100,41 +93,41 @@ Tests: `TestGetPricingSpec_UsageNotSupplied_ReturnsUnitRate`,
 - **AND** an assumption names `ru_per_second`
 - **AND** `GetProjectedCost` for the same descriptor fails with `InvalidArgument`
 
+Tested by: TestGetPricingSpec_UsageNotSupplied_ReturnsUnitRate, TestGetProjectedCost_UsageNotSupplied_StillInvalidArgument
+
 ### Requirement: Missing identity or core-computed usage is InvalidArgument
 
 `GetPricingSpec` SHALL return `InvalidArgument` naming the field when a region or SKU is
 missing, when a managed disk has no `size_gb` (it picks the tier), and when `size_gb` is missing
 for blob storage, storage accounts, and SQL Database, whose modes core would multiply.
 
-Tests: `TestGetPricingSpecMissingFieldNamesTheField`,
-`TestGetPricingSpec_IdentityMissing_ReturnsInvalidArgument`,
-`TestGetPricingSpec_CoreComputedModeUsageMissing_ReturnsInvalidArgument`
-
 #### Scenario: Storage account without size
 
 - **WHEN** `GetPricingSpec` is called for `storage/StorageAccount` without `size_gb`
 - **THEN** the call fails with `InvalidArgument` and the message names `size_gb`
+
+Tested by: TestGetPricingSpecMissingFieldNamesTheField, TestGetPricingSpec_IdentityMissing_ReturnsInvalidArgument, TestGetPricingSpec_CoreComputedModeUsageMissing_ReturnsInvalidArgument
 
 ### Requirement: Spot assumptions name Spot
 
 For a virtual machine with `priority=Spot` or `virtualMachineProfile.priority=Spot`, the
 assumptions SHALL name `Spot` and SHALL NOT claim an `on-demand` instance.
 
-Tests: `TestGetPricingSpec_SpotVM_AssumptionNamesSpot`
-
 #### Scenario: Spot priority tag
 
 - **WHEN** `GetPricingSpec` is called for `Standard_D2s_v3` with `priority=Spot`
 - **THEN** an assumption contains `Spot` and none contains `on-demand`
+
+Tested by: TestGetPricingSpec_SpotVM_AssumptionNamesSpot
 
 ### Requirement: Unsupported type and missing client
 
 `GetPricingSpec` SHALL return `Unimplemented` with a message naming the type for an unsupported
 resource type, and `Unimplemented` naming `AZ-2.11` on a calculator without a price client.
 
-Tests: `TestGetPricingSpecUnsupportedType`, `TestGetPricingSpecNilClientNamesTask`
-
 #### Scenario: Unsupported type
 
 - **WHEN** `GetPricingSpec` is called for `compute/VirtualMachineScaleSet`
 - **THEN** the code is `Unimplemented` and the message names `compute/VirtualMachineScaleSet`
+
+Tested by: TestGetPricingSpecUnsupportedType, TestGetPricingSpecNilClientNamesTask

@@ -14,12 +14,6 @@ with pricing category `FOCUS_PRICING_CATEGORY_STANDARD` and the price currency. 
 `resource_type` SHALL be routed to the virtual machine path. When the price page holds Windows or
 Low Priority rows first, the on-demand Linux row SHALL be selected.
 
-Tests: `TestEstimateCost_ValidRequest_ReturnsCostMonthlyEqualToHourlyTimes730`,
-`TestEstimateCost_ValidRequest_SetsPricingCategoryStandard`,
-`TestEstimateCost_EmptyResourceType_Succeeds`,
-`TestEstimateCost_Disk_ResourceTypeRouting`, `TestEstimateCostUsesCachedClient`,
-`TestEstimateCostD2sV3UsesOnDemandLinux`
-
 #### Scenario: Hourly to monthly
 
 - **WHEN** `EstimateCost` receives type `azure:compute/virtualMachine:VirtualMachine`, `location`
@@ -36,6 +30,8 @@ Tests: `TestEstimateCost_ValidRequest_ReturnsCostMonthlyEqualToHourlyTimes730`,
 - **WHEN** the eastus `Standard_D2s_v3` page starts with a Windows Low Priority row at 0.075
 - **THEN** `cost_monthly` is 0.096 times 730
 
+Tested by: TestEstimateCost_ValidRequest_ReturnsCostMonthlyEqualToHourlyTimes730, TestEstimateCost_ValidRequest_SetsPricingCategoryStandard, TestEstimateCost_EmptyResourceType_Succeeds, TestEstimateCost_Disk_ResourceTypeRouting, TestEstimateCostUsesCachedClient, TestEstimateCostD2sV3UsesOnDemandLinux
+
 ### Requirement: Virtual machine attribute aliases
 
 The region SHALL be read from `location` or `region`, the SKU from `vmSize`, `sku`, or
@@ -43,29 +39,24 @@ The region SHALL be read from `location` or `region`, the SKU from `vmSize`, `sk
 SHALL be `Virtual Machines`. Missing fields SHALL be reported together as
 `missing required field(s): region`, `... sku`, or `... region, sku`.
 
-Tests: `TestEstimateQueryFromRequest_AliasHandling`,
-`TestEstimateQueryFromRequest_ValidInput_ReturnsQuery`,
-`TestEstimateQueryFromRequest_MissingRegion_ReturnsError`,
-`TestEstimateQueryFromRequest_MissingBoth_ReturnsError`
-
 #### Scenario: armSkuName alias
 
 - **WHEN** the attributes are `location=eastus` and `armSkuName=Standard_B4ms`
 - **THEN** the query SKU is `Standard_B4ms` and the currency is `USD`
+
+Tested by: TestEstimateQueryFromRequest_AliasHandling, TestEstimateQueryFromRequest_ValidInput_ReturnsQuery, TestEstimateQueryFromRequest_MissingRegion_ReturnsError, TestEstimateQueryFromRequest_MissingBoth_ReturnsError
 
 ### Requirement: Missing VM fields are InvalidArgument
 
 A virtual machine request missing the region, the SKU, or both SHALL return `InvalidArgument`
 naming each missing field.
 
-Tests: `TestEstimateCost_MissingRegion_ReturnsInvalidArgument`,
-`TestEstimateCost_MissingSKU_ReturnsInvalidArgument`,
-`TestEstimateCost_MissingBothFields_ReturnsInvalidArgument`
-
 #### Scenario: No attributes
 
 - **WHEN** `EstimateCost` receives a VM type and no attributes
 - **THEN** the status is `InvalidArgument` and the message names `region` and `sku`
+
+Tested by: TestEstimateCost_MissingRegion_ReturnsInvalidArgument, TestEstimateCost_MissingSKU_ReturnsInvalidArgument, TestEstimateCost_MissingBothFields_ReturnsInvalidArgument
 
 ### Requirement: Unsupported types are Unimplemented
 
@@ -74,14 +65,12 @@ A non-empty `resource_type` that is not a supported type, such as `custom/Widget
 a message containing `unsupported resource type`. A calculator created without a pricing client
 SHALL return `Unimplemented`.
 
-Tests: `TestEstimateCost_UnsupportedResourceType_ReturnsUnimplemented`,
-`TestEstimateCost_VirtualMachineScaleSet_ReturnsUnimplemented`,
-`TestEstimateCostReturnsUnimplemented`
-
 #### Scenario: Unknown type
 
 - **WHEN** `resource_type` is `custom/Widget`
 - **THEN** the status is `Unimplemented` and the message contains `unsupported resource type`
+
+Tested by: TestEstimateCost_UnsupportedResourceType_ReturnsUnimplemented, TestEstimateCost_VirtualMachineScaleSet_ReturnsUnimplemented, TestEstimateCostReturnsUnimplemented
 
 ### Requirement: Every mapped type is served
 
@@ -90,8 +79,6 @@ Tests: `TestEstimateCost_UnsupportedResourceType_ReturnsUnimplemented`,
 `azure-native:web:WebApp` with attribute `kind=FunctionApp` SHALL be priced as a Consumption
 Function App from `executions` and `gb_seconds` after the free grant.
 
-Tests: `TestEstimateCostEveryMappedTypeOverGRPC`, `TestEstimateCostNativeFunctionWebApp`
-
 #### Scenario: Native Function App
 
 - **WHEN** `EstimateCost` receives `azure-native:web:WebApp` with `kind=FunctionApp`,
@@ -99,13 +86,13 @@ Tests: `TestEstimateCostEveryMappedTypeOverGRPC`, `TestEstimateCostNativeFunctio
 - **THEN** `cost_monthly` is the billable executions divided by 10 times the execution price plus
   the billable GB-seconds times the execution-time price
 
+Tested by: TestEstimateCostEveryMappedTypeOverGRPC, TestEstimateCostNativeFunctionWebApp
+
 ### Requirement: VM priority selects Spot or on-demand
 
 Attribute `priority` `Spot` SHALL select the Linux Spot row and pricing category Dynamic. An empty
 priority SHALL stay on-demand with category Standard. Any other value, such as `LowPriority`,
 SHALL return `InvalidArgument` naming the value.
-
-Tests: `TestEstimateCostSpotD2sV3Eastus`
 
 #### Scenario: Spot
 
@@ -113,21 +100,21 @@ Tests: `TestEstimateCostSpotD2sV3Eastus`
 - **THEN** `cost_monthly` is the Spot hourly price times 730 (about 13.74)
 - **AND** the pricing category is `FOCUS_PRICING_CATEGORY_DYNAMIC`
 
+Tested by: TestEstimateCostSpotD2sV3Eastus
+
 ### Requirement: Not found and caching
 
 An empty price page SHALL return `NotFound`. A repeated identical request SHALL be served from the
 cache: the first VM quote sends four upstream requests (selected page, preview, reservation, other
 regions), and the second sends none and returns the same cost.
 
-Tests: `TestEstimateCost_NotFoundSKU_ReturnsNotFound`,
-`TestEstimateCost_RepeatedQuery_UsesCacheOnSecondCall`,
-`TestEstimateCost_CacheStats_RecordsHitAndMiss`
-
 #### Scenario: Second call is a cache hit
 
 - **WHEN** the same VM estimate is requested twice
 - **THEN** the cache records four misses and four hits
 - **AND** both responses have the same `cost_monthly`
+
+Tested by: TestEstimateCost_NotFoundSKU_ReturnsNotFound, TestEstimateCost_RepeatedQuery_UsesCacheOnSecondCall, TestEstimateCost_CacheStats_RecordsHitAndMiss
 
 ### Requirement: Managed disk estimate
 
@@ -141,10 +128,6 @@ the largest tier). A size above the largest tier SHALL return `NotFound`. The ti
 `{tier} {LRS|ZRS} Disk` `retailPrice` SHALL be returned as `cost_monthly` without multiplying by
 730, with category Standard.
 
-Tests: `TestEstimateCost_Disk_Success`, `TestEstimateCost_Disk_ValidationErrors`,
-`TestEstimateCost_Disk_AllTypes`, `TestEstimateCost_Disk_UnsupportedTypes`,
-`TestEstimateCost_Disk_SizeScaling`, `TestEstimateCost_Disk_SizeEdgeCases`, `TestTierForSize`
-
 #### Scenario: Ceiling tier
 
 - **WHEN** `EstimateCost` receives `azure:storage/managedDisk:ManagedDisk` with
@@ -155,3 +138,5 @@ Tests: `TestEstimateCost_Disk_Success`, `TestEstimateCost_Disk_ValidationErrors`
 
 - **WHEN** `size_gb` is 99999
 - **THEN** the status is `NotFound`
+
+Tested by: TestEstimateCost_Disk_Success, TestEstimateCost_Disk_ValidationErrors, TestEstimateCost_Disk_AllTypes, TestEstimateCost_Disk_UnsupportedTypes, TestEstimateCost_Disk_SizeScaling, TestEstimateCost_Disk_SizeEdgeCases, TestTierForSize

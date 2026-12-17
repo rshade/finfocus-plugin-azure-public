@@ -13,9 +13,6 @@ reservation hourly rates, so every quote uses the same 730-hour month and roundi
 `MonthlyToHourly` SHALL divide by 730. Each result SHALL be rounded half away from zero to two
 decimal places. Zero and negative inputs SHALL convert the same way.
 
-Tests: `Test_roundCurrency`, `TestHourlyToMonthly`, `TestHourlyToYearly`, `TestMonthlyToHourly`,
-`TestRoundTripConsistency`, `TestAllResultsTwoDecimalPlaces`
-
 #### Scenario: Standard rate
 
 - **WHEN** the hourly rate is 0.10
@@ -26,14 +23,13 @@ Tests: `Test_roundCurrency`, `TestHourlyToMonthly`, `TestHourlyToYearly`, `TestM
 - **WHEN** `HourlyToMonthly(0.105)` and `MonthlyToHourly(5.00)` are called
 - **THEN** they return 76.65 and 0.01
 
+Tested by: Test_roundCurrency, TestHourlyToMonthly, TestHourlyToYearly, TestMonthlyToHourly, TestRoundTripConsistency, TestAllResultsTwoDecimalPlaces
+
 ### Requirement: Savings fraction
 
 `SavingsFraction(onDemand, other)` SHALL return `(onDemand - other) / onDemand` without rounding.
 An `onDemand` of zero or less, or a negative `other`, SHALL return an error naming that argument.
 An `other` above `onDemand` SHALL give a negative fraction.
-
-Tests: `TestSavingsFraction`, `TestSavingsFractionD2sV3Fixture`,
-`TestPriceItemParsesSavingsPlanFixture`
 
 #### Scenario: Savings plan terms from the preview body
 
@@ -42,15 +38,17 @@ Tests: `TestSavingsFraction`, `TestSavingsFractionD2sV3Fixture`,
 - **THEN** `PriceItem.SavingsPlan` holds both terms
 - **AND** the fractions are 0.31 and 0.53
 
+Tested by: TestSavingsFraction, TestSavingsFractionD2sV3Fixture, TestPriceItemParsesSavingsPlanFixture
+
 ### Requirement: Reservation hourly rate
 
 `ReservationHourly` SHALL treat a Reservation `retailPrice` as the term total and divide it by
 8760 hours for `1 Year` and 26280 hours for `3 Years`.
-
-Tests: `TestReservationHourlyUsesTermTotal`
 
 #### Scenario: Reservation fixture
 
 - **WHEN** each Reservation row of the eastus `Standard_D2als_v7` fixture is converted
 - **THEN** the hourly rate equals `retailPrice / 8760` for 1 Year and `retailPrice / 26280` for
   3 Years
+
+Tested by: TestReservationHourlyUsesTermTotal

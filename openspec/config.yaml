@@ -16,7 +16,7 @@ context: |
 
 rules:
   specs:
-    - Every requirement names the Go tests that prove it as backticked `TestName` references
+    - 'End every requirement block, after its last scenario, with one line "Tested by: TestA, TestB" naming top-level Go test functions in a _test.go file, or "Tested by: none (reason)". scripts/check-spec-tests.sh fails otherwise.'
     - A named test must pass in the default build; scripts/check-spec-tests.sh checks this
     - Write requirements only for behavior that exists and is tested, never for stubs or skipped cases
 
