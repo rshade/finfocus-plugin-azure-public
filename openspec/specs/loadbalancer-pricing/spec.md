@@ -16,9 +16,6 @@ the monthly cost SHALL be the `Standard Included LB Rules and Outbound Rules` me
 `1 Hour`) times 730, reported as breakdown key `rules`, with no `rule_overage` or
 `data_processed` component.
 
-Tests: `TestGetProjectedCostLoadBalancerIncludedRules`,
-`TestGetProjectedCostLoadBalancerUsesRegionalPage`
-
 #### Scenario: Regional page is empty
 
 - **WHEN** a load balancer in `eastus` with no SKU and no tags is priced and the regional page is
@@ -32,14 +29,14 @@ Tests: `TestGetProjectedCostLoadBalancerIncludedRules`,
 - **WHEN** the `eastus` page contains the included rules meter
 - **THEN** exactly one price query is made and the cost is not zero
 
+Tested by: TestGetProjectedCostLoadBalancerIncludedRules, TestGetProjectedCostLoadBalancerUsesRegionalPage
+
 ### Requirement: Rule overage and data processed
 
 When `rule_count` exceeds 5, the quote SHALL add `Standard Overage LB Rules and Outbound Rules`
 (unit `1/Hour`) times the extra rule count times 730 as `rule_overage`. When `data_processed_gb`
 is set, the quote SHALL add `Standard Data Processed` (unit `1 GB`) times that amount as
 `data_processed`. The monthly cost SHALL be the sum of the components.
-
-Tests: `TestGetProjectedCostLoadBalancerOverageAndData`
 
 #### Scenario: Seven rules and 100 GB
 
@@ -48,11 +45,11 @@ Tests: `TestGetProjectedCostLoadBalancerOverageAndData`
   times 730, and `data_processed` is 100 times the data price
 - **AND** `billing_detail` contains `above the included 5`
 
+Tested by: TestGetProjectedCostLoadBalancerOverageAndData
+
 ### Requirement: Zero rules has no hourly charge
 
 `rule_count=0` SHALL produce no hourly rules charge.
-
-Tests: `TestGetProjectedCostLoadBalancerNoRules`
 
 #### Scenario: No rules and no data
 
@@ -60,14 +57,16 @@ Tests: `TestGetProjectedCostLoadBalancerNoRules`
 - **THEN** `cost_per_month` is 0
 - **AND** `billing_detail` contains `no hourly charge`
 
+Tested by: TestGetProjectedCostLoadBalancerNoRules
+
 ### Requirement: Non-Standard SKUs are refused
 
 A load balancer SKU other than `Standard`, such as `Gateway`, SHALL return `InvalidArgument`
 naming the SKU.
 
-Tests: `TestGetProjectedCostLoadBalancerRejectsOtherSKU`
-
 #### Scenario: Gateway SKU
 
 - **WHEN** a load balancer with SKU `Gateway` is priced
 - **THEN** the call fails with `InvalidArgument` and the message contains `Gateway`
+
+Tested by: TestGetProjectedCostLoadBalancerRejectsOtherSKU

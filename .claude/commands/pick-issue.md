@@ -201,7 +201,8 @@ Every task in `tasks.md` carries a `Verify:` command that proves it (a
 a break check: what you changed to watch the verify fail before it passed.
 
 Every added or modified requirement keeps the baseline rule from
-`openspec/config.yaml`: a `Tests:` line naming the Go tests that prove it.
+`openspec/config.yaml`: one `Tested by: TestA, TestB` line after the last
+scenario, naming the Go tests that prove it.
 Write those tests first. Check the change as you go:
 
 ```bash

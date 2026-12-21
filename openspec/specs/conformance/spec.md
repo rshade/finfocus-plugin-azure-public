@@ -16,10 +16,10 @@ suite sends the Azure sample resource: provider `azure`, resource type
 `Standard_B1s`. The check runs against a fixture price server, with no
 network.
 
-Tests: `TestSDKConformance_AzureSample_PassesEveryLevel`
-
 #### Scenario: Every level passes
 
 - **WHEN** the conformance suite runs at Basic, Standard, and Advanced with the Azure sample resource
 - **THEN** each level reports zero failed checks
 - **AND** each level reports at least one passed check
+
+Tested by: TestSDKConformance_AzureSample_PassesEveryLevel

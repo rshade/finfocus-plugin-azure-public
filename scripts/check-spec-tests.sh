@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Every baseline requirement in openspec/specs/ names the Go tests that prove
-# it on a `Tests:` line of backticked `TestName` references. This fails when a
-# requirement has no such line, or when a named test does not run and pass in
-# the default (non integration) build: a missing, skipped, or integration-only
-# test is a failure, and so is a package that does not build. A spec whose
-# Purpose is empty or still the archive placeholder (TBD) fails too.
+# Every baseline requirement in openspec/specs/ ends with exactly one line
+# "Tested by: TestA, TestB" naming the top-level Go tests that prove it, or
+# "Tested by: none (reason)". This fails when a requirement has no such line,
+# more than one, or an entry that is not a Go test name, and when a named test
+# does not run and pass in the default (non integration) build: a missing,
+# skipped, or integration-only test is a failure, and so is a package that does
+# not build. A spec whose Purpose is empty or still the archive placeholder
+# (TBD) fails too. The same format is used across the FinFocus plugins.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -21,6 +23,9 @@ import sys
 
 failures = []
 names = set()
+exempt = []
+test_name = re.compile(r"Test[A-Za-z0-9_]+")
+none_reason = re.compile(r"none \((.*\S.*)\)")
 for spec in sorted(pathlib.Path("openspec/specs").glob("*/spec.md")):
     text = spec.read_text()
     # openspec archive writes a placeholder Purpose for a new capability.
@@ -30,19 +35,35 @@ for spec in sorted(pathlib.Path("openspec/specs").glob("*/spec.md")):
     blocks = re.split(r"^### Requirement: ", text, flags=re.M)[1:]
     for block in blocks:
         title = block.splitlines()[0].strip()
-        # Only the Tests: paragraph counts; a test named in prose proves nothing.
-        line = re.search(r"^Tests:(.*(?:\n(?!\s*\n|#).*)*)", block, flags=re.M)
-        tests = set(re.findall(r"`(Test[A-Za-z0-9_]+)`", line.group(1))) if line else set()
-        if not tests:
-            failures.append(f"{spec}: requirement '{title}' has no Tests: line naming a test")
-        names |= tests
+        # Only the Tested by: line counts; a test named in prose proves nothing.
+        lines = re.findall(r"^Tested by: *(.*)$", block, flags=re.M)
+        if len(lines) != 1:
+            failures.append(f"{spec}: requirement '{title}' needs exactly one Tested by: line, found {len(lines)}")
+            continue
+        # The line closes the requirement, after its last scenario.
+        body = re.split(r"^## ", block, maxsplit=1, flags=re.M)[0]
+        if not body.rstrip().splitlines()[-1].startswith("Tested by:"):
+            failures.append(f"{spec}: requirement '{title}': Tested by: must be its last line, after the scenarios")
+            continue
+        value = lines[0].strip()
+        if none_reason.fullmatch(value):
+            exempt.append(f"{spec}: '{title}': {value}")
+            continue
+        entries = [entry.strip() for entry in value.split(",")]
+        wrong = [entry for entry in entries if not test_name.fullmatch(entry)]
+        if wrong:
+            failures.append(f"{spec}: requirement '{title}': Tested by: takes Go test names or none (reason), not {wrong}")
+            continue
+        names |= set(entries)
 
 if failures:
     print("\n".join(failures), file=sys.stderr)
     sys.exit(1)
 if not names:
-    print("no requirements found under openspec/specs", file=sys.stderr)
+    print("no requirement under openspec/specs names a test", file=sys.stderr)
     sys.exit(1)
+for line in exempt:
+    print(f"no test, by design: {line}")
 pathlib.Path(sys.argv[1]).write_text("\n".join(sorted(names)) + "\n")
 PY
 

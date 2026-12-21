@@ -17,14 +17,13 @@ region SHALL be `ErrMissingRequiredFields`. A type that only starts with the acc
 `azure:cosmosdb/database:Database`, SHALL be `ErrUnsupportedResourceType` (`Unimplemented` from
 `GetProjectedCost`).
 
-Tests: `TestMapDescriptorToQueryCosmosAccount`, `TestCosmosQueryOmitsArmSKU`,
-`TestGetProjectedCostCosmosPrefixIsUnsupported`
-
 #### Scenario: One query without SKU
 
 - **WHEN** an account with `Sku` `1000 RU/m` and `currency=EUR` is priced
 - **THEN** exactly one query is sent containing `currencyCode eq 'EUR'`
 - **AND** the filter contains no `armSkuName`, `productName`, or `1000 RU/m`
+
+Tested by: TestMapDescriptorToQueryCosmosAccount, TestCosmosQueryOmitsArmSKU, TestGetProjectedCostCosmosPrefixIsUnsupported
 
 ### Requirement: Manual provisioned throughput
 
@@ -34,10 +33,6 @@ leading integer of the meter name. `rus` SHALL alias `ru_per_second`, with `ru_p
 winning. Zero-priced `Free Tier` rows SHALL NOT be selected. `unit_price` SHALL be the RU retail
 price and `cost_per_month` the component sum. A meter name that does not start with an integer
 SHALL be `InvalidArgument` naming the meter.
-
-Tests: `TestGetProjectedCostCosmosProvisionedFromFixture`,
-`TestGetProjectedCostCosmosRUBlockComesFromMeterName`, `TestGetProjectedCostCosmosOverGRPC`,
-`TestGetProjectedCostCosmosMeterMustStartWithInteger`, `TestGetActualCostCosmosDefaultWindow`
 
 #### Scenario: 400 RU/s and 10 GB
 
@@ -50,32 +45,32 @@ Tests: `TestGetProjectedCostCosmosProvisionedFromFixture`,
 - **WHEN** the RU meter is renamed `50 RU/s`
 - **THEN** the RU divisor is 50
 
+Tested by: TestGetProjectedCostCosmosProvisionedFromFixture, TestGetProjectedCostCosmosRUBlockComesFromMeterName, TestGetProjectedCostCosmosOverGRPC, TestGetProjectedCostCosmosMeterMustStartWithInteger, TestGetActualCostCosmosDefaultWindow
+
 ### Requirement: Optional storage
 
 When `size_gb` (or `sizeGb`) is set, the quote SHALL add `storage` from meter `Data Stored`,
 unit `1 GB/Month`, times `size_gb`, not multiplied by 730. When it is omitted, there SHALL be no
 storage component. A `size_gb` of 0 SHALL be `InvalidArgument`.
 
-Tests: `TestGetProjectedCostCosmosProvisionedFromFixture`,
-`TestGetProjectedCostCosmosOmitsStorageWhenSizeMissing`, `TestGetProjectedCostCosmosInvalidArgument`
-
 #### Scenario: Size omitted
 
 - **WHEN** only `ru_per_second=400` is set
 - **THEN** the breakdown has only `ru`
+
+Tested by: TestGetProjectedCostCosmosProvisionedFromFixture, TestGetProjectedCostCosmosOmitsStorageWhenSizeMissing, TestGetProjectedCostCosmosInvalidArgument
 
 ### Requirement: Multi-region writes
 
 Tag `multi_master=true` SHALL use sku `mRUs` for both the RU meter (`100 Multi-master RU/s`) and
 `Data Stored`. `multi_master=false` SHALL stay on sku `RUs`.
 
-Tests: `TestGetProjectedCostCosmosMultiMasterFromFixture`,
-`TestGetProjectedCostCosmosProvisionedFromFixture`
-
 #### Scenario: Multi-master account
 
 - **WHEN** `multi_master=true`, `ru_per_second=400`, and `size_gb=10`
 - **THEN** `ru` uses the `mRUs` multi-master meter and differs from the single-master cost
+
+Tested by: TestGetProjectedCostCosmosMultiMasterFromFixture, TestGetProjectedCostCosmosProvisionedFromFixture
 
 ### Requirement: Serverless
 
@@ -85,14 +80,12 @@ multiplied by 730. There SHALL be no storage component even when `size_gb` is se
 row exists, and `billing_detail` SHALL say `no storage meter`. A serverless meter with another
 unit SHALL be `InvalidArgument` naming the unit.
 
-Tests: `TestGetProjectedCostCosmosServerlessFromFixture`,
-`TestGetProjectedCostCosmosServerlessOmitsStorageMeter`,
-`TestGetProjectedCostCosmosServerlessRejectsUnit`
-
 #### Scenario: Two million request units
 
 - **WHEN** `pricing_model=serverless` and `request_units=2000000`
 - **THEN** `ru` is 2 times the `1M RUs` price and there is no `storage` key
+
+Tested by: TestGetProjectedCostCosmosServerlessFromFixture, TestGetProjectedCostCosmosServerlessOmitsStorageMeter, TestGetProjectedCostCosmosServerlessRejectsUnit
 
 ### Requirement: Autoscale
 
@@ -103,15 +96,13 @@ Tests: `TestGetProjectedCostCosmosServerlessFromFixture`,
 row otherwise. Autoscale RU rows with different prices SHALL be `InvalidArgument` naming the
 meter.
 
-Tests: `TestGetProjectedCostCosmosAutoscaleFromFixture`,
-`TestGetProjectedCostCosmosAutoscaleStorageMeter`,
-`TestGetProjectedCostCosmosAutoscalePricesMustAgree`
-
 #### Scenario: Fixture with no autoscale storage row
 
 - **WHEN** `pricing_model=autoscale`, `ru_per_second=400`, and `size_gb=10`
 - **THEN** `ru` is 4 times the autoscale price times 730 and `storage` is the provisioned
   `Data Stored` price times 10
+
+Tested by: TestGetProjectedCostCosmosAutoscaleFromFixture, TestGetProjectedCostCosmosAutoscaleStorageMeter, TestGetProjectedCostCosmosAutoscalePricesMustAgree
 
 ### Requirement: Invalid input and missing meters
 
@@ -119,9 +110,6 @@ A missing or invalid `ru_per_second` or `rus`, a missing region, an unknown `pri
 (including `reserved` and `manual`), and serverless without `request_units` SHALL be
 `InvalidArgument` naming the input, and a missing `size_gb` SHALL NOT be named. A missing paid
 RU, storage, multi-master, serverless, or autoscale meter SHALL be `NotFound` naming the meter.
-
-Tests: `TestGetProjectedCostCosmosInvalidArgument`,
-`TestGetProjectedCostCosmosMissingMeterIsNotFound`
 
 #### Scenario: Manual pricing model
 
@@ -132,3 +120,5 @@ Tests: `TestGetProjectedCostCosmosInvalidArgument`,
 
 - **WHEN** the page has no `1M RUs` row and `pricing_model=serverless`
 - **THEN** the call fails with `NotFound` naming `1M RUs`
+
+Tested by: TestGetProjectedCostCosmosInvalidArgument, TestGetProjectedCostCosmosMissingMeterIsNotFound

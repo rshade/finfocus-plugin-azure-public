@@ -42,10 +42,12 @@ OpenSpec is the change process (issue #92). The CLI is pinned in `mise.toml`
 as `npm:@fission-ai/openspec`; run it as `mise exec -- openspec ...`.
 
 - `openspec/specs/<capability>/spec.md` is current behavior only. Each
-  requirement has a `Tests:` line naming the Go tests that prove it.
-- `scripts/check-spec-tests.sh` fails when a requirement names no test, or
-  when a named test is missing, fails, skips (a skipped subtest counts), or
-  runs only under the `integration` tag. It also fails on a spec whose
+  requirement ends with one `Tested by: TestA, TestB` line naming the Go
+  tests that prove it, or `Tested by: none (reason)`.
+- `scripts/check-spec-tests.sh` fails when a requirement has no `Tested by:`
+  line, more than one, or an entry that is not a Go test name, and when a
+  named test is missing, fails, skips (a skipped subtest counts), or runs
+  only under the `integration` tag. It also fails on a spec whose
   `Purpose` is empty or still the `TBD` placeholder `openspec archive` writes
   for a new capability. `make spec-check` runs it after
   `openspec validate --all --strict`; CI runs both in the `OpenSpec` job.
