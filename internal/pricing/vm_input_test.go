@@ -265,6 +265,13 @@ func TestVMOSWindows_WindowsBlock_DetectedOnlyWhenPresent(t *testing.T) {
 			want: false,
 		},
 		{
+			name: "Linux admin named like the block",
+			tags: map[string]string{
+				"osProfile": "map[linuxConfiguration:[map[adminUsername:windowsconfiguration]] windowsConfiguration:[]]",
+			},
+			want: false,
+		},
+		{
 			name: "null in collapsed profile",
 			tags: map[string]string{"osProfile": "map[linuxConfiguration:map[a:b] windowsConfiguration:<nil>]"},
 			want: false,

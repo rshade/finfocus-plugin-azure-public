@@ -78,8 +78,8 @@ func hasBlockTag(tags map[string]string, key string) bool {
 // collapsedProfileHasWindows reads osProfile as the core prints it, such as
 // map[linuxConfiguration:[map[...]] windowsConfiguration:[]].
 func collapsedProfileHasWindows(profile string) bool {
-	_, value, found := strings.Cut(strings.ToLower(profile), "windowsconfiguration")
-	return found && !strings.HasPrefix(value, ":[]") && !strings.HasPrefix(value, ":"+formattedNil)
+	_, value, found := strings.Cut(strings.ToLower(profile), "windowsconfiguration:")
+	return found && !strings.HasPrefix(value, "[]") && !strings.HasPrefix(value, formattedNil)
 }
 
 // vmHybridLicense reports Windows_Server or Windows_Client on a Windows VM.
