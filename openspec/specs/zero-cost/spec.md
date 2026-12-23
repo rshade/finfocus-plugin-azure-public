@@ -29,9 +29,9 @@ with `no direct charge for <canonical>`:
 Matching SHALL use a case-insensitive exact comparison of the whole trimmed resource type string
 against the canonical, classic, or native token only, with no prefix, suffix, segment, or
 substring matching. Near-miss tokens (such as
-`azure:network/subnetNatGatewayAssociation:SubnetNatGatewayAssociation`) and paid networking types
-(public IPs, NAT gateways, private endpoints, virtual network gateways, virtual network peerings,
-public IP prefixes, DDoS protection plans, `azure-native:cdn:Route`, and
+`azure:network/subnetNatGatewayAssociation:SubnetNatGatewayAssociation`) and unpriced paid
+networking types (private endpoints, virtual network gateways, virtual network peerings, public IP
+prefixes, DDoS protection plans, `azure-native:cdn:Route`, and
 `azure-native:azurestackhci:NetworkInterface`) SHALL NOT match and SHALL stay `Unimplemented`.
 
 #### Scenario: Exact case-insensitive match
@@ -41,7 +41,7 @@ public IP prefixes, DDoS protection plans, `azure-native:cdn:Route`, and
 
 #### Scenario: Paid and near-miss tokens stay Unimplemented
 
-- **WHEN** a cost RPC receives `azure-native:network:PublicIPAddress`, `azure-native:cdn:Route`,
+- **WHEN** a cost RPC receives `azure-native:network:PublicIPPrefix`, `azure-native:cdn:Route`,
   `azure-native:azurestackhci:NetworkInterface`, or
   `azure:network/subnetNatGatewayAssociation:SubnetNatGatewayAssociation`
 - **THEN** the RPC returns `Unimplemented` and `Supports` and `DryRun` report unsupported

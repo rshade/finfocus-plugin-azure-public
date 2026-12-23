@@ -168,6 +168,18 @@ func focusServiceClass(resourceType string, tags map[string]string, sku string) 
 			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 			subcategory: "Application Networking",
 		}, nil
+	case isNATGatewayResourceType(lower):
+		return focusService{
+			name:        "Azure NAT Gateway",
+			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+			subcategory: "Network Connectivity",
+		}, nil
+	case isPublicIPResourceType(lower):
+		return focusService{
+			name:        "Virtual Network",
+			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+			subcategory: "Network Infrastructure",
+		}, nil
 	default:
 		return focusService{}, fmt.Errorf("unsupported resource type: %s: %w", resourceType, ErrUnsupportedResourceType)
 	}

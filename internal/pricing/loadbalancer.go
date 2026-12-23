@@ -21,7 +21,6 @@ const (
 	loadBalancerSegment       = "network/loadbalancer"
 	loadBalancerPulumiLB      = "lb/loadbalancer"
 	canonicalLoadBalancer     = "network/LoadBalancer"
-	loadBalancerPriceRegion   = "Global"
 	loadBalancerSKUStandard   = "Standard"
 	loadBalancerIncludedRules = 5
 
@@ -96,16 +95,12 @@ func parseLoadBalancerUsage(tags map[string]string) (loadBalancerUsage, error) {
 		usage.rules = rules
 		usage.rulesSet = true
 	}
-	dataRaw := firstNonEmptyTag(tags, "data_processed_gb", "dataProcessedGb")
-	if dataRaw == "" {
-		return usage, nil
-	}
-	dataGB, err := parseNonNegative("data_processed_gb", dataRaw)
+	dataGB, dataSet, err := parseDataProcessedGB(tags)
 	if err != nil {
 		return loadBalancerUsage{}, err
 	}
 	usage.dataGB = dataGB
-	usage.dataSet = true
+	usage.dataSet = dataSet
 	return usage, nil
 }
 
@@ -113,24 +108,15 @@ func (c *Calculator) loadBalancerPage(
 	ctx context.Context,
 	region, currency, taskID string,
 ) (azureclient.CachedResult, string, error) {
-	result, err := c.fetchPrices(ctx, loadBalancerQuery(region, currency), taskID)
-	if err == nil && (loadBalancerHasIncluded(result.Items) || strings.EqualFold(region, loadBalancerPriceRegion)) {
-		return result, region, nil
-	}
-	if err != nil && status.Code(err) != codes.NotFound {
-		return azureclient.CachedResult{}, "", err
-	}
-	if strings.EqualFold(region, loadBalancerPriceRegion) {
-		if err != nil {
-			return azureclient.CachedResult{}, "", err
-		}
-		return result, region, nil
-	}
-	global, globalErr := c.fetchPrices(ctx, loadBalancerQuery(loadBalancerPriceRegion, currency), taskID)
-	if globalErr != nil {
-		return azureclient.CachedResult{}, "", globalErr
-	}
-	return global, loadBalancerPriceRegion, nil
+	return c.fetchRegionalOrGlobal(
+		ctx,
+		region,
+		func(priceRegion string) azureclient.PriceQuery {
+			return loadBalancerQuery(priceRegion, currency)
+		},
+		loadBalancerHasIncluded,
+		taskID,
+	)
 }
 
 func loadBalancerQuery(region, currency string) azureclient.PriceQuery {
@@ -259,44 +245,20 @@ func addLoadBalancerData(priced *loadBalancerPriced, items []azureclient.PriceIt
 }
 
 func selectLoadBalancerMeter(items []azureclient.PriceItem, meter, unit string) (azureclient.PriceItem, error) {
-	var chosen *azureclient.PriceItem
-	for i := range items {
-		item := items[i]
-		if !loadBalancerRowMatches(item, meter, unit) || strings.TrimSpace(item.EffectiveEndDate) != "" {
-			continue
-		}
-		if chosen != nil && (item.RetailPrice != chosen.RetailPrice || itemCurrency(item) != itemCurrency(*chosen)) {
-			return azureclient.PriceItem{}, status.Errorf(codes.InvalidArgument, "ambiguous price for meter %s", meter)
-		}
-		chosen = &item
-	}
-	if chosen == nil {
-		return azureclient.PriceItem{}, fmt.Errorf(
-			"no load balancer price for meter %s: %w",
-			meter,
-			azureclient.ErrNotFound,
-		)
-	}
-	return *chosen, nil
-}
-
-func loadBalancerRowMatches(item azureclient.PriceItem, meter, unit string) bool {
-	return item.ServiceName == loadBalancerServiceName &&
-		strings.EqualFold(item.SkuName, loadBalancerSKUStandard) &&
-		item.MeterName == meter &&
-		item.UnitOfMeasure == unit &&
-		item.Type == storagePriceTypeConsumption
+	return selectExactMeter(items, exactMeterSpec{
+		service:     loadBalancerServiceName,
+		sku:         loadBalancerSKUStandard,
+		meter:       meter,
+		unit:        unit,
+		notFoundFor: "load balancer",
+	})
 }
 
 func loadBalancerDetail(region, priceRegion, sku string, usage loadBalancerUsage, overageRules int) string {
-	where := region
-	if !strings.EqualFold(region, priceRegion) {
-		where = region + " using " + priceRegion + " prices"
-	}
 	return fmt.Sprintf(
 		"Load Balancer %s in %s. %s. %s. Inbound NAT rules are not counted.",
 		sku,
-		where,
+		formatPriceLocation(region, priceRegion),
 		loadBalancerRuleNote(usage, overageRules),
 		loadBalancerDataNote(usage),
 	)

@@ -172,6 +172,40 @@ func TestGetProjectedCostLoadBalancerUsesRegionalPage(t *testing.T) {
 	}
 }
 
+func TestGetProjectedCostLoadBalancer_ConflictingRegionalRows_UsesGlobal(t *testing.T) {
+	t.Parallel()
+
+	loaded := loadRetailFixture(t, loadBalancerFixturePath)
+	included := requireLoadBalancerMeter(t, loaded.Items, loadBalancerMeterIncluded, appServiceUnitHour)
+	other := included
+	other.RetailPrice = included.RetailPrice * 2
+	conflicting := azureclient.PriceResponse{Items: []azureclient.PriceItem{included, other}, Count: 2}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Query().Get("$filter"), "Global") {
+			writePricePage(t, w, loaded)
+			return
+		}
+		writePricePage(t, w, conflicting)
+	}))
+	t.Cleanup(server.Close)
+	cached := newCalculatorTestCachedClient(t, server.URL)
+	t.Cleanup(func() { cached.Close() })
+
+	resp, err := NewCalculator(zerolog.Nop(), cached).GetProjectedCost(
+		context.Background(),
+		loadBalancerRequest("network/LoadBalancer", "Standard", nil),
+	)
+	if err != nil {
+		t.Fatalf("GetProjectedCost() failed: %v", err)
+	}
+	if want := included.RetailPrice * pluginsdk.HoursPerMonth; math.Abs(resp.GetCostPerMonth()-want) > 1e-9 {
+		t.Fatalf("cost = %v, want %v", resp.GetCostPerMonth(), want)
+	}
+	if !strings.Contains(resp.GetBillingDetail(), "Global") {
+		t.Fatalf("billing_detail = %q, want it to name Global", resp.GetBillingDetail())
+	}
+}
+
 func loadBalancerRequest(resourceType, sku string, tags map[string]string) *finfocusv1.GetProjectedCostRequest {
 	return &finfocusv1.GetProjectedCostRequest{
 		Resource: &finfocusv1.ResourceDescriptor{

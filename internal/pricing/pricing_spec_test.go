@@ -53,6 +53,8 @@ type pricingSpecFX struct {
 	sqlLicense   []azureclient.PriceItem
 	cosmos       []azureclient.PriceItem
 	loadBalancer []azureclient.PriceItem
+	natGateway   []azureclient.PriceItem
+	publicIP     []azureclient.PriceItem
 
 	vmItem         azureclient.PriceItem
 	diskItem       azureclient.PriceItem
@@ -71,6 +73,8 @@ type pricingSpecFX struct {
 	cosmosRU       azureclient.PriceItem
 	cosmosStored   azureclient.PriceItem
 	lbItem         azureclient.PriceItem
+	natItem        azureclient.PriceItem
+	publicIPItem   azureclient.PriceItem
 }
 
 func TestGetPricingSpecEverySupportedType(t *testing.T) {
@@ -375,7 +379,7 @@ func addComputeStorageWants(t *testing.T, fx pricingSpecFX, wants map[string]pri
 func addPlatformWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSpecWant) {
 	t.Helper()
 
-	requireUSD(t, fx.appItem, fx.execItem, fx.gbItem, fx.aksItem, fx.nodeItem, fx.lbItem)
+	requireUSD(t, fx.appItem, fx.execItem, fx.gbItem, fx.aksItem, fx.nodeItem, fx.lbItem, fx.natItem, fx.publicIPItem)
 	if fx.appItem.UnitOfMeasure != "1 Hour" ||
 		fx.aksItem.UnitOfMeasure != "1 Hour" ||
 		fx.nodeItem.UnitOfMeasure != "1 Hour" {
@@ -411,6 +415,13 @@ func addPlatformWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSp
 		"rules":             fx.lbItem.UnitOfMeasure,
 		"rule_count":        "count",
 		"data_processed_gb": "GB",
+	})
+	wants["network/NatGateway"] = hourlySpec(fx.natItem, map[string]string{
+		"gateway":           fx.natItem.UnitOfMeasure,
+		"data_processed_gb": "GB",
+	})
+	wants["network/PublicIPAddress"] = hourlySpec(fx.publicIPItem, map[string]string{
+		"public_ip": fx.publicIPItem.UnitOfMeasure,
 	})
 	wants["containerservice/KubernetesCluster"] = pricingSpecWant{
 		billingMode: specBillingPerHour,
@@ -533,6 +544,19 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 	sqlLicense := loadSQLLicenseFixture(t)
 	cosmos := loadRetailFixture(t, cosmosTestFile)
 	loadBalancer := loadRetailFixture(t, loadBalancerFixturePath)
+	natGateway := natGatewayGlobalFixture()
+	publicIP := publicIPFixture("eastus", false)
+	natItem, err := selectNATGatewayMeter(natGateway, natGatewayMeterGateway, appServiceUnitHour)
+	if err != nil {
+		t.Fatalf("selectNATGatewayMeter: %v", err)
+	}
+	publicIPItem, err := selectPublicIPMeter(publicIP, publicIPSpec{
+		retailSKU: publicIPSKUStandard,
+		meterName: publicIPMeterStandardStatic,
+	})
+	if err != nil {
+		t.Fatalf("selectPublicIPMeter: %v", err)
+	}
 
 	vmItem := azureclient.PriceItem{
 		CurrencyCode:  "USD",
@@ -586,6 +610,8 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		sqlLicense:   sqlLicense.Items,
 		cosmos:       cosmos.Items,
 		loadBalancer: loadBalancer.Items,
+		natGateway:   natGateway,
+		publicIP:     publicIP,
 		vmItem:       vmItem,
 		diskItem:     diskItem,
 		blobItem:     blobItem,
@@ -625,6 +651,8 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		lbItem: requireLoadBalancerMeter(
 			t, loadBalancer.Items, loadBalancerMeterIncluded, appServiceUnitHour,
 		),
+		natItem:      natItem,
+		publicIPItem: publicIPItem,
 	}
 }
 
@@ -680,6 +708,12 @@ func pricingSpecItems(filter string, fx pricingSpecFX) []azureclient.PriceItem {
 		return fx.loadBalancer
 	case strings.Contains(filter, "Load Balancer"):
 		return []azureclient.PriceItem{}
+	case strings.Contains(filter, "NAT Gateway") && strings.Contains(filter, "armRegionName eq 'Global'"):
+		return fx.natGateway
+	case strings.Contains(filter, "NAT Gateway"):
+		return []azureclient.PriceItem{}
+	case strings.Contains(filter, "IP Addresses"):
+		return fx.publicIP
 	default:
 		return nil
 	}

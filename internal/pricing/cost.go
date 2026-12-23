@@ -339,6 +339,10 @@ func (c *Calculator) quoteResourceWithOptions(
 		return c.quoteCosmosDB(ctx, resource, taskID)
 	case kindLoadBalancer:
 		return c.quoteLoadBalancer(ctx, resource, taskID)
+	case kindNATGateway:
+		return c.quoteNATGateway(ctx, resource, taskID)
+	case kindPublicIP:
+		return c.quotePublicIP(ctx, resource, taskID)
 	case kindZeroCost:
 		return quoteZeroCost(resource)
 	default:
@@ -740,36 +744,16 @@ func classifyResource(resource *finfocusv1.ResourceDescriptor) (string, error) {
 	}
 
 	lower := strings.ToLower(resourceType)
-	switch {
-	case isPricedVMResourceType(lower):
-		return kindVM, nil
-	case isManagedDiskResourceType(lower):
-		return kindDisk, nil
-	case isBlobStorageResourceType(lower):
-		return kindBlob, nil
-	case isStorageAccountResourceType(lower):
-		return kindStorageAccount, nil
-	case isAppServicePlanResourceType(lower):
-		return kindAppServicePlan, nil
-	case isFunctionAppResourceType(lower) || isNativeFunctionWebApp(lower, resource.GetTags()):
-		return kindFunctionApp, nil
-	case isAKSResourceType(lower):
-		return kindAKS, nil
-	case isSQLDatabaseResourceType(lower):
-		return kindSQLDatabase, nil
-	case isCosmosAccountResourceType(lower):
-		return kindCosmosDB, nil
-	case isLoadBalancerResourceType(lower):
-		return kindLoadBalancer, nil
-	default:
-		if entry, ok := lookupZeroCost(resourceType); ok {
-			if err := entry.validate(resourceType, resource.GetTags()); err != nil {
-				return "", err
-			}
-			return kindZeroCost, nil
-		}
-		return "", status.Errorf(codes.Unimplemented, "unsupported resource type: %s", resourceType)
+	if kind, ok := recognizePricedKind(lower, resource.GetTags()); ok {
+		return kind, nil
 	}
+	if entry, ok := lookupZeroCost(resourceType); ok {
+		if err := entry.validate(resourceType, resource.GetTags()); err != nil {
+			return "", err
+		}
+		return kindZeroCost, nil
+	}
+	return "", status.Errorf(codes.Unimplemented, "unsupported resource type: %s", resourceType)
 }
 
 func isBlobStorageResourceType(lower string) bool {
