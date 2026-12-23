@@ -11,18 +11,14 @@ See [CONTEXT.md](./CONTEXT.md) for architectural boundaries.
 
 ---
 
-## Immediate Focus (v0.1.0 - Publish the Release)
+## Immediate Focus (v0.1.x - Correct AKS Estimates)
 
-**Goal:** v0.1.0 was cut on 2026-10-04, but its GitHub release has no
-binaries. Release Please tagged it `finfocus-plugin-azure-public-v0.1.0`,
-and GoReleaser rejects that tag as non-semver. Until a `v0.1.0` release
-carries the platform archives, nobody can install the plugin and the
-FinFocus registry cannot list it.
+**Goal:** v0.1.0 and v0.1.1 are published with platform archives, and the
+FinFocus registry lists the plugin. The next fix is the largest known
+pricing gap: a native AKS cluster with inline node pools prices at 0 USD.
 
-- [ ] [#95](https://github.com/rshade/finfocus-plugin-azure-public/issues/95)
-  Tag releases as `vX.Y.Z` so GoReleaser publishes the v0.1.0 assets [S]
-
-The FinFocus registry entry, rshade/finfocus#1685, merges after this.
+- [ ] [#118](https://github.com/rshade/finfocus-plugin-azure-public/issues/118)
+  Default the AKS tier to Free and price `agentPoolProfiles` node pools [M]
 
 **What v0.1.0 prices:** virtual machines (including Spot and scale sets),
 managed disks, blob storage, storage accounts, App Service plans, Function
@@ -37,36 +33,71 @@ end against FinFocus core v0.4.2.
 
 ## Near-Term Vision (v0.2.0)
 
-**Goal:** Move the change process to OpenSpec once v0.1.0 is published, and
-pick up finfocus-spec fixes in patch releases.
+**Goal:** Price OpenTofu and Terraform plans, and SQL licences the customer
+already owns.
 
-- [ ] [#92](https://github.com/rshade/finfocus-plugin-azure-public/issues/92)
-  Adopt OpenSpec after v0.1.0 and freeze Spec Kit history [L]
-
-Its gate is a published `v0.1.0` release, so it follows [#95](https://github.com/rshade/finfocus-plugin-azure-public/issues/95).
-
-**Upstream follow-ups** (tracked elsewhere; adopt in a patch release such
-as v0.1.1, never a blocker):
-
-- rshade/finfocus#1670, #1682, #1683, #1684: core error reporting, version
-  display, `plugin inspect` lookup, and the actual-cost `sku` tag
+- [ ] [#138](https://github.com/rshade/finfocus-plugin-azure-public/issues/138)
+  Resolve `azurerm` types so OpenTofu and Terraform plans are priced [S]
+- [ ] [#119](https://github.com/rshade/finfocus-plugin-azure-public/issues/119)
+  Price Azure Hybrid Benefit for SQL Database [M]
 
 ---
 
 ## Future Vision (Long-Term)
 
-**Database services beyond `GP_Gen5`:** DTU, serverless, Business
-Critical, Hyperscale, and elastic pools return `Unimplemented` today
-(AZ-2.7). Cosmos DB covers manual, autoscale, and serverless RU pricing.
+**Wider resource coverage:**
 
-**More resource types:** NAT Gateway, Cache for Redis, and PostgreSQL and
-MySQL servers are not priced. AKS `defaultNodePool` and `agentPoolProfiles`
-are not priced (AZ-7.5, AZ-7.6).
+- [ ] [#130](https://github.com/rshade/finfocus-plugin-azure-public/issues/130)
+  Price fixed-fee networking: NAT Gateway, public IP, Application
+  Gateway, Firewall, Bastion, and VPN Gateway [L]
+- [ ] [#131](https://github.com/rshade/finfocus-plugin-azure-public/issues/131)
+  Price PostgreSQL and MySQL Flexible Server [L]
+- [ ] [#132](https://github.com/rshade/finfocus-plugin-azure-public/issues/132)
+  Price Azure Redis and Container Registry [M]
+- [ ] [#133](https://github.com/rshade/finfocus-plugin-azure-public/issues/133)
+  Return zero cost for resources with no direct charge [S]
+- [ ] [#134](https://github.com/rshade/finfocus-plugin-azure-public/issues/134)
+  Price provisioned Azure AI model deployments [M]
+
+**Licensing and support lifecycle** (#120, #126, and #135 need a newer
+finfocus-spec than the pinned v0.7.5):
+
+- [ ] [#135](https://github.com/rshade/finfocus-plugin-azure-public/issues/135)
+  Report Windows VM cost with and without Azure Hybrid Benefit [S]
+- [ ] [#120](https://github.com/rshade/finfocus-plugin-azure-public/issues/120)
+  Report the AKS support lifecycle from the Kubernetes version [M]
+- [ ] [#126](https://github.com/rshade/finfocus-plugin-azure-public/issues/126)
+  Serve an optional AKS support policy rule; depends on #120 [M]
+
+**Pricing data trust:**
+
+- [ ] [#136](https://github.com/rshade/finfocus-plugin-azure-public/issues/136)
+  Check on a schedule that Azure price meters still match [M]
+
+**Needs a boundary decision:** both are recommendations, which Boundary
+Safeguards rules out today. One decision covers both.
+
+- [ ] [#121](https://github.com/rshade/finfocus-plugin-azure-public/issues/121)
+  Recommend current-generation VM series [M]
+- [ ] [#137](https://github.com/rshade/finfocus-plugin-azure-public/issues/137)
+  Recommend cheaper regions for VMs [S]
+
+**Known gaps, not yet filed:**
+
+- SQL Database DTU, serverless, Business Critical, Hyperscale, and elastic
+  pools return `Unimplemented`.
+- SQL Database does not read the Pulumi size (`maxSizeGb`, `maxSizeBytes`),
+  and a classic database takes its region from its server.
+- A native App Service plan with neither `kind` nor `reserved` is priced as
+  Linux, but Azure creates a Windows plan.
+- The `azure-native:cosmosdb:DatabaseAccount` token is not matched.
+- Classic AKS `defaultNodePool` and standalone node pool resources are not
+  priced, and #118 leaves them out.
 
 **Carbon footprint:** findings only, in `docs/findings/carbon.md`. Azure
 publishes no carbon data through the Retail Prices API, and its Carbon
-Optimization API needs authentication. A boundary-safe estimator would use
-the Cloud Carbon Footprint methodology or static regional intensity data.
+Optimization API needs authentication. FinFocus core plans the estimate for
+Azure virtual machines in `rshade/finfocus#2512`.
 
 ---
 
@@ -74,6 +105,13 @@ the Cloud Carbon Footprint methodology or static regional intensity data.
 
 ### 2026-Q4
 
+- [x] [#100](https://github.com/rshade/finfocus-plugin-azure-public/issues/100) `testing`: Adopt finfocus-spec v0.7.5 and run SDK conformance. Closed 2026-10-05. [S]
+- [x] [#103](https://github.com/rshade/finfocus-plugin-azure-public/issues/103) `transport`: Return one status code for a non-Azure provider. Closed 2026-10-05. [S]
+- [x] [#102](https://github.com/rshade/finfocus-plugin-azure-public/issues/102) `build`: Track the Vale vocabulary so CI prose linting runs. Closed 2026-10-05. [S]
+- [x] [#104](https://github.com/rshade/finfocus-plugin-azure-public/issues/104) `testing`: Give process tests free ports and separate binaries. Closed 2026-10-05. [S]
+- [x] [#106](https://github.com/rshade/finfocus-plugin-azure-public/issues/106) `build`: Bump the reported plugin version on each release. Closed 2026-10-05. [S]
+- [x] [#92](https://github.com/rshade/finfocus-plugin-azure-public/issues/92) `process`: Adopt OpenSpec and freeze Spec Kit history. Closed 2026-10-04. [L]
+- [x] [#95](https://github.com/rshade/finfocus-plugin-azure-public/issues/95) `build`: Tag releases as `vX.Y.Z` so GoReleaser publishes assets. Closed 2026-10-04. [S]
 - [x] [#93](https://github.com/rshade/finfocus-plugin-azure-public/issues/93) `pricing`: Price GetActualCost from the v0.7.4 request descriptor. Closed 2026-10-04. [S]
 - [x] [#90](https://github.com/rshade/finfocus-plugin-azure-public/issues/90) `pricing`: Read Pulumi inputs from v0.7.3 descriptor attributes. Closed 2026-10-04. [M]
 - [x] [#87](https://github.com/rshade/finfocus-plugin-azure-public/issues/87) `build`: Adopt finfocus-spec v0.7.2 manifest writer and validator. Closed 2026-10-03. [S]
@@ -162,7 +200,7 @@ The following features violate architectural constraints defined in
 | Pre-release: Scaffold & Transport | Complete | 6/6 (100%) |
 | Pre-release: Azure Client | Complete | 5/5 (100%) |
 | Pre-release: Caching Layer | Complete | 4/4 (100%) |
-| v0.1.0 - Core Estimation | Released, assets pending (#95) | 8/8 (100%) |
+| v0.1.0 - Core Estimation | Released | 8/8 (100%) |
 | v0.2.0 - Quality & Testing | Complete | 4/4 (100%) |
 | v0.3.0 - Extended Services | Complete | 6/6 (100%) |
 
