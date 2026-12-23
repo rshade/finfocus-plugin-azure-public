@@ -87,6 +87,8 @@ Run the binary directly. It starts a gRPC server and outputs the port to stdout:
 | `FINFOCUS_LOG_LEVEL` | info | Log level: trace, debug, info, warn, error |
 | `FINFOCUS_CACHE_TTL` | 24h | Cache TTL (e.g., "10s", "1h", "0s" to disable) |
 | `FINFOCUS_BILLING_ACCOUNT_ID` | empty | FOCUS billing account id used when the request id is empty. Empty leaves the record unset. |
+| `FINFOCUS_PLUGIN_AZURE_PUBLIC_SUPPORT_POLICY` | off | Optional AKS support policy rule (`off`, `advisory`, or `mandatory`, case-insensitive). Invalid values fail startup before `PORT=`. |
+| `FINFOCUS_SUPPORT_UPGRADE_HORIZON_DAYS` | 90 | Upgrade horizon in whole UTC days (`0`–`36500`) used when the support policy is enabled. Ignored when the policy is `off`. |
 
 ### Examples
 
@@ -343,6 +345,38 @@ types resolve but are not priced from a plan, because an input is missing:
 - `azurerm_storage_account` needs `size_gb`
 - `azurerm_cosmosdb_account` needs `ru_per_second`
 - `azurerm_mssql_database` needs `region` and `size_gb` (`max_size_gb` is not read)
+
+## Optional AKS Support Policy
+
+By default, the plugin does not serve `PolicySourceService`. Set
+`FINFOCUS_PLUGIN_AZURE_PUBLIC_SUPPORT_POLICY` to `advisory` or `mandatory` to
+enable rule `azure-aks-support` and advertise `PLUGIN_CAPABILITY_POLICY_SOURCE`.
+Set `FINFOCUS_SUPPORT_UPGRADE_HORIZON_DAYS` (`0`–`36500`, default `90`) to
+control how many whole UTC days before community support ends a cluster fails;
+`0` fails only versions already past support.
+
+- **Supported type**: `azure-native:containerservice:ManagedCluster`
+  (case-insensitive) under provider `azure` or `azure-native`.
+- **Outcomes**:
+  - `FAIL` (configured `ADVISORY` or `MANDATORY` severity) when the cluster's
+    `kubernetesVersion` has left AKS community support (at or after `00:00 UTC`
+    on the day after its last supported day) or leaves it at or before
+    `now + horizon`. The message names the version as given, the last supported
+    date, and whether the cluster is on the Long Term Support plan, not on it,
+    or not known at preview (`supportPlan` unknown). Being on Long Term Support
+    does not turn a `FAIL` into a `PASS`.
+  - `PASS` when community support lasts beyond the horizon.
+  - `NOT_APPLICABLE` for every other resource type (including classic
+    `azure:containerservice/kubernetesCluster:KubernetesCluster` and
+    `AgentPool`) and every other provider.
+  - Empty `PolicyResult{}` (unknown, never `PASS` and never an error) when
+    `kubernetesVersion` is missing, unknown, malformed, not a string, or missing
+    from the support calendar.
+- **Calendar source**: Microsoft's
+  [Supported Kubernetes versions in Azure Kubernetes Service (AKS)](https://learn.microsoft.com/azure/aks/supported-kubernetes-versions)
+  table (read 2026-12-23; a bare month means its last calendar day). Versions
+  with no published end date (such as `1.38`) are omitted from the table and
+  give no result.
 
 ## Integration Tests
 
