@@ -22,3 +22,4 @@
       }
   ]
 }
+| if .resources == [] then error("no planned \($type)") else . end
