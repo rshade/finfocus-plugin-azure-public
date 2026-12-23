@@ -59,8 +59,8 @@ already owns.
 - [ ] [#134](https://github.com/rshade/finfocus-plugin-azure-public/issues/134)
   Price provisioned Azure AI model deployments [M]
 
-**Licensing and support lifecycle** (#120, #126, and #135 need a newer
-finfocus-spec than the pinned v0.7.5):
+**Licensing and support lifecycle** (the pinned finfocus-spec v0.8.8 has the
+fields and the service these need):
 
 - [ ] [#135](https://github.com/rshade/finfocus-plugin-azure-public/issues/135)
   Report Windows VM cost with and without Azure Hybrid Benefit [S]
