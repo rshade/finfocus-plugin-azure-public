@@ -32,6 +32,10 @@ var canonicalResourceTypes = map[string]string{
 	loadBalancerSegment:           canonicalLoadBalancer,
 	natGatewaySegment:             canonicalNATGateway,
 	publicIPSegment:               canonicalPublicIP,
+	appGatewaySegment:             canonicalAppGateway,
+	firewallSegment:               canonicalFirewall,
+	bastionSegment:                canonicalBastion,
+	vpnGatewaySegment:             canonicalVPNGateway,
 }
 
 // MapDescriptorToQuery translates a finfocus ResourceDescriptor into an
@@ -129,6 +133,18 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 	case kindPublicIP:
 		query.ArmSkuName = ""
 		query.ProductName = publicIPProductName
+	case kindAppGateway:
+		query.ArmSkuName = ""
+		query.ProductName = appGatewayProductForSKU(sku)
+	case kindFirewall:
+		query.ArmSkuName = ""
+		query.ProductName = firewallProductName
+	case kindBastion:
+		query.ArmSkuName = ""
+		query.ProductName = bastionProductName
+	case kindVPNGateway:
+		query.ArmSkuName = ""
+		query.ProductName = vpnGatewayProductName
 	case kindAppServicePlan, kindFunctionApp, kindAKS, kindSQLDatabase, kindCosmosDB, kindLoadBalancer:
 		query.ArmSkuName = ""
 	}
@@ -166,6 +182,14 @@ func recognizePricedKind(lower string, tags map[string]string) (string, bool) {
 		return kindNATGateway, true
 	case isPublicIPResourceType(lower):
 		return kindPublicIP, true
+	case isAppGatewayResourceType(lower):
+		return kindAppGateway, true
+	case isFirewallResourceType(lower):
+		return kindFirewall, true
+	case isBastionResourceType(lower):
+		return kindBastion, true
+	case isVPNGatewayResourceType(lower):
+		return kindVPNGateway, true
 	default:
 		return "", false
 	}
@@ -195,6 +219,14 @@ func serviceNameForKind(kind string) string {
 		return natGatewayServiceName
 	case kindPublicIP:
 		return publicIPServiceName
+	case kindAppGateway:
+		return appGatewayServiceName
+	case kindFirewall:
+		return firewallServiceName
+	case kindBastion:
+		return bastionServiceName
+	case kindVPNGateway:
+		return vpnGatewayServiceName
 	default:
 		return ""
 	}
@@ -241,6 +273,30 @@ func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (stri
 			return "", err
 		}
 		return spec.retailSKU, nil
+	case kindAppGateway:
+		spec, err := resolveAppGatewaySpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.sku, nil
+	case kindFirewall:
+		spec, err := resolveFirewallSpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.retailSKU, nil
+	case kindBastion:
+		spec, err := resolveBastionSpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.sku, nil
+	case kindVPNGateway:
+		spec, err := resolveVPNGatewaySpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.sku, nil
 	default:
 		return resolveField(desc.GetSku(), "sku", desc.GetTags()), nil
 	}
@@ -271,6 +327,8 @@ func missingMappedSKU(mapped mappedResource, sku string, tags map[string]string)
 		return sqlIdentityMissing(tags)
 	case kindAKS:
 		return []string{aksTierTag}
+	case kindFirewall:
+		return []string{firewallFieldTier}
 	default:
 		return []string{tagSKU}
 	}

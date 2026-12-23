@@ -484,6 +484,30 @@ func dryRunDescriptors() map[string]*finfocusv1.ResourceDescriptor {
 			Region:       "eastus",
 			Sku:          "Standard",
 		},
+		"network/ApplicationGateway": {
+			Provider:     "azure",
+			ResourceType: "network/ApplicationGateway",
+			Region:       "eastus",
+			Sku:          "Standard_v2",
+		},
+		"network/AzureFirewall": {
+			Provider:     "azure",
+			ResourceType: "network/AzureFirewall",
+			Region:       "eastus",
+			Sku:          "Standard",
+		},
+		"network/BastionHost": {
+			Provider:     "azure",
+			ResourceType: "network/BastionHost",
+			Region:       "eastus",
+			Sku:          "Standard",
+		},
+		"network/VirtualNetworkGateway": {
+			Provider:     "azure",
+			ResourceType: "network/VirtualNetworkGateway",
+			Region:       "eastus",
+			Sku:          "VpnGw1",
+		},
 	}
 	for _, entry := range zeroCostResources {
 		descriptors[entry.canonical] = &finfocusv1.ResourceDescriptor{

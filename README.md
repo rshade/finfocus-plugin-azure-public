@@ -194,6 +194,10 @@ kill -SIGTERM $PID  # Graceful shutdown, exit code 0
 | `network/LoadBalancer` | Load Balancer | `Standard` |
 | `network/NatGateway` | NAT Gateway | `Standard` |
 | `network/PublicIPAddress` | Virtual Network | `Standard` |
+| `network/ApplicationGateway` | Application Gateway | `Standard_v2` |
+| `network/AzureFirewall` | Azure Firewall | `Standard` |
+| `network/BastionHost` | Azure Bastion | `Standard` |
+| `network/VirtualNetworkGateway` | VPN Gateway | `VpnGw1` |
 
 Resource type matching is case-insensitive. Spot is a Virtual Machine with
 tag `priority=Spot`, or the same `priority` attribute on `EstimateCost`.
@@ -209,7 +213,16 @@ that meter once. Gateway and cross-region meters are not quoted. NAT Gateway
 bills the `Standard` hourly gateway meter (with `Global` fallback) and optional
 `data_processed_gb`; `StandardV2` is rejected. Public IP addresses bill IPv4
 `Standard` (`Regional` or `Global` tier) and `Basic` (`Static` or `Dynamic`)
-hourly meters; `IPv6` and `StandardV2` are rejected. Cache for Redis, and
+hourly meters; `IPv6` and `StandardV2` are rejected. Application Gateway v2
+bills `Standard_v2`, `WAF_v2`, and `Basic` fixed cost plus 10 reserved capacity
+units per instance from `autoscaleConfiguration.minCapacity` or `sku.capacity`;
+retired v1 SKUs are rejected. Azure Firewall bills `Basic`, `Standard`, and
+`Premium` deployment for VNet (`AZFW_VNet`) or Secured Virtual Hub (`AZFW_Hub`)
+plus optional `data_processed_gb`. Azure Bastion bills `Basic`, `Standard`, and
+`Premium` gateways plus additional `scaleUnits` above 2, and quotes `Developer`
+at 0 without an HTTP call. VPN Gateway bills `Basic`, `VpnGw1`–`VpnGw5`, and
+`VpnGw1AZ`–`VpnGw5AZ` gateways; ExpressRoute, `LocalGateway`, and retired SKUs
+are rejected. Cache for Redis, and
 database servers for PostgreSQL and MySQL are not priced. Virtual machine
 scale sets use the VM meter times `instances`
 or `sku.capacity`. Projected cost and pricing specs read each input from
@@ -261,7 +274,7 @@ anything other than empty or `None` (Accelerated Connections) is billed
 separately and returns `Unimplemented`, and so does a subnet or virtual
 network with a standard service endpoint
 (`serviceEndpoints[].networkIdentifier`). Unpriced paid networking types
-(private endpoints, virtual network gateways, peerings, public IP prefixes,
+(private endpoints, peerings, public IP prefixes,
 DDoS protection plans, `azure-native:cdn:Route`, and
 `azure-native:azurestackhci:NetworkInterface`) remain `Unimplemented`.
 `GetPricingSpec` reports `billing_mode` `zero_cost` at rate 0, and

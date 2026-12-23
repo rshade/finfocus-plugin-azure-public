@@ -40,7 +40,8 @@ Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFuncti
 The spec SHALL use these billing modes and units:
 
 - Virtual machine, App Service plan, AKS control plane, SQL compute, Load Balancer
-  included-rules meter, NAT Gateway, and Public IP: `per_hour`, unit `hour`.
+  included-rules meter, NAT Gateway, Public IP, Application Gateway, Azure Firewall, Azure Bastion,
+  and VPN Gateway: `per_hour`, unit `hour`.
 - Managed disk: `per_month`, unit `Month`.
 - Blob storage and storage account: `per_gb_month`, unit `GB-month`.
 - Functions Consumption: `per_second`, unit `GB-second`, rate from `Standard Execution Time`.
@@ -80,8 +81,9 @@ Tested by: TestGetPricingSpec_EverySupportedType_ModeIsValidAndReadableOrSkipped
 `metric_hints` SHALL list each selected meter by its breakdown key with the meter's unit of
 measure, then the usage inputs the quote reads, each once: `size_gb` (`GB`) for disks, storage,
 SQL, and Cosmos; `workerCount` (`count`) for App Service plans; `rule_count` (`count`) and
-`data_processed_gb` (`GB`) for Load Balancer; `data_processed_gb` (`GB`) for NAT Gateway;
-`ru_per_second` (`RU/s`) for Cosmos;
+`data_processed_gb` (`GB`) for Load Balancer, NAT Gateway, and Azure Firewall; `sku.capacity`
+(`count`) and `autoscaleConfiguration.minCapacity` (`count`) for Application Gateway; `scaleUnits`
+(`count`) for Azure Bastion; `ru_per_second` (`RU/s`) for Cosmos;
 `vcpu_count` (`vCPU`) and `memory_gib` (`GiB`) for Premium Functions; and
 `agentPoolProfiles.N.count` (`count`) for AKS (or `node_pool_N_count` when `node_pool_N_*`
 override tags were used). For SQL Database, `sql_license` (`1 Hour`) SHALL be listed separately

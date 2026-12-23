@@ -214,7 +214,10 @@ func (c *Calculator) EstimateCost(
 	case resourceType == "" || isVirtualMachineResourceType(lowerType):
 		return c.estimateVMCost(ctx, req, resourceType)
 	default:
-		_, classErr := classifyResource(descriptorFromEstimate(req, resourceType))
+		kind, classErr := classifyResource(descriptorFromEstimate(req, resourceType))
+		if classErr == nil {
+			classErr = refuseUnknownNetworkInputs(kind, req.GetAttributes())
+		}
 		if classErr == nil {
 			return c.estimateQuotedCost(ctx, req, resourceType)
 		}
@@ -283,9 +286,15 @@ func descriptorFromEstimate(
 		Provider:     providerAzure,
 		ResourceType: resourceType,
 		Region:       firstNonEmptyTag(tags, "location", "region"),
-		Sku:          firstNonEmptyTag(tags, "sku", "vmSize", "armSkuName", "disk_type", "diskType"),
+		Sku:          firstNonEmptyTag(tags, estimateSKUNames()...),
 		Tags:         tags,
 	}
+}
+
+// estimateSKUNames lists the attributes an estimate reads the descriptor Sku
+// from, in order.
+func estimateSKUNames() []string {
+	return []string{tagSKU, "vmSize", "armSkuName", "disk_type", "diskType"}
 }
 
 // estimateTags flattens attributes as attributeTags does, but keeps the full

@@ -47,7 +47,7 @@ already owns.
 
 **Wider resource coverage:**
 
-- [ ] [#130](https://github.com/rshade/finfocus-plugin-azure-public/issues/130)
+- [x] [#130](https://github.com/rshade/finfocus-plugin-azure-public/issues/130)
   Price fixed-fee networking: NAT Gateway, public IP, Application
   Gateway, Firewall, Bastion, and VPN Gateway [L]
 - [ ] [#131](https://github.com/rshade/finfocus-plugin-azure-public/issues/131)

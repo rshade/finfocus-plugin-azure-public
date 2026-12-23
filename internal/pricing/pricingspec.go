@@ -368,6 +368,23 @@ func kindAssumptions(kind string, quote monthlyQuote) []string {
 		return []string{
 			"Rate is one IPv4 public IP address per hour; DDoS protection and data transfer are not included",
 		}
+	case kindAppGateway:
+		return []string{
+			"Rate is the Application Gateway fixed hourly charge; reserved capacity units and " +
+				"capacity units used above the reserved ones are billed separately",
+		}
+	case kindFirewall:
+		return []string{
+			"Rate is the Azure Firewall deployment hourly charge; data processed is billed per GB " +
+				"and prescaling capacity units are not included",
+		}
+	case kindBastion:
+		return bastionAssumptions(quote)
+	case kindVPNGateway:
+		return []string{
+			"Rate is the VPN Gateway hourly charge; tunnels above 10, point-to-site connections " +
+				"above 128, data transfer, and public IPs are not included",
+		}
 	case kindZeroCost:
 		return []string{"There is no direct charge for this resource"}
 	default:
@@ -418,6 +435,19 @@ func cosmosAssumptions(quote monthlyQuote) []string {
 	return []string{"Rate is one block of provisioned throughput per hour; storage bills per GB-month"}
 }
 
+func bastionAssumptions(quote monthlyQuote) []string {
+	if quote.sku == bastionSKUDeveloper {
+		return []string{
+			"Developer SKU is free on Microsoft's pricing page and has no retail meter; " +
+				"data transfer is not included",
+		}
+	}
+	return []string{
+		"Rate is the Azure Bastion gateway hourly charge covering 2 scale units; " +
+			"additional scale units and data transfer are not included",
+	}
+}
+
 // usageHints names the usage inputs a quote of this kind reads, so a caller
 // knows which tags change the monthly total. A name the meter hints already
 // use (Functions executions and gb_seconds) is not repeated.
@@ -457,9 +487,16 @@ func usageInputs(kind string, quote monthlyQuote) [][2]string {
 	case kindCosmosDB:
 		return cosmosInputs(quote)
 	case kindLoadBalancer:
-		return [][2]string{{"rule_count", hintUnitCount}, {"data_processed_gb", hintUnitGB}}
-	case kindNATGateway:
-		return [][2]string{{"data_processed_gb", hintUnitGB}}
+		return [][2]string{{"rule_count", hintUnitCount}, {tagDataProcessedGB, hintUnitGB}}
+	case kindNATGateway, kindFirewall:
+		return [][2]string{{tagDataProcessedGB, hintUnitGB}}
+	case kindAppGateway:
+		return [][2]string{
+			{skuCapacityTag, hintUnitCount},
+			{appGatewayTagMinCapacity, hintUnitCount},
+		}
+	case kindBastion:
+		return [][2]string{{bastionTagScaleUnits, hintUnitCount}}
 	}
 	return nil
 }
