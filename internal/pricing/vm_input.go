@@ -41,10 +41,12 @@ func vmSKU(resource *finfocusv1.ResourceDescriptor) string {
 	return profile
 }
 
-// vmOSWindows reports a Windows guest. Classic uses the token. Native uses
-// osProfile.windowsConfiguration, including the core's collapsed osProfile
-// string. Legacy VMs use osProfileWindowsConfig. Terraform sends each block as a
-// list, and an unset block as an empty list, which is not a Windows guest.
+// vmOSWindows reports a Windows guest. Classic uses the token. Native VMs use
+// osProfile.windowsConfiguration (including the collapsed osProfile string).
+// Native scale sets use the same block or storageProfile.osDisk.osType under
+// virtualMachineProfile; its collapsed text is not read, because it cannot be
+// told from a user string. Legacy VMs use osProfileWindowsConfig. An unset or
+// empty-list block is not a Windows guest.
 func vmOSWindows(resource *finfocusv1.ResourceDescriptor) bool {
 	if resource == nil {
 		return false
@@ -58,6 +60,8 @@ func vmOSWindows(resource *finfocusv1.ResourceDescriptor) bool {
 	return hasBlockTag(tags, "osProfileWindowsConfig") ||
 		hasBlockTag(tags, "osProfile.windowsConfiguration") ||
 		hasBlockTag(tags, "osProfile.0.windowsConfiguration") ||
+		hasBlockTag(tags, "virtualMachineProfile.osProfile.windowsConfiguration") ||
+		strings.EqualFold(pulumiTag(tags, "virtualMachineProfile.storageProfile.osDisk.osType"), "Windows") ||
 		collapsedProfileHasWindows(tags["osProfile"])
 }
 
@@ -92,15 +96,17 @@ func collapsedProfileHasWindows(profile string) bool {
 	return !strings.HasPrefix(value, "[]") && !strings.HasPrefix(value, formattedNil)
 }
 
-// vmHybridLicense reports Windows_Server or Windows_Client on a Windows VM.
-// Those values are Hybrid Benefit: the licence is already paid, so the
-// compute rate is the base (Linux) rate. The returned name is the note's
-// license word.
+// vmHybridLicense reports Windows_Server or Windows_Client on a Windows VM or
+// scale set. Top-level licenseType wins over virtualMachineProfile.licenseType;
+// the Pulumi unknown placeholder reads as not set. Those values are Hybrid
+// Benefit: the licence is already paid, so the compute rate is the base (Linux)
+// rate. The returned name is the note's license word.
 func vmHybridLicense(resource *finfocusv1.ResourceDescriptor) (string, bool) {
 	if !vmOSWindows(resource) {
 		return "", false
 	}
-	switch strings.ToLower(strings.TrimSpace(resource.GetTags()["licenseType"])) {
+	raw := pulumiTag(resource.GetTags(), "licenseType", "virtualMachineProfile.licenseType")
+	switch strings.ToLower(raw) {
 	case "windows_server":
 		return "Windows_Server", true
 	case "windows_client":

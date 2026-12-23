@@ -106,6 +106,10 @@ func expandAttributeNode(tags map[string]string, queue []attributeNode, node att
 		if skipAttributeContainer(segment) {
 			return queue
 		}
+		if len(typed) == 0 && node.depth > 1 {
+			addAttributeTag(tags, node.path, typed)
+			return queue
+		}
 		for _, key := range sortedKeys(typed) {
 			queue = appendAttributeChild(queue, node, key, typed[key])
 		}

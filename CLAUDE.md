@@ -328,7 +328,7 @@ Behavior notes:
 - Missing `location/region` or `vmSize/sku` returns `codes.InvalidArgument`
 - Cache hits are served from `CachedClient` with no outbound API request
 - VM `EstimateCost` reads attribute `priority`. `Spot` uses the Spot row for the guest OS and pricing category Dynamic. An empty priority or `Regular` stays on-demand and Standard. Any other value is InvalidArgument. When priority is empty, `pricing_model=spot` selects Spot and `pricing_model=consumption` stays on demand.
-- VM `EstimateCost` applies the same Windows guest (`vmOSWindows`) and Hybrid Benefit (`vmHybridLicense`) rules as `GetProjectedCost`, including native `osProfile.windowsConfiguration` and legacy `osProfileWindowsConfig`, and fills `license_model`, `license_included_monthly_cost`, and `bring_your_own_monthly_cost` for Windows guests.
+- VM `EstimateCost` applies the same Windows guest (`vmOSWindows`) and Hybrid Benefit (`vmHybridLicense`) rules as `GetProjectedCost`, including native `osProfile.windowsConfiguration`, native scale-set `virtualMachineProfile.osProfile.windowsConfiguration` and `osDisk.osType`, and legacy `osProfileWindowsConfig`, and fills `license_model`, `license_included_monthly_cost`, and `bring_your_own_monthly_cost` for Windows guests.
 - `GetPluginInfo` returns `pluginsdk.SpecVersion` (`v0.8.8`). The manifests carry the same version, so regenerate them (see Manifest files) in the same commit as a spec upgrade. A value without the `v` prefix is rejected by the SDK
 - `GetPluginInfo` sends the explicit `PluginCapabilities()` list: projected costs, actual costs, pricing spec, estimate cost, dry run, and resolve resource types. It also sends metadata `type=public-pricing-fallback`, and the SDK adds the legacy `supports_*` keys. The list is explicit because `Calculator` embeds `UnimplementedCostSourceServiceServer`. Without the list, interface inference in the SDK also advertised batch cost, recommendations, budgets, and dismiss, and core routed calls to them. `pricing.PluginInfo()` is the one source: `GetPluginInfo` serves it and `cmd/` passes it as `ServeConfig.PluginInfo`, so the name (`azure-public`), version, and capabilities agree
 - Served through the SDK (finfocus-spec v0.7.5 and later), `GetBudgets` and `DismissRecommendation` return `Unimplemented`. Before v0.7.5 the SDK rewrapped every handler error as `Internal` (finfocus-spec#626)
@@ -350,9 +350,14 @@ When `priority` is empty, `virtualMachineProfile.priority=Spot` does too.
 
 A Windows guest is the classic Windows token, a Windows scale-set token,
 native `osProfile.windowsConfiguration` (including the collapsed `osProfile`
-string), or legacy `osProfileWindowsConfig`. With no Hybrid Benefit
-`licenseType`, the quote uses the product whose name contains Windows.
-`Windows_Server` and `Windows_Client` price the base (Linux) rate, and
+string), native scale-set `virtualMachineProfile.osProfile.windowsConfiguration`
+(dotted tags or `attributes`; a host that sends only the collapsed
+`virtualMachineProfile` string gets the Linux price), native scale-set
+`virtualMachineProfile.storageProfile.osDisk.osType=Windows` (any case), or
+legacy `osProfileWindowsConfig`. With no Hybrid Benefit `licenseType`
+(top-level `licenseType`, else `virtualMachineProfile.licenseType`, skipping the
+Pulumi unknown placeholder), the quote uses the product whose name contains
+Windows. `Windows_Server` and `Windows_Client` price the base (Linux) rate, and
 `billing_detail` says the licence is already paid. A Windows guest is not
 given that Linux rate without the note. For any Windows guest,
 `GetProjectedCost` and `EstimateCost` also set `license_model`
