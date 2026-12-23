@@ -382,7 +382,7 @@ func splitFlexSKUPrefix(rawSKU string) (string, string, string, error) {
 		return flexTierMemoryOptimized, trimmed[:2], trimmed[3:], nil
 	}
 	if idx := strings.Index(lower, "_"+flexStandardPrefixLow); idx > 0 {
-		prefix := trimmed[:idx]
+		prefix := lower[:idx]
 		return "", "", "", status.Errorf(
 			codes.InvalidArgument,
 			"unsupported Flexible Server tier prefix %q in sku %q",

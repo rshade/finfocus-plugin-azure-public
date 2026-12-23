@@ -2924,3 +2924,15 @@ func flexSizeRequest(size string) *finfocusv1.GetProjectedCostRequest {
 		Tags:         map[string]string{"skuName": size, "size_gb": "128"},
 	}}
 }
+
+func TestFlexServer_NonASCIISize_ReturnsInvalidArgument(t *testing.T) {
+	t.Parallel()
+
+	calc := newFlexCalc(t, postgresFlexEastUSFixture(), nil)
+	for _, size := range []string{strings.Repeat("\u023A", 11) + "_standard_", "\u212A_Standard_D4ds_v5"} {
+		_, err := calc.GetProjectedCost(context.Background(), flexSizeRequest(size))
+		if status.Code(err) != codes.InvalidArgument {
+			t.Fatalf("GetProjectedCost(%q) error = %v, want InvalidArgument", size, err)
+		}
+	}
+}
