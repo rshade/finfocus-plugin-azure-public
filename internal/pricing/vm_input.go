@@ -64,7 +64,7 @@ func vmOSWindows(resource *finfocusv1.ResourceDescriptor) bool {
 // hasBlockTag reports whether a nested block was set. A block whose only field
 // is empty collapses to an empty string but still has a dotted child tag.
 func hasBlockTag(tags map[string]string, key string) bool {
-	if value := strings.TrimSpace(tags[key]); value != "" && value != formattedNil {
+	if value := strings.TrimSpace(tags[key]); value != "" && value != formattedNil && value != "[]" {
 		return true
 	}
 	for tag, value := range tags {

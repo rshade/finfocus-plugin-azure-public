@@ -448,6 +448,7 @@ func newEstimateResponse(
 	category finfocusv1.FocusPricingCategory,
 	rows []advisoryPrice,
 	regions []advisoryRegion,
+	license licenseCosts,
 ) (*finfocusv1.EstimateCostResponse, error) {
 	opts := []pluginsdk.EstimateCostResponseOption{
 		pluginsdk.WithEstimateCost(currency, monthly),
@@ -458,6 +459,9 @@ func newEstimateResponse(
 	}
 	if regionOpts := regionPriceProtos(regions); len(regionOpts) > 0 {
 		opts = append(opts, pluginsdk.WithEstimateCostRegionPrices(regionOpts...))
+	}
+	if license.hasFields() {
+		opts = append(opts, license.estimateOption())
 	}
 	resp := pluginsdk.NewEstimateCostResponse(opts...)
 	if err := pluginsdk.ValidateEstimateCostResponse(resp); err != nil {

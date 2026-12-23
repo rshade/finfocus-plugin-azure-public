@@ -62,7 +62,7 @@ already owns.
 **Licensing and support lifecycle** (the pinned finfocus-spec v0.8.8 has the
 fields and the service these need):
 
-- [ ] [#135](https://github.com/rshade/finfocus-plugin-azure-public/issues/135)
+- [x] [#135](https://github.com/rshade/finfocus-plugin-azure-public/issues/135)
   Report Windows VM cost with and without Azure Hybrid Benefit [S]
 - [ ] [#120](https://github.com/rshade/finfocus-plugin-azure-public/issues/120)
   Report the AKS support lifecycle from the Kubernetes version [M]
