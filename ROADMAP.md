@@ -54,7 +54,7 @@ already owns.
   Price PostgreSQL and MySQL Flexible Server [L]
 - [ ] [#132](https://github.com/rshade/finfocus-plugin-azure-public/issues/132)
   Price Azure Redis and Container Registry [M]
-- [ ] [#133](https://github.com/rshade/finfocus-plugin-azure-public/issues/133)
+- [x] [#133](https://github.com/rshade/finfocus-plugin-azure-public/issues/133)
   Return zero cost for resources with no direct charge [S]
 - [ ] [#134](https://github.com/rshade/finfocus-plugin-azure-public/issues/134)
   Price provisioned Azure AI model deployments [M]

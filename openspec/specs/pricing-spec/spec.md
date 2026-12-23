@@ -12,11 +12,14 @@ correctly or skips.
 
 For every supported resource type, `GetPricingSpec` SHALL return one spec that passes
 `ValidatePricingSpec`, with provider `azure`, the descriptor's resource type and region, currency
-`USD`, source `azure-retail-prices`, and a non-empty SKU. `rate_per_unit` SHALL be the selected
-meter's retail price, not a monthly total (not the price times 730) and not another meter's price;
-for SQL Database with the SQL licence included, `rate_per_unit` SHALL be the hourly compute price
-plus the hourly SQL licence for all vCores, and for `licenseType=BasePrice` it SHALL be the hourly
-compute price alone.
+`USD` (or the requested currency), source `azure-retail-prices`, and a non-empty SKU for
+retail-priced types. `rate_per_unit` SHALL be the selected meter's retail price, not a monthly
+total (not the price times 730) and not another meter's price; for SQL Database with the SQL
+licence included, `rate_per_unit` SHALL be the hourly compute price plus the hourly SQL licence
+for all vCores, and for `licenseType=BasePrice` it SHALL be the hourly compute price alone.
+For a zero-cost resource type, region and SKU SHALL NOT be required, `billing_mode` SHALL be
+`zero_cost`, `rate_per_unit` SHALL be 0, `unit` SHALL be empty, one assumption SHALL state there
+is no direct charge, and `metric_hints` SHALL be empty.
 
 #### Scenario: Virtual machine rate
 
@@ -45,6 +48,7 @@ The spec SHALL use these billing modes and units:
 - Cosmos DB provisioned: `per_ru`, unit `100 RU/s per hour`; serverless: `per_ru`, unit `1M RU`.
 - Load Balancer with `rule_count=0` and `data_processed_gb`: `per_data_transfer_gb`, unit
   `GB processed`, rate from the data processed meter.
+- Zero-cost resource types: `zero_cost`, empty unit, rate 0.
 - A meter whose unit is not recognised: `not_implemented`.
 
 #### Scenario: Load Balancer with no rules and processed data
@@ -58,10 +62,11 @@ Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFuncti
 
 ### Requirement: Modes core cannot read never use units core reads
 
-Every spec's `billing_mode` SHALL be a valid SDK billing mode. When core cannot turn the mode into
-a monthly total, the unit SHALL NOT be one of core's fallback units (for example `hour`, `gb`,
-`month`, `gb-month`), so core skips the spec instead of mispricing it. `assumptions` SHALL NOT be
-empty, and a `per_hour` spec's assumptions SHALL state `730 hours`.
+Every retail-priced spec's `billing_mode` SHALL be a valid SDK billing mode, and a zero-cost
+resource spec SHALL use `zero_cost` (which FinFocus core treats as non-billable). When core cannot
+turn the mode into a monthly total, the unit SHALL NOT be one of core's fallback units (for
+example `hour`, `gb`, `month`, `gb-month`), so core skips the spec instead of mispricing it.
+`assumptions` SHALL NOT be empty, and a `per_hour` spec's assumptions SHALL state `730 hours`.
 
 #### Scenario: Hourly spec assumptions
 

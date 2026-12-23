@@ -227,6 +227,40 @@ When `kubernetesVersion` is set on an AKS cluster, `GetProjectedCost` and
 the `STANDARD` and `EXTENDED` (Premium Long Term Support) monthly costs and no
 embedded support dates.
 
+### Zero-Cost Azure Resource Types
+
+These ten resource types have no direct Azure charge and return 0 without
+querying the Azure Retail Prices API or requiring a region or SKU (case-insensitive
+exact token match only):
+
+<!-- markdownlint-disable MD013 -->
+
+| Canonical Type | Classic Pulumi Token | Azure Native Token |
+| --- | --- | --- |
+| `core/ResourceGroup` | `azure:core/resourceGroup:ResourceGroup` | `azure-native:resources:ResourceGroup` |
+| `network/VirtualNetwork` | `azure:network/virtualNetwork:VirtualNetwork` | `azure-native:network:VirtualNetwork` |
+| `network/Subnet` | `azure:network/subnet:Subnet` | `azure-native:network:Subnet` |
+| `network/NetworkInterface` | `azure:network/networkInterface:NetworkInterface` | `azure-native:network:NetworkInterface` |
+| `network/NetworkSecurityGroup` | `azure:network/networkSecurityGroup:NetworkSecurityGroup` | `azure-native:network:NetworkSecurityGroup` |
+| `network/NetworkSecurityRule` | `azure:network/networkSecurityRule:NetworkSecurityRule` | `azure-native:network:SecurityRule` |
+| `network/RouteTable` | `azure:network/routeTable:RouteTable` | `azure-native:network:RouteTable` |
+| `network/Route` | `azure:network/route:Route` | `azure-native:network:Route` |
+| `managedidentity/UserAssignedIdentity` | `azure:authorization/userAssignedIdentity:UserAssignedIdentity` | `azure-native:managedidentity:UserAssignedIdentity` |
+| `authorization/RoleAssignment` | `azure:authorization/assignment:Assignment` | `azure-native:authorization:RoleAssignment` |
+
+<!-- markdownlint-enable MD013 -->
+
+A `network/NetworkInterface` with `auxiliarySku` or `auxiliaryMode` set to
+anything other than empty or `None` (Accelerated Connections) is billed
+separately and returns `Unimplemented`, and so does a subnet or virtual
+network with a standard service endpoint
+(`serviceEndpoints[].networkIdentifier`). Paid networking types (public IPs,
+NAT gateways, private endpoints, virtual network gateways, peerings, public IP
+prefixes, DDoS protection plans, `azure-native:cdn:Route`, and
+`azure-native:azurestackhci:NetworkInterface`) remain `Unimplemented`.
+`GetPricingSpec` reports `billing_mode` `zero_cost` at rate 0, and
+`GetActualCost` reports `HIGH` confidence with no FOCUS record.
+
 ### Supported Terraform Resource Types (`azurerm_*`)
 
 Through `ResolveResourceTypes` (`resolve_resource_types` capability), the plugin

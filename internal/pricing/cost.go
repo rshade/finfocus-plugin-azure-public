@@ -73,6 +73,8 @@ type monthlyQuote struct {
 	supportLifecycle *finfocusv1.SupportLifecycle
 	// aksPoolTagOverride records when AKS pools came from node_pool_N_* tags.
 	aksPoolTagOverride bool
+	// zeroCost marks Azure resources that have no direct charge.
+	zeroCost bool
 }
 
 type quoteOptions struct {
@@ -134,19 +136,29 @@ func (c *Calculator) GetActualCost(
 		ts = timestamppb.New(window.start)
 	}
 
-	// billing_account_id on the request wins. An empty request id uses the
-	// process setting. Empty fails validation, so FocusRecord stays nil.
-	// Dry run ignores the request id. Neither source is invented.
-	record, focusErr := buildFocusRecord(
-		resource,
-		quote,
-		window,
-		c.billingAccountFor(req),
-		req.GetResourceId(),
-	)
-	if focusErr != nil {
-		log.Warn().Err(focusErr).Msg("leaving FocusRecord unset")
-		record = nil
+	// Zero-cost resources carry no Azure charge line, so no FOCUS record is
+	// built and the validation error path is not logged.
+	// For billed resources, billing_account_id on the request wins; an empty
+	// request id uses the process setting; dry run ignores the request id.
+	var record *finfocusv1.FocusCostRecord
+	if !quote.zeroCost {
+		var focusErr error
+		record, focusErr = buildFocusRecord(
+			resource,
+			quote,
+			window,
+			c.billingAccountFor(req),
+			req.GetResourceId(),
+		)
+		if focusErr != nil {
+			log.Warn().Err(focusErr).Msg("leaving FocusRecord unset")
+			record = nil
+		}
+	}
+
+	confidence := window.confidence
+	if quote.zeroCost {
+		confidence = confidenceHigh
 	}
 
 	result := &finfocusv1.ActualCostResult{
@@ -154,7 +166,7 @@ func (c *Calculator) GetActualCost(
 		Cost:        cost,
 		UsageAmount: window.hours,
 		UsageUnit:   usageUnitHours,
-		Source:      fmt.Sprintf("%s[confidence:%s]", actualSourceName, window.confidence),
+		Source:      fmt.Sprintf("%s[confidence:%s]", actualSourceName, confidence),
 		FocusRecord: record,
 	}
 	pluginsdk.ApplyActualCostResultOptions(
@@ -168,7 +180,7 @@ func (c *Calculator) GetActualCost(
 		Str("resource_type", quote.resourceType).
 		Float64("cost", cost).
 		Float64("runtime_hours", window.hours).
-		Str("confidence", window.confidence).
+		Str("confidence", confidence).
 		Str("result_status", "success").
 		Msg("GetActualCost completed")
 
@@ -327,6 +339,8 @@ func (c *Calculator) quoteResourceWithOptions(
 		return c.quoteCosmosDB(ctx, resource, taskID)
 	case kindLoadBalancer:
 		return c.quoteLoadBalancer(ctx, resource, taskID)
+	case kindZeroCost:
+		return quoteZeroCost(resource)
 	default:
 		return monthlyQuote{}, status.Errorf(
 			codes.Unimplemented,
@@ -616,6 +630,9 @@ func projectedBreakdown(quote monthlyQuote) map[string]float64 {
 	if len(quote.components) > 0 {
 		return quote.components
 	}
+	if quote.breakdownKey == "" {
+		return nil
+	}
 	return map[string]float64{
 		quote.breakdownKey: quote.monthly,
 	}
@@ -745,6 +762,12 @@ func classifyResource(resource *finfocusv1.ResourceDescriptor) (string, error) {
 	case isLoadBalancerResourceType(lower):
 		return kindLoadBalancer, nil
 	default:
+		if entry, ok := lookupZeroCost(resourceType); ok {
+			if err := entry.validate(resourceType, resource.GetTags()); err != nil {
+				return "", err
+			}
+			return kindZeroCost, nil
+		}
 		return "", status.Errorf(codes.Unimplemented, "unsupported resource type: %s", resourceType)
 	}
 }
