@@ -61,6 +61,7 @@ func (c *Calculator) quoteAKS(
 	ctx context.Context,
 	resource *finfocusv1.ResourceDescriptor,
 	taskID string,
+	includeLifecycle bool,
 ) (monthlyQuote, error) {
 	region := descriptorRegion(resource)
 	if region == "" {
@@ -77,10 +78,11 @@ func (c *Calculator) quoteAKS(
 
 	if tierLabel == aksLabelFree {
 		return c.aksQuote(ctx, resource, taskID, aksQuoteInput{
-			region:          region,
-			tierLabel:       tierLabel,
-			tierDefaulted:   tierDefaulted,
-			poolTagOverride: tagOverride,
+			region:           region,
+			tierLabel:        tierLabel,
+			tierDefaulted:    tierDefaulted,
+			poolTagOverride:  tagOverride,
+			includeLifecycle: includeLifecycle,
 			item: azureclient.PriceItem{
 				CurrencyCode:  descriptorCurrency(resource),
 				UnitOfMeasure: appServiceUnitHour,
@@ -98,24 +100,28 @@ func (c *Calculator) quoteAKS(
 		return monthlyQuote{}, aksStatus(err)
 	}
 	return c.aksQuote(ctx, resource, taskID, aksQuoteInput{
-		region:          region,
-		tierLabel:       tierLabel,
-		tierDefaulted:   tierDefaulted,
-		poolTagOverride: tagOverride,
-		item:            item,
-		expiresAt:       result.ExpiresAt,
-		pools:           pools,
+		region:           region,
+		tierLabel:        tierLabel,
+		tierDefaulted:    tierDefaulted,
+		poolTagOverride:  tagOverride,
+		includeLifecycle: includeLifecycle,
+		item:             item,
+		aksItems:         result.Items,
+		expiresAt:        result.ExpiresAt,
+		pools:            pools,
 	})
 }
 
 type aksQuoteInput struct {
-	region          string
-	tierLabel       string
-	tierDefaulted   bool
-	poolTagOverride bool
-	item            azureclient.PriceItem
-	expiresAt       time.Time
-	pools           []aksPool
+	region           string
+	tierLabel        string
+	tierDefaulted    bool
+	poolTagOverride  bool
+	includeLifecycle bool
+	item             azureclient.PriceItem
+	aksItems         []azureclient.PriceItem
+	expiresAt        time.Time
+	pools            []aksPool
 }
 
 func (c *Calculator) aksQuote(
@@ -132,6 +138,7 @@ func (c *Calculator) aksQuote(
 		unit:  in.item.UnitOfMeasure,
 	}}
 	total := controlMonthly
+	var nodePoolsTotal float64
 	expires := in.expiresAt
 	currency := itemCurrency(in.item)
 
@@ -150,8 +157,22 @@ func (c *Calculator) aksQuote(
 		components[key] = cost
 		meter.key = key
 		meters = append(meters, meter)
+		nodePoolsTotal += cost
 		total += cost
 		expires = earlierTime(expires, poolExpires)
+	}
+
+	var lifecycle *finfocusv1.SupportLifecycle
+	if in.includeLifecycle {
+		lifecycle = c.aksSupportLifecycle(ctx, resource, aksLifecycleInput{
+			tierLabel:      in.tierLabel,
+			region:         in.region,
+			currency:       currency,
+			standardTotal:  total,
+			nodePoolsTotal: nodePoolsTotal,
+			aksItems:       in.aksItems,
+			taskID:         taskID,
+		})
 	}
 
 	return monthlyQuote{
@@ -165,6 +186,7 @@ func (c *Calculator) aksQuote(
 		sku:                in.tierLabel,
 		resourceType:       resource.GetResourceType(),
 		meters:             meters,
+		supportLifecycle:   lifecycle,
 		aksPoolTagOverride: in.poolTagOverride,
 	}, nil
 }

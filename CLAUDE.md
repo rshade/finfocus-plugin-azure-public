@@ -591,13 +591,29 @@ tier is set, the cluster defaults to `Free` with a note in `billing_detail`
 inside `attributes` is dropped by the merge, so it reads as not set).
 `GetActualCost` without `resource` does not default the tier, because its tags
 carry no cluster inputs. The Free control plane
-is 0 and the AKS price page is not queried for it. A live query on 2026-10-02
+is 0 and the AKS price page is not queried for it unless `kubernetesVersion` is
+set on a non-dry-run `GetProjectedCost` or `EstimateCost`. A live query on 2026-10-02
 returned an open `FreeTierInfrastructureCost Uptime SLA` row at 0.05 USD per
 hour, effective 2026-10-01. The published AKS pricing page and the Pricing
 Calculator still show no Free-tier charge, so that meter is not billed, and
 `billing_detail` says so. Node pools on a Free cluster are still priced.
 Tier `Automatic` is `InvalidArgument`, including a native `sku.name` of
 `Automatic` with `sku.tier` set.
+
+When `kubernetesVersion` is set on an AKS cluster (read through `pulumiTag` from
+attributes or tags on native `ManagedCluster`, classic `KubernetesCluster`, or
+Terraform `azurerm_kubernetes_cluster`), non-dry-run `GetProjectedCost` and
+`EstimateCost` report `support_lifecycle` (`internal/pricing/aks_lifecycle.go`):
+product `azure-kubernetes-service`, `version` verbatim, `current_phase`
+`UNSPECIFIED`, no dates or `as_of`, and two windows in order (`STANDARD` at the
+declared monthly total, `EXTENDED` at `Standard Long Term Support` times 730
+plus the same node pools, or equal to the quote total when already on `Premium`
+or `Standard` with `support=lts`). `Standard` reuses its fetched AKS page;
+`Free` performs one advisory AKS lookup without changing `expires_at` and leaves
+`EXTENDED` `monthly_cost` unset on any lookup or row failure. Missing, unknown,
+or invalid (>128-byte) versions, dry runs, `GetActualCost`, `GetPricingSpec`,
+`Supports`, `DryRun`, and non-AKS resources leave `support_lifecycle` unset and
+do not trigger the Free-tier query.
 
 When any `node_pool_N_*` descriptor tag (`node_pool_1_sku`,
 `node_pool_1_count`, optional `node_pool_1_name` defaulting to `pool_1`) is

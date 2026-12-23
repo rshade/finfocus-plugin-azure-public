@@ -170,6 +170,7 @@ func TestGetProjectedCost_AKSAICRCluster_PricesInlinePools(t *testing.T) {
 	t.Parallel()
 
 	aksLoaded := loadRetailFixture(t, aksFixturePath)
+	ltsMeter := requireOpenAKSMeter(t, aksLoaded.Items, aksLTSMeter)
 	vmItems := loadAICRVMItems(t)
 	baseInputs := loadAICRInputs(t)
 
@@ -234,9 +235,16 @@ func TestGetProjectedCost_AKSAICRCluster_PricesInlinePools(t *testing.T) {
 			if math.Abs(resp.GetCostPerMonth()-wantMonthly) > tol {
 				t.Fatalf("cost_per_month = %.2f, want %.2f", resp.GetCostPerMonth(), wantMonthly)
 			}
-			if filters.aks != "" {
-				t.Fatalf("Free tier queried AKS page: %q", filters.aks)
-			}
+			// aicr-aks-inputs.json sets kubernetesVersion=1.30, so Free tier fetches the
+			// AKS page once to price the advisory EXTENDED support lifecycle window.
+			assertAKSPriceFilter(t, filters.aks)
+			assertAKSSupportLifecycle(
+				t,
+				resp.GetSupportLifecycle(),
+				"1.30",
+				resp.GetCostPerMonth(),
+				floatPtr(ltsMeter.RetailPrice*pluginsdk.HoursPerMonth+resp.GetCostPerMonth()),
+			)
 			detail := resp.GetBillingDetail()
 			if tt.expectDefault && !strings.Contains(detail, aksDefaultTierPhrase) {
 				t.Fatalf("billing_detail = %q, want %q", detail, aksDefaultTierPhrase)

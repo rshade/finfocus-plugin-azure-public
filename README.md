@@ -222,6 +222,10 @@ licence is already paid (any other `licenseType` value is rejected). AKS
 clusters with no tier default to `Free` with a note and price inline
 `agentPoolProfiles` node pools (including `osType`, `scaleSetPriority`, and
 autoscaling count rules; standalone `AgentPool` resources are not included).
+When `kubernetesVersion` is set on an AKS cluster, `GetProjectedCost` and
+`EstimateCost` also report `support_lifecycle` (`azure-kubernetes-service`) with
+the `STANDARD` and `EXTENDED` (Premium Long Term Support) monthly costs and no
+embedded support dates.
 
 ### Supported Terraform Resource Types (`azurerm_*`)
 
