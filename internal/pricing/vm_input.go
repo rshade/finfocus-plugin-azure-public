@@ -43,7 +43,8 @@ func vmSKU(resource *finfocusv1.ResourceDescriptor) string {
 
 // vmOSWindows reports a Windows guest. Classic uses the token. Native uses
 // osProfile.windowsConfiguration, including the core's collapsed osProfile
-// string. Legacy VMs use osProfileWindowsConfig.
+// string. Legacy VMs use osProfileWindowsConfig. Terraform sends each block as a
+// list, and an unset block as an empty list, which is not a Windows guest.
 func vmOSWindows(resource *finfocusv1.ResourceDescriptor) bool {
 	if resource == nil {
 		return false
@@ -54,18 +55,41 @@ func vmOSWindows(resource *finfocusv1.ResourceDescriptor) bool {
 		return true
 	}
 	tags := resource.GetTags()
-	if value, ok := tags["osProfileWindowsConfig"]; ok && value != formattedNil {
+	return hasBlockTag(tags, "osProfileWindowsConfig") ||
+		hasBlockTag(tags, "osProfile.windowsConfiguration") ||
+		hasBlockTag(tags, "osProfile.0.windowsConfiguration") ||
+		collapsedProfileHasWindows(tags["osProfile"])
+}
+
+// hasBlockTag reports whether a nested block was set. A block whose only field
+// is empty collapses to an empty string but still has a dotted child tag.
+func hasBlockTag(tags map[string]string, key string) bool {
+	if value := strings.TrimSpace(tags[key]); value != "" && value != formattedNil {
 		return true
 	}
-	for key, value := range tags {
-		if key != "osProfile.windowsConfiguration" && !strings.HasPrefix(key, "osProfile.windowsConfiguration.") {
-			continue
-		}
-		if strings.TrimSpace(value) != "" && value != formattedNil {
+	for tag, value := range tags {
+		if strings.HasPrefix(tag, key+".") && value != formattedNil {
 			return true
 		}
 	}
-	return strings.Contains(strings.ToLower(tags["osProfile"]), "windowsconfiguration")
+	return false
+}
+
+// collapsedProfileHasWindows reads osProfile as the core prints it, such as
+// map[linuxConfiguration:[map[...]] windowsConfiguration:[]]. A key follows
+// "map[" or a space, unlike most values that hold the same text. Go prints map
+// keys sorted, and no osProfile key sorts after windowsConfiguration, so the
+// last match is the block. The text has no escaping: a value that itself holds
+// a space and the key cannot be told from a block when no block follows it.
+func collapsedProfileHasWindows(profile string) bool {
+	const key = "windowsconfiguration:"
+	lower := strings.ToLower(profile)
+	start := max(strings.LastIndex(lower, "map["+key), strings.LastIndex(lower, " "+key))
+	if start < 0 {
+		return false
+	}
+	_, value, _ := strings.Cut(lower[start:], key)
+	return !strings.HasPrefix(value, "[]") && !strings.HasPrefix(value, formattedNil)
 }
 
 // vmHybridLicense reports Windows_Server or Windows_Client on a Windows VM.

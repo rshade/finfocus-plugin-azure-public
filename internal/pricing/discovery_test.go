@@ -50,6 +50,7 @@ func wantCapabilities() []finfocusv1.PluginCapability {
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_PRICING_SPEC,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_ESTIMATE_COST,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_DRY_RUN,
+		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RESOLVE_RESOURCE_TYPES,
 	}
 }
 
