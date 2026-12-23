@@ -832,7 +832,7 @@ the resource classifier accepts every mapped token, and
 `TestGetProjectedCost_TerraformState_MatchesRetailPrices` does the same for
 `state/<type>.tfstate`. `scripts/gen-terraform-fixtures.sh` writes both by
 running the real `azurerm` provider against the floci-az emulator, as FinFocus
-core does with moto for AWS. floci-az has no scale sets, so those three state
+core does with `moto` for AWS. floci-az has no scale sets, so those three state
 files are built from the plan. No fixture comes from real Azure.
 
 Terraform sends an unset nested block as `[]`, where Pulumi omits it. Core

@@ -219,7 +219,7 @@ maps these 13 Terraform `azurerm_*` types to classic `azure:` Pulumi tokens:
 
 <!-- markdownlint-disable MD013 -->
 
-| Terraform Type | Pulumi Token |
+| Terraform type | Pulumi token |
 | --- | --- |
 | `azurerm_linux_virtual_machine` | `azure:compute/linuxVirtualMachine:LinuxVirtualMachine` |
 | `azurerm_windows_virtual_machine` | `azure:compute/windowsVirtualMachine:WindowsVirtualMachine` |

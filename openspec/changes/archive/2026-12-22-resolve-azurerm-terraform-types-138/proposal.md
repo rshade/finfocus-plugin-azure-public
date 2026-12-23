@@ -41,7 +41,8 @@ types into Pulumi tokens via `ResolveResourceTypes`.
 ### New Capabilities
 
 - `type-resolution`: Resolve the 13 supported `azurerm_*` Terraform types to classic `azure:`
-  Pulumi tokens under `SOURCE_FORMAT_TERRAFORM`, omitting unknown types and formats without error.
+  Pulumi tokens under `SOURCE_FORMAT_TERRAFORM`, and omit unknown types and
+  formats without error.
 
 ## Impact
 

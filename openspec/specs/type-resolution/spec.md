@@ -7,7 +7,7 @@ Translate Terraform `azurerm_*` resource types into classic `azure:` Pulumi type
 
 ## Requirements
 
-### Requirement: Resolve supported azurerm Terraform types
+### Requirement: Resolve supported `azurerm` Terraform types
 
 `ResolveResourceTypes` SHALL serve the static `azurerm_*` to classic `azure:` Pulumi token table
 from `pkg/typeregistry` under `SOURCE_FORMAT_TERRAFORM` with a 24-hour `expires_at` caching hint.
