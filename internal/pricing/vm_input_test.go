@@ -241,6 +241,60 @@ func vmRow(armSku, product, meter string, price float64) azureclient.PriceItem {
 	}
 }
 
+func TestVMOSWindows_WindowsBlock_DetectedOnlyWhenPresent(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		tags map[string]string
+		want bool
+	}{
+		{name: "absent", tags: nil, want: false},
+		{name: "empty Terraform list", tags: map[string]string{"osProfileWindowsConfig": ""}, want: false},
+		{name: "formatted nil", tags: map[string]string{"osProfileWindowsConfig": formattedNil}, want: false},
+		{name: "empty Pulumi block", tags: map[string]string{"osProfileWindowsConfig": "map[]"}, want: true},
+		{name: "single true field", tags: map[string]string{"osProfileWindowsConfig": "true"}, want: true},
+		{
+			name: "single empty field",
+			tags: map[string]string{"osProfileWindowsConfig": "", "osProfileWindowsConfig.timezone": ""},
+			want: true,
+		},
+		{
+			name: "Terraform Linux profile",
+			tags: map[string]string{"osProfile": "map[linuxConfiguration:[map[a:b]] windowsConfiguration:[]]"},
+			want: false,
+		},
+		{
+			name: "null in collapsed profile",
+			tags: map[string]string{"osProfile": "map[linuxConfiguration:map[a:b] windowsConfiguration:<nil>]"},
+			want: false,
+		},
+		{
+			name: "Terraform Windows profile",
+			tags: map[string]string{"osProfile": "map[linuxConfiguration:[] windowsConfiguration:[map[a:b]]]"},
+			want: true,
+		},
+		{
+			name: "Terraform dotted Windows profile",
+			tags: map[string]string{"osProfile.0.windowsConfiguration.0.patchMode": "Manual"},
+			want: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := vmOSWindows(&finfocusv1.ResourceDescriptor{
+				ResourceType: "azure:compute/virtualMachine:VirtualMachine",
+				Tags:         tt.tags,
+			})
+			if got != tt.want {
+				t.Errorf("vmOSWindows() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func linuxAndWindowsVMRows() []azureclient.PriceItem {
 	return []azureclient.PriceItem{
 		vmRow("Standard_D4s_v5", "Virtual Machines Dsv5 Series", "D4s v5", 0.23),

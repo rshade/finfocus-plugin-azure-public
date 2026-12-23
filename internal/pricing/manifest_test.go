@@ -31,7 +31,7 @@ var updateManifest = flag.Bool(
 func servedMethods() []string {
 	return []string{
 		"Name", "Supports", "GetProjectedCost", "GetActualCost", "GetPricingSpec",
-		"EstimateCost", "GetPluginInfo", "DryRun",
+		"EstimateCost", "GetPluginInfo", "DryRun", "ResolveResourceTypes",
 	}
 }
 
@@ -120,8 +120,8 @@ func TestExpectedManifest_CommittedJSON_PassesRegistryValidation(t *testing.T) {
 // The manifest lists the RPCs Calculator implements. An RPC is unimplemented
 // only when it returns the generated stub's error: served RPCs also answer
 // Unimplemented for an unsupported resource type. RPCs that pluginsdk.Server
-// answers itself (the BatchCost fallback, empty ResolveResourceTypes and
-// GetRecommendations) are not listed, matching the GetPluginInfo capabilities.
+// answers itself (the BatchCost fallback and empty GetRecommendations) are not
+// listed, matching the GetPluginInfo capabilities.
 func TestExpectedManifest_Methods_MatchServedRPCs(t *testing.T) {
 	listed := make(map[string]bool)
 	for _, m := range expectedManifest().GetSpecification().GetServiceDefinition().GetMethods() {

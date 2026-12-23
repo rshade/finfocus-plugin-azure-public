@@ -15,6 +15,7 @@ import (
 
 	"github.com/rshade/finfocus-plugin-azure-public/internal/azureclient"
 	"github.com/rshade/finfocus-plugin-azure-public/internal/logging"
+	"github.com/rshade/finfocus-plugin-azure-public/pkg/typeregistry"
 )
 
 const defaultServiceName = "Virtual Machines"
@@ -26,6 +27,7 @@ type Calculator struct {
 	logger           zerolog.Logger
 	cachedClient     *azureclient.CachedClient
 	billingAccountID string
+	typeRegistry     *pluginsdk.TypeRegistry
 }
 
 // NewCalculator creates a new instance of Calculator with the provided logger.
@@ -38,6 +40,7 @@ func NewCalculator(logger zerolog.Logger, cachedClient ...*azureclient.CachedCli
 	return &Calculator{
 		logger:       logger,
 		cachedClient: cc,
+		typeRegistry: typeregistry.New(),
 	}
 }
 
@@ -71,7 +74,7 @@ const (
 // PluginCapabilities lists the RPCs this plugin really serves. It is explicit
 // because Calculator embeds UnimplementedCostSourceServiceServer, which makes
 // the SDK's interface inference report every optional capability, including
-// BATCH_COST and RESOLVE_RESOURCE_TYPES that finfocus core then calls.
+// BATCH_COST that finfocus core would otherwise call.
 func PluginCapabilities() []finfocusv1.PluginCapability {
 	return []finfocusv1.PluginCapability{
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_PROJECTED_COSTS,
@@ -79,6 +82,7 @@ func PluginCapabilities() []finfocusv1.PluginCapability {
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_PRICING_SPEC,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_ESTIMATE_COST,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_DRY_RUN,
+		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RESOLVE_RESOURCE_TYPES,
 	}
 }
 
@@ -115,6 +119,25 @@ func (c *Calculator) GetPluginInfo(
 		Metadata:     info.Metadata,
 		Capabilities: info.Capabilities,
 	}, nil
+}
+
+// ResolveResourceTypes translates IaC resource type strings (currently
+// azurerm_* Terraform types under SOURCE_FORMAT_TERRAFORM) into classic azure:
+// Pulumi type tokens using pkg/typeregistry. Unknown types and other source
+// formats are omitted from the response without returning an error.
+func (c *Calculator) ResolveResourceTypes(
+	ctx context.Context,
+	req *finfocusv1.ResolveResourceTypesRequest,
+) (*finfocusv1.ResolveResourceTypesResponse, error) {
+	log := logging.RequestLogger(ctx, c.logger)
+	resp := c.typeRegistry.Resolve(req)
+	log.Debug().
+		Str("source_format", req.GetSourceFormat().String()).
+		Int("requested_count", len(req.GetSourceTypes())).
+		Int("resolved_count", len(resp.GetMappings())).
+		Msg("handling ResolveResourceTypes request")
+
+	return resp, nil
 }
 
 // Supports checks if this plugin supports a given resource type by attempting

@@ -212,6 +212,38 @@ the descriptor `attributes` first, when the host sends them, then from tags.
 `licenseType` `Windows_Server` or `Windows_Client` uses the base rate and
 says so. Any other Windows VM uses the Windows meter.
 
+### Supported Terraform Resource Types (`azurerm_*`)
+
+Through `ResolveResourceTypes` (`resolve_resource_types` capability), the plugin
+maps these 13 Terraform `azurerm_*` types to classic `azure:` Pulumi tokens:
+
+<!-- markdownlint-disable MD013 -->
+
+| Terraform Type | Pulumi Token |
+| --- | --- |
+| `azurerm_linux_virtual_machine` | `azure:compute/linuxVirtualMachine:LinuxVirtualMachine` |
+| `azurerm_windows_virtual_machine` | `azure:compute/windowsVirtualMachine:WindowsVirtualMachine` |
+| `azurerm_virtual_machine` | `azure:compute/virtualMachine:VirtualMachine` |
+| `azurerm_linux_virtual_machine_scale_set` | `azure:compute/linuxVirtualMachineScaleSet:LinuxVirtualMachineScaleSet` |
+| `azurerm_windows_virtual_machine_scale_set` | `azure:compute/windowsVirtualMachineScaleSet:WindowsVirtualMachineScaleSet` |
+| `azurerm_orchestrated_virtual_machine_scale_set` | `azure:compute/orchestratedVirtualMachineScaleSet:OrchestratedVirtualMachineScaleSet` |
+| `azurerm_managed_disk` | `azure:compute/managedDisk:ManagedDisk` |
+| `azurerm_service_plan` | `azure:appservice/servicePlan:ServicePlan` |
+| `azurerm_lb` | `azure:lb/loadBalancer:LoadBalancer` |
+| `azurerm_kubernetes_cluster` | `azure:containerservice/kubernetesCluster:KubernetesCluster` |
+| `azurerm_storage_account` | `azure:storage/account:Account` |
+| `azurerm_mssql_database` | `azure:mssql/database:Database` |
+| `azurerm_cosmosdb_account` | `azure:cosmosdb/account:Account` |
+
+<!-- markdownlint-enable MD013 -->
+
+Unknown Terraform types are omitted from the response without an error. Three
+types resolve but are not priced from a plan, because an input is missing:
+
+- `azurerm_storage_account` needs `size_gb`
+- `azurerm_cosmosdb_account` needs `ru_per_second`
+- `azurerm_mssql_database` needs `region` and `size_gb` (`max_size_gb` is not read)
+
 ## Integration Tests
 
 Integration tests query the live Azure Retail Prices API to validate the

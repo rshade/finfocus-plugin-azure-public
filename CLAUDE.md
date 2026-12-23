@@ -325,7 +325,7 @@ Behavior notes:
 - Cache hits are served from `CachedClient` with no outbound API request
 - VM `EstimateCost` reads attribute `priority`. `Spot` uses the Linux Spot row and pricing category Dynamic. An empty priority or `Regular` stays the on-demand row and Standard. Any other value is InvalidArgument. When priority is empty, `pricing_model=spot` selects Spot and `pricing_model=consumption` stays on demand.
 - `GetPluginInfo` returns `pluginsdk.SpecVersion` (`v0.7.5`). A value without the `v` prefix is rejected by the SDK
-- `GetPluginInfo` sends the explicit `PluginCapabilities()` list: projected costs, actual costs, pricing spec, estimate cost, and dry run. It also sends metadata `type=public-pricing-fallback`, and the SDK adds the legacy `supports_*` keys. The list is explicit because `Calculator` embeds `UnimplementedCostSourceServiceServer`. Without the list, interface inference in the SDK also advertised batch cost, resolve resource types, recommendations, budgets, and dismiss, and core routed calls to them. `pricing.PluginInfo()` is the one source: `GetPluginInfo` serves it and `cmd/` passes it as `ServeConfig.PluginInfo`, so the name (`azure-public`), version, and capabilities agree
+- `GetPluginInfo` sends the explicit `PluginCapabilities()` list: projected costs, actual costs, pricing spec, estimate cost, dry run, and resolve resource types. It also sends metadata `type=public-pricing-fallback`, and the SDK adds the legacy `supports_*` keys. The list is explicit because `Calculator` embeds `UnimplementedCostSourceServiceServer`. Without the list, interface inference in the SDK also advertised batch cost, recommendations, budgets, and dismiss, and core routed calls to them. `pricing.PluginInfo()` is the one source: `GetPluginInfo` serves it and `cmd/` passes it as `ServeConfig.PluginInfo`, so the name (`azure-public`), version, and capabilities agree
 - Served through the SDK (finfocus-spec v0.7.5 and later), `GetBudgets` and `DismissRecommendation` return `Unimplemented`. Before v0.7.5 the SDK rewrapped every handler error as `Internal` (finfocus-spec#626)
 - `TestSDKConformance_AzureSample_PassesEveryLevel` runs the SDK conformance suite at Basic, Standard, and Advanced with an Azure `Standard_B1s` eastus sample resource (`sdktesting.WithSampleResource`, v0.7.5) and a fixture price server. Any failed check fails `make test`. The suite's default AWS sample cannot pass for this plugin
 
@@ -801,24 +801,44 @@ committed bytes with `pluginsdk.MarshalManifestJSON` and
 
 `capabilities` is `PluginCapabilities()` under
 `registry.ManifestCapabilityName` (`projected_costs`, `actual_costs`,
-`pricing_spec`, `estimate_cost`, `dry_run`), then `caching`, which has no
-protocol capability. The legacy manifest names `cost_projection`,
-`cost_retrieval`, and `pricing_specs` are not listed because they repeat the
-protocol names. `actual_costs` is a list-price projection times
+`pricing_spec`, `estimate_cost`, `dry_run`, `resolve_resource_types`), then
+`caching`, which has no protocol capability. The legacy manifest names
+`cost_projection`, `cost_retrieval`, and `pricing_specs` are not listed because
+they repeat the protocol names. `actual_costs` is a list-price projection times
 `hours / 730`, not billed spend.
 
-`service_definition.methods` lists the eight `CostSourceService` methods
+`service_definition.methods` lists the nine `CostSourceService` methods
 `Calculator` serves: `Name`, `Supports`, `GetProjectedCost`, `GetActualCost`,
-`GetPricingSpec`, `EstimateCost`, `GetPluginInfo`, and `DryRun`.
+`GetPricingSpec`, `EstimateCost`, `GetPluginInfo`, `DryRun`, and
+`ResolveResourceTypes`.
 `TestExpectedManifest_Methods_MatchServedRPCs` calls every RPC in
 `registry.AllServiceMethods()` on `Calculator`. An RPC counts as unimplemented
 only when it returns the generated stub error (`method X not implemented`),
 because served RPCs also answer `Unimplemented` for an unsupported resource
 type. The test fails when a listed RPC returns the stub or an unlisted one does
 not. `pluginsdk.Server` answers some RPCs itself: `BatchCost` falls back to
-`GetProjectedCost` per resource, and `ResolveResourceTypes` and
-`GetRecommendations` return empty responses. Those are not listed, matching the
-capabilities `GetPluginInfo` advertises, so core does not route them here.
+`GetProjectedCost` per resource, and `GetRecommendations` returns an empty
+response. Those are not listed, matching the capabilities `GetPluginInfo`
+advertises, so core does not route them here.
+
+Terraform `azurerm_*` resolution lives in `pkg/typeregistry`, served under
+`SOURCE_FORMAT_TERRAFORM` with a 24-hour `expires_at` hint. The README lists the
+types. `azurerm_storage_account`, `azurerm_cosmosdb_account`, and
+`azurerm_mssql_database` resolve but lack an input to be priced.
+`TestResolveResourceTypes_AllMappedTokens_RecognizedByClassifier` checks that
+the resource classifier accepts every mapped token, and
+`TestGetProjectedCost_RealTerraformPlan_MatchesRetailPrices` prices a real plan
+(`internal/pricing/testdata/terraform-real`) that must hold every mapped type.
+`TestGetProjectedCost_TerraformState_MatchesRetailPrices` does the same for
+`state/<type>.tfstate`. `scripts/gen-terraform-fixtures.sh` writes both by
+running the real `azurerm` provider against the floci-az emulator, as FinFocus
+core does with moto for AWS. floci-az has no scale sets, so those three state
+files are built from the plan. No fixture comes from real Azure.
+
+Terraform sends an unset nested block as `[]`, where Pulumi omits it. Core
+collapses it to an empty tag, or to `name:[]` inside a parent object, so check
+that a block has content, not that its key exists (`hasBlockTag`). An unknown
+value makes core drop the enclosing block, so a plan fixture can hide such a bug.
 
 Per-type input fields have no manifest field, and core reads none. DryRun
 `configuration_errors` name the identity fields, and `GetPricingSpec`
