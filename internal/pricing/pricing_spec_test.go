@@ -36,6 +36,7 @@ type pricingSpecWant struct {
 	rate        float64
 	hints       map[string]string
 	reject      []float64
+	zeroCost    bool
 }
 
 type pricingSpecFX struct {
@@ -272,7 +273,7 @@ func assertPricingSpec(
 	if spec.GetRegion() != desc.GetRegion() {
 		t.Fatalf("region = %q, want %q", spec.GetRegion(), desc.GetRegion())
 	}
-	if spec.GetSku() == "" {
+	if !want.zeroCost && spec.GetSku() == "" {
 		t.Fatal("sku is empty")
 	}
 	if spec.GetBillingMode() != want.billingMode {
@@ -281,7 +282,14 @@ func assertPricingSpec(
 	if spec.GetUnit() != want.unit {
 		t.Fatalf("unit = %q, want %q", spec.GetUnit(), want.unit)
 	}
-	if spec.GetRatePerUnit() == 0 {
+	if want.zeroCost {
+		if spec.GetRatePerUnit() != 0 {
+			t.Fatalf("rate_per_unit = %v, want 0", spec.GetRatePerUnit())
+		}
+		if len(spec.GetAssumptions()) != 1 {
+			t.Fatalf("assumptions = %v, want 1", spec.GetAssumptions())
+		}
+	} else if spec.GetRatePerUnit() == 0 {
 		t.Fatal("rate_per_unit is zero")
 	}
 	if math.Abs(spec.GetRatePerUnit()-want.rate) > 1e-9 {
@@ -325,6 +333,14 @@ func pricingSpecWants(t *testing.T, fx pricingSpecFX) map[string]pricingSpecWant
 	addComputeStorageWants(t, fx, wants)
 	addPlatformWants(t, fx, wants)
 	addDataWants(t, fx, wants)
+	for _, entry := range zeroCostResources {
+		wants[entry.canonical] = pricingSpecWant{
+			billingMode: billingModeZeroCost,
+			unit:        "",
+			rate:        0,
+			zeroCost:    true,
+		}
+	}
 	return wants
 }
 

@@ -12,7 +12,13 @@ come from that descriptor and its `attributes`. Otherwise they come from the
 request tags.
 
 Projected and estimate responses are not FOCUS rows. They carry the FOCUS
-`pricing_category` enum only.
+`pricing_category` enum only. Zero-cost Azure resource types (`core/ResourceGroup`,
+`network/VirtualNetwork`, `network/Subnet`, `network/NetworkInterface`,
+`network/NetworkSecurityGroup`, `network/NetworkSecurityRule`,
+`network/RouteTable`, `network/Route`, `managedidentity/UserAssignedIdentity`,
+and `authorization/RoleAssignment`) also leave `FocusRecord` nil even when a
+billing account id is set, because Azure bills no charge line for them, and
+`GetActualCost` does not log a FOCUS validation warning for them.
 
 ## Columns set
 

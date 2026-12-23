@@ -402,7 +402,7 @@ func newDryRunCalc(t *testing.T) *Calculator {
 
 // dryRunDescriptors reuses the descriptor shapes the projected-cost tests accept.
 func dryRunDescriptors() map[string]*finfocusv1.ResourceDescriptor {
-	return map[string]*finfocusv1.ResourceDescriptor{
+	descriptors := map[string]*finfocusv1.ResourceDescriptor{
 		"compute/VirtualMachine": {
 			Provider:     "azure",
 			ResourceType: "compute/VirtualMachine",
@@ -473,4 +473,11 @@ func dryRunDescriptors() map[string]*finfocusv1.ResourceDescriptor {
 			Sku:          "Standard",
 		},
 	}
+	for _, entry := range zeroCostResources {
+		descriptors[entry.canonical] = &finfocusv1.ResourceDescriptor{
+			Provider:     providerAzure,
+			ResourceType: entry.canonical,
+		}
+	}
+	return descriptors
 }

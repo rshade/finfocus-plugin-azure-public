@@ -25,6 +25,7 @@ const (
 	// core skips the spec instead of pricing the rate as hourly or GB-month.
 	billingModePerVCPUHour = "per_vcpu_hour"
 	billingModePerDataGB   = "per_data_transfer_gb"
+	billingModeZeroCost    = "zero_cost"
 	billingModeNone        = "not_implemented"
 	specUnitHourName       = "hour"
 	specUnitGBMonthName    = "GB-month"
@@ -91,6 +92,19 @@ func (c *Calculator) GetPricingSpec(
 }
 
 func pricingSpecFromQuote(quote monthlyQuote) *finfocusv1.PricingSpec {
+	if quote.zeroCost {
+		return &finfocusv1.PricingSpec{
+			Provider:     providerAzure,
+			ResourceType: quote.resourceType,
+			Sku:          quote.sku,
+			Region:       quote.region,
+			BillingMode:  billingModeZeroCost,
+			RatePerUnit:  0,
+			Currency:     quote.currency,
+			Description:  quote.billingDetail,
+			Source:       actualSourceName,
+		}
+	}
 	meters := metersForSpec(quote)
 	mode, unit, rate := specRate(meters)
 	return &finfocusv1.PricingSpec{
@@ -124,7 +138,8 @@ func metersForSpec(quote monthlyQuote) []quoteMeter {
 // specBillingModes lists every billing mode specRate can return for a meter
 // it recognises, sorted. The manifest's supported_resources billing_modes is
 // built from it. billingModeNone is the fallback for an unrecognised meter and
-// is not a mode the plugin supports, so it is not listed.
+// is not listed. billingModeZeroCost is omitted because finfocus-spec v0.8.8's
+// registry.IsValidManifestBillingMode rejects it in manifest validation.
 func specBillingModes() []string {
 	return []string{
 		billingModePerDataGB,
@@ -347,6 +362,8 @@ func kindAssumptions(kind string, quote monthlyQuote) []string {
 		return cosmosAssumptions(quote)
 	case kindLoadBalancer:
 		return loadBalancerAssumptions(quote)
+	case kindZeroCost:
+		return []string{"There is no direct charge for this resource"}
 	default:
 		return nil
 	}

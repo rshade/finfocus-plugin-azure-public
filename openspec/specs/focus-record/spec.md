@@ -96,8 +96,10 @@ are `Functions` / Compute / `Serverless Compute`; AKS is `Azure Kubernetes Servi
 `Cosmos DB` / Database / `NoSQL Databases`; Load Balancer is `Load Balancer` / Network /
 `Application Networking`. A native `azure-native:web:WebApp` SHALL be a Function App only with
 `kind=FunctionApp`; without it, and for an unknown type, the builder SHALL return an error naming
-the type and SHALL NOT default to Other. Every supported type's record SHALL pass aggregate FOCUS
-validation with a non-empty subcategory.
+the type and SHALL NOT default to Other. Every billable supported type's record SHALL pass aggregate FOCUS
+validation with a non-empty subcategory. Zero-cost resource types SHALL NOT build a FOCUS record
+(`focus_record` stays nil even when a billing account id is set), because Azure bills no charge
+line for them, and `GetActualCost` SHALL NOT log the FOCUS validation warning for them.
 
 #### Scenario: Managed disk
 
@@ -109,7 +111,7 @@ validation with a non-empty subcategory.
 - **WHEN** a record is built for `compute/VirtualMachineScaleSet`
 - **THEN** the builder returns an error naming that type
 
-Tested by: TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping, TestFocusServiceCategory, TestFocusNativeFunctionWebApp, TestFocusUnknownType, TestBuildFocusRecord_EverySupportedType_PassesAggregateValidation
+Tested by: TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping, TestFocusServiceCategory, TestFocusNativeFunctionWebApp, TestFocusUnknownType, TestBuildFocusRecord_EverySupportedType_PassesAggregateValidation, TestZeroCostGetActualCost_WindowsAndFocus_LogsNoWarningAndHandlesZeroHours
 
 ### Requirement: Web services are Other with FOCUS extended columns
 

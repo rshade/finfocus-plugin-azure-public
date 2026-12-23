@@ -87,6 +87,10 @@ var canonicalResourceTypes = map[string]string{
 // token. ArmSkuName stays empty. Region is required. Sku may be empty and
 // then means Standard. The price query may fall back to Global.
 //
+// Zero-cost resources (see zerocost.go) have no Retail Prices API query, so
+// MapDescriptorToQuery returns ErrUnsupportedResourceType for them; Supports
+// and DryRun check checkZeroCostSupport before calling MapDescriptorToQuery.
+//
 // Returns ErrUnsupportedResourceType for unknown providers or resource types.
 // Returns ErrMissingRequiredFields naming all missing fields in a single error.
 // MapDescriptorToQuery returns a PriceQuery whose CurrencyCode defaults to USD.
@@ -290,13 +294,16 @@ func missingMappedSKU(mapped mappedResource, sku string, tags map[string]string)
 	return []string{name}
 }
 
-// SupportedResourceTypes returns the list of resource type identifiers that
-// have a defined mapping to Azure service names.
-// SupportedResourceTypes returns those identifiers in canonical form, sorted alphabetically.
+// SupportedResourceTypes returns the list of supported canonical resource type
+// identifiers (priced types mapped to Azure services plus zero-cost types),
+// sorted alphabetically.
 func SupportedResourceTypes() []string {
-	types := make([]string, 0, len(canonicalResourceTypes))
+	types := make([]string, 0, len(canonicalResourceTypes)+len(zeroCostResources))
 	for _, canonical := range canonicalResourceTypes {
 		types = append(types, canonical)
+	}
+	for _, entry := range zeroCostResources {
+		types = append(types, entry.canonical)
 	}
 	sort.Strings(types)
 	return types

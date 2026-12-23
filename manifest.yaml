@@ -48,10 +48,20 @@ specification:
         - per_second
         - per_vcpu_hour
       resource_types:
+        - authorization/RoleAssignment
         - compute/VirtualMachine
         - containerservice/KubernetesCluster
+        - core/ResourceGroup
         - cosmosdb/Account
+        - managedidentity/UserAssignedIdentity
         - network/LoadBalancer
+        - network/NetworkInterface
+        - network/NetworkSecurityGroup
+        - network/NetworkSecurityRule
+        - network/Route
+        - network/RouteTable
+        - network/Subnet
+        - network/VirtualNetwork
         - sql/Database
         - storage/BlobStorage
         - storage/ManagedDisk

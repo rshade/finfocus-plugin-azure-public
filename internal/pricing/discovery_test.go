@@ -471,6 +471,15 @@ func assertHonestBilling(t *testing.T, spec *finfocusv1.PricingSpec) {
 	t.Helper()
 
 	mode := spec.GetBillingMode()
+	if mode == billingModeZeroCost {
+		if slices.Contains(coreBillingModes(), mode) {
+			t.Fatalf("billing_mode %q must not be a core-multiplied mode", mode)
+		}
+		if slices.Contains(coreUnitFallbacks(), strings.ToLower(strings.TrimSpace(spec.GetUnit()))) {
+			t.Fatalf("billing_mode %q must not use core fallback unit %q", mode, spec.GetUnit())
+		}
+		return
+	}
 	if !pricing.ValidBillingMode(mode) {
 		t.Fatalf("billing_mode %q is not a pluginsdk pricing.BillingMode", mode)
 	}

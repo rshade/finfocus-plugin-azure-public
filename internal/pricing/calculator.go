@@ -158,6 +158,18 @@ func (c *Calculator) Supports(
 
 	resource, err := withAttributeTags(req.GetResource())
 	if err == nil {
+		if matched, reason := checkZeroCostSupport(resource); matched {
+			if reason != "" {
+				log.Debug().Str("reason", reason).Msg("resource not supported")
+				return &finfocusv1.SupportsResponse{
+					Supported: false,
+					Reason:    reason,
+				}, nil
+			}
+			return &finfocusv1.SupportsResponse{
+				Supported: true,
+			}, nil
+		}
 		_, err = MapDescriptorToQuery(resource)
 	}
 	if err != nil {
@@ -202,16 +214,16 @@ func (c *Calculator) EstimateCost(
 	case resourceType == "" || isVirtualMachineResourceType(lowerType):
 		return c.estimateVMCost(ctx, req, resourceType)
 	default:
-		if _, classErr := classifyResource(descriptorFromEstimate(req, resourceType)); classErr == nil {
+		_, classErr := classifyResource(descriptorFromEstimate(req, resourceType))
+		if classErr == nil {
 			return c.estimateQuotedCost(ctx, req, resourceType)
 		}
-		err := status.Errorf(codes.Unimplemented, "unsupported resource type: %s", resourceType)
 		log.Warn().
 			Str("resource_type", resourceType).
 			Str("result_status", "error").
-			Err(err).
+			Err(classErr).
 			Msg("EstimateCost validation failed")
-		return nil, err
+		return nil, classErr
 	}
 }
 
@@ -597,13 +609,27 @@ func (c *Calculator) HandleDryRun(
 
 	resource, err := withAttributeTags(req.GetResource())
 	if err != nil {
-		_, mapErr := MapDescriptorToQuery(dryRunDescriptor(req.GetResource()))
+		inferred := dryRunDescriptor(req.GetResource())
+		if matched, reason := checkZeroCostSupport(inferred); matched {
+			if reason != "" {
+				return unsupportedDryRunResponse(), nil
+			}
+			return invalidDryRunResponse(err.Error()), nil
+		}
+		_, mapErr := MapDescriptorToQuery(inferred)
 		if errors.Is(mapErr, ErrUnsupportedResourceType) {
 			return unsupportedDryRunResponse(), nil
 		}
 		return invalidDryRunResponse(err.Error()), nil
 	}
-	query, err := MapDescriptorToQuery(dryRunDescriptor(resource))
+	inferred := dryRunDescriptor(resource)
+	if matched, reason := checkZeroCostSupport(inferred); matched {
+		if reason != "" {
+			return unsupportedDryRunResponse(), nil
+		}
+		return supportedDryRunResponse(), nil
+	}
+	query, err := MapDescriptorToQuery(inferred)
 	if errors.Is(err, ErrUnsupportedResourceType) {
 		return unsupportedDryRunResponse(), nil
 	}

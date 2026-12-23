@@ -237,13 +237,33 @@ func TestFocusRecordMatchesActualCost(t *testing.T) {
 	}
 }
 
+func isZeroCostCanonical(canonical string) bool {
+	for _, entry := range zeroCostResources {
+		if entry.canonical == canonical {
+			return true
+		}
+	}
+	return false
+}
+
+func billableSupportedResourceTypes() []string {
+	all := SupportedResourceTypes()
+	out := make([]string, 0, len(all))
+	for _, resourceType := range all {
+		if !isZeroCostCanonical(resourceType) {
+			out = append(out, resourceType)
+		}
+	}
+	return out
+}
+
 func TestFocusServiceCategory(t *testing.T) {
 	t.Parallel()
 
 	categories := focusCategoryCases()
-	types := SupportedResourceTypes()
+	types := billableSupportedResourceTypes()
 	if len(types) != len(categories) {
-		t.Fatalf("SupportedResourceTypes() = %v, category table has %d", types, len(categories))
+		t.Fatalf("billableSupportedResourceTypes() = %v, category table has %d", types, len(categories))
 	}
 
 	for _, resourceType := range types {
@@ -841,7 +861,7 @@ func TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping(t *testing
 			}
 		})
 	}
-	for _, resourceType := range SupportedResourceTypes() {
+	for _, resourceType := range billableSupportedResourceTypes() {
 		if !covered[resourceType] {
 			t.Errorf("no service class case for supported type %s", resourceType)
 		}
@@ -851,7 +871,7 @@ func TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping(t *testing
 func TestBuildFocusRecord_EverySupportedType_PassesAggregateValidation(t *testing.T) {
 	t.Parallel()
 
-	for _, resourceType := range SupportedResourceTypes() {
+	for _, resourceType := range billableSupportedResourceTypes() {
 		t.Run(resourceType, func(t *testing.T) {
 			t.Parallel()
 

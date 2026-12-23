@@ -292,7 +292,7 @@ query, err := pricing.MapDescriptorToQuery(desc)
   the response instead. `TestDescriptorRPCs_UnpricedInput_ReturnDocumentedCode`
   pins all of this
 
-**Integration**: `Calculator.Supports()` uses `MapDescriptorToQuery` to validate resources
+**Integration**: `Calculator.Supports()` and `DryRun` check `checkZeroCostSupport` first, then `MapDescriptorToQuery`. Zero-cost types (`internal/pricing/zerocost.go`: `core/ResourceGroup`, `network/VirtualNetwork`, `network/Subnet`, `network/NetworkInterface`, `network/NetworkSecurityGroup`, `network/NetworkSecurityRule`, `network/RouteTable`, `network/Route`, `managedidentity/UserAssignedIdentity`, `authorization/RoleAssignment`) match canonical, classic, or native tokens by case-insensitive exact string comparison, require no region or SKU, make no HTTP request, return `zero_cost` in `GetPricingSpec`, report `HIGH` confidence with no FOCUS record (and no warning log) in `GetActualCost`, and leave `MapDescriptorToQuery` returning `ErrUnsupportedResourceType`. A `network/NetworkInterface` with `auxiliarySku` or `auxiliaryMode` other than empty or `None` returns `Unimplemented` naming Accelerated Connections (and unsupported in `Supports` and `DryRun`). So does a subnet or virtual network with `serviceEndpoints[].networkIdentifier`, a paid standard service endpoint.
 
 ## EstimateCost RPC (`internal/pricing/calculator.go`)
 
@@ -852,8 +852,11 @@ Carbon is findings only, in `docs/findings/carbon.md`. No estimator is wired.
 ### Manifest files
 
 `manifest.json` and `manifest.yaml` are generated. Their
-`supported_resources["azure"]` lists `SupportedResourceTypes()` and
-`specBillingModes()`, the modes `specRate` returns. The version is
+`supported_resources["azure"]` lists `SupportedResourceTypes()` (the ten
+retail-priced types plus the ten zero-cost types) and `specBillingModes()`,
+the modes `specRate` returns (`zero_cost` is omitted from `specBillingModes()`
+because `registry.IsValidManifestBillingMode` in `finfocus-spec` v0.8.8
+rejects it). The version is
 `pluginVersion`, the same constant `GetPluginInfo` reports.
 `TestExpectedManifest_CommittedFiles_MatchExpected` fails when a type is added
 without regenerating:

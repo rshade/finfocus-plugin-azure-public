@@ -20,6 +20,7 @@ This document defines the technical guardrails and architectural scope of the `f
 *   **Financial Data**: [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices).
 *   **Filtering**: Quoted prices use `priceType eq 'Consumption'`. Reservation term totals and savings-plan rates are parsed from the payload and are not returned by an RPC.
 *   **Running cost**: `GetActualCost` does not call Cost Management. It scales the public retail monthly quote by hours over 730. Confidence stays in `Source`. An empty process setting leaves the FOCUS record unset.
+*   **Zero-cost resources**: Ten Azure resource types with no direct charge return 0 directly with no Retail Prices API request, `HIGH` confidence in `GetActualCost`, and no FOCUS record.
 
 ## Interaction Model
 *   **Protocol**: gRPC (implementing `finfocus.v1.CostSourceService`).
