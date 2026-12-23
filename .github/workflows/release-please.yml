@@ -15,7 +15,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: googleapis/release-please-action@v5.0.0
+      - uses: googleapis/release-please-action@v5.0.4
         with:
           # RELEASE_PLEASE_TOKEN is optional. An empty secret fails the action,
           # so the always-present GITHUB_TOKEN is the fallback.
