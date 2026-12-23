@@ -54,6 +54,9 @@ specification:
         - core/ResourceGroup
         - cosmosdb/Account
         - managedidentity/UserAssignedIdentity
+        - network/ApplicationGateway
+        - network/AzureFirewall
+        - network/BastionHost
         - network/LoadBalancer
         - network/NatGateway
         - network/NetworkInterface
@@ -64,6 +67,7 @@ specification:
         - network/RouteTable
         - network/Subnet
         - network/VirtualNetwork
+        - network/VirtualNetworkGateway
         - sql/Database
         - storage/BlobStorage
         - storage/ManagedDisk

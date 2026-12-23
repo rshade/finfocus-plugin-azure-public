@@ -343,6 +343,14 @@ func (c *Calculator) quoteResourceWithOptions(
 		return c.quoteNATGateway(ctx, resource, taskID)
 	case kindPublicIP:
 		return c.quotePublicIP(ctx, resource, taskID)
+	case kindAppGateway:
+		return c.quoteAppGateway(ctx, resource, taskID)
+	case kindFirewall:
+		return c.quoteFirewall(ctx, resource, taskID)
+	case kindBastion:
+		return c.quoteBastion(ctx, resource, taskID)
+	case kindVPNGateway:
+		return c.quoteVPNGateway(ctx, resource, taskID)
 	case kindZeroCost:
 		return quoteZeroCost(resource)
 	default:

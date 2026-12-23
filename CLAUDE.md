@@ -258,6 +258,10 @@ query, err := pricing.MapDescriptorToQuery(desc)
 | `network/LoadBalancer` | Load Balancer |
 | `network/NatGateway` | NAT Gateway |
 | `network/PublicIPAddress` | Virtual Network |
+| `network/ApplicationGateway` | Application Gateway |
+| `network/AzureFirewall` | Azure Firewall |
+| `network/BastionHost` | Azure Bastion |
+| `network/VirtualNetworkGateway` | VPN Gateway |
 
 **Behavior**:
 - Provider is the cloud, `azure`. The Pulumi package (classic `azure` or
@@ -271,7 +275,7 @@ query, err := pricing.MapDescriptorToQuery(desc)
   accepts `azure-native`, and
   `TestCostRPCs_AzureNativeTokens_SameForBothProviders` checks both providers
   give the same answer. See finfocus-spec PR #614.
-- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, `azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`, `azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, and `azure-native:network:PublicIPAddress`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
+- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, `azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`, `azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, `azure-native:network:PublicIPAddress`, `azure:network/applicationGateway:ApplicationGateway`, `azure-native:network:ApplicationGateway`, `azure:network/firewall:Firewall`, `azure-native:network:AzureFirewall`, `azure:compute/bastionHost:BastionHost`, `azure-native:network:BastionHost`, `azure:network/virtualNetworkGateway:VirtualNetworkGateway`, and `azure-native:network:VirtualNetworkGateway`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
 - Tag fallback: `Tags["region"]` and `Tags["sku"]` when primary fields empty
 - Primary fields always take precedence over tags
 - Default currency: USD
@@ -732,26 +736,54 @@ uses it once, which covers up to 5 load-balancing and outbound rules.
 meter `Standard Data Processed` only when set. Inbound NAT rules are not
 counted. Gateway and cross-region meters are `InvalidArgument`.
 
-### NAT Gateway and Public IP Cost Estimation
+### Fixed-Fee Networking Cost Estimation
 
 `GetProjectedCost` prices `network/NatGateway` (classic
 `azure:network/natGateway:NatGateway`, native
-`azure-native:network:NatGateway`) and `network/PublicIPAddress` (classic
+`azure-native:network:NatGateway`), `network/PublicIPAddress` (classic
 `azure:network/publicIp:PublicIp`, native
-`azure-native:network:PublicIPAddress`) using the shared regional-then-Global
-lookup (`fetchRegionalOrGlobal`) and exact Consumption meter selector
-(`selectExactMeter`). NAT Gateway queries service and product `NAT Gateway`,
-defaults SKU (`skuName`, `sku.name`) to `Standard`, bills `Standard Gateway`
-(`1 Hour`, * 730) plus optional `data_processed_gb` (`dataProcessedGb`) on
-`Standard Data Processed` (`1 GB`), and rejects `StandardV2` as
-`InvalidArgument`. Public IP queries service `Virtual Network`, product
-`IP Addresses`, assumes `Standard` when SKU is omitted (and says so in
+`azure-native:network:PublicIPAddress`), `network/ApplicationGateway` (classic
+`azure:network/applicationGateway:ApplicationGateway`, native
+`azure-native:network:ApplicationGateway`), `network/AzureFirewall` (classic
+`azure:network/firewall:Firewall`, native `azure-native:network:AzureFirewall`),
+`network/BastionHost` (classic `azure:compute/bastionHost:BastionHost`, native
+`azure-native:network:BastionHost`), and `network/VirtualNetworkGateway`
+(classic `azure:network/virtualNetworkGateway:VirtualNetworkGateway`, native
+`azure-native:network:VirtualNetworkGateway`) using the shared
+regional-then-Global lookup (`fetchRegionalOrGlobal`) and exact Consumption
+meter selector (`selectExactMeter`). NAT Gateway queries service and product
+`NAT Gateway`, defaults SKU (`skuName`, `sku.name`) to `Standard`, bills
+`Standard Gateway` (`1 Hour`, * 730) plus optional `data_processed_gb`
+(`dataProcessedGb`) on `Standard Data Processed` (`1 GB`), and rejects
+`StandardV2` as `InvalidArgument`. Public IP queries service `Virtual Network`,
+product `IP Addresses`, assumes `Standard` when SKU is omitted (and says so in
 `billing_detail`), selects `Standard`/`Global`/`Basic` IPv4 Static or Dynamic
 meters (`Basic` defaults to `Dynamic`), ignores `- Free` and `Public IP Prefix`
 decoys, and rejects `Standard`+`Dynamic`, `Basic`+`Global`, `IPv6`, and
-`StandardV2` as `InvalidArgument`. Near-miss tokens (`publicIpPrefix`,
-`PublicIPPrefix`, `natGatewayPublicIpAssociation`, `subnetNatGatewayAssociation`)
-stay `Unimplemented`.
+`StandardV2` as `InvalidArgument`. Application Gateway v2 queries service
+`Application Gateway` and the v2 product for `Standard_v2`, `WAF_v2`, or
+`Basic` (`1/Hour`), bills fixed cost plus 10 reserved capacity units per
+instance from `autoscaleConfiguration.minCapacity` (0 is valid) or
+`sku.capacity` (fixed only if neither is set; `maxCapacity` ignored), and
+rejects retired v1 SKUs as `InvalidArgument`. Azure Firewall queries service
+and product `Azure Firewall`, requires tier (`Basic`, `Standard`, `Premium`),
+defaults placement (`AZFW_VNet`, `AZFW_Hub`) to `AZFW_VNet` (note `Standard`
+Hub SKU is `Standard Secure Virtual Hub`), bills deployment (`1 Hour`) plus
+optional `data_processed_gb` (`1 GB`), and leaves prescaling capacity units out.
+Azure Bastion queries service and product `Azure Bastion` (`1 Hour`), assumes
+`Basic` when SKU is omitted on canonical/classic tokens (required on native),
+quotes `Developer` at 0 without HTTP (like AKS Free), bills `scaleUnits` above
+2 (allowed 2-50; `Basic`/`Developer` allow only 2) on Additional Gateway, and
+leaves data transfer out. VPN Gateway queries service and product `VPN Gateway`
+(`1 Hour`), prices `Basic`, `VpnGw1`-`VpnGw5`, and `VpnGw1AZ`-`VpnGw5AZ`
+(`VpnGw4AZ`/`VpnGw5AZ` regional only), rejects ExpressRoute, `LocalGateway`,
+ExpressRoute SKUs, and retired `Standard`/`HighPerformance` as
+`InvalidArgument`, ignores `activeActive`, and leaves extra tunnels, P2S
+connections, data transfer, and public IPs out. Near-miss tokens
+(`publicIpPrefix`, `PublicIPPrefix`, `natGatewayPublicIpAssociation`,
+`subnetNatGatewayAssociation`, `firewallPolicy`, `FirewallPolicy`,
+`virtualNetworkGatewayConnection`, `localNetworkGateway`,
+`expressRouteGateway`, `vpnGateway`, `VpnGateway`) stay `Unimplemented`.
 
 ### Other cost RPCs
 
@@ -875,7 +907,7 @@ Carbon is findings only, in `docs/findings/carbon.md`. No estimator is wired.
 ### Manifest files
 
 `manifest.json` and `manifest.yaml` are generated. Their
-`supported_resources["azure"]` lists `SupportedResourceTypes()` (the twelve
+`supported_resources["azure"]` lists `SupportedResourceTypes()` (the sixteen
 retail-priced types plus the ten zero-cost types) and `specBillingModes()`,
 the modes `specRate` returns (`zero_cost` is omitted from `specBillingModes()`
 because `registry.IsValidManifestBillingMode` in `finfocus-spec` v0.8.8

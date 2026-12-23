@@ -30,7 +30,7 @@ Matching SHALL use a case-insensitive exact comparison of the whole trimmed reso
 against the canonical, classic, or native token only, with no prefix, suffix, segment, or
 substring matching. Near-miss tokens (such as
 `azure:network/subnetNatGatewayAssociation:SubnetNatGatewayAssociation`) and unpriced paid
-networking types (private endpoints, virtual network gateways, virtual network peerings, public IP
+networking types (private endpoints, virtual network peerings, public IP
 prefixes, DDoS protection plans, `azure-native:cdn:Route`, and
 `azure-native:azurestackhci:NetworkInterface`) SHALL NOT match and SHALL stay `Unimplemented`.
 

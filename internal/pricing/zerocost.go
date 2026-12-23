@@ -36,9 +36,10 @@ type zeroCostResource struct {
 // zeroCostResources lists Azure resources that carry no direct Azure charge.
 // Matching is a case-insensitive exact comparison of the whole type string
 // against canonical, classic, or native. Paid networking types (private
-// endpoints, gateways, peerings, public IP prefixes, DDoS protection plans,
-// CDN routes, Azure Stack HCI NICs) are excluded; public IPs and NAT gateways
-// are priced separately.
+// endpoints, peerings, public IP prefixes, DDoS protection plans, CDN routes,
+// Azure Stack HCI NICs) are excluded; public IPs, NAT gateways, Application
+// Gateways, Azure Firewalls, Azure Bastions, and VPN Gateways are priced
+// separately.
 //
 //nolint:gochecknoglobals // Static lookup table; immutable after init.
 var zeroCostResources = []zeroCostResource{

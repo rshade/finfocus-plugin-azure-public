@@ -418,9 +418,13 @@ func focusCategoryCases() map[string]finfocusv1.FocusServiceCategory {
 		"compute/VirtualMachine":             finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"containerservice/KubernetesCluster": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"cosmosdb/Account":                   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
+		"network/ApplicationGateway":         finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"network/AzureFirewall":              finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"network/BastionHost":                finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"network/LoadBalancer":               finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"network/NatGateway":                 finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"network/PublicIPAddress":            finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"network/VirtualNetworkGateway":      finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"sql/Database":                       finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"storage/BlobStorage":                finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_STORAGE,
 		"storage/ManagedDisk":                finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
@@ -852,6 +856,38 @@ func TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping(t *testing
 				subcategory: "Network Infrastructure",
 			},
 		},
+		{
+			resourceType: "network/ApplicationGateway",
+			want: focusService{
+				name:        "Application Gateway",
+				category:    network,
+				subcategory: "Application Networking",
+			},
+		},
+		{
+			resourceType: "network/AzureFirewall",
+			want: focusService{
+				name:        "Azure Firewall",
+				category:    network,
+				subcategory: "Network Security",
+			},
+		},
+		{
+			resourceType: "network/BastionHost",
+			want: focusService{
+				name:        "Azure Bastion",
+				category:    network,
+				subcategory: "Network Security",
+			},
+		},
+		{
+			resourceType: "network/VirtualNetworkGateway",
+			want: focusService{
+				name:        "Virtual Network",
+				category:    network,
+				subcategory: "Network Infrastructure",
+			},
+		},
 	}
 
 	covered := map[string]bool{}
@@ -995,6 +1031,7 @@ func focus13SubcategoryParents() map[string]finfocusv1.FocusServiceCategory {
 		"Application Networking": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"Network Connectivity":   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"Network Infrastructure": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"Network Security":       finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 	}
 }
 

@@ -4,16 +4,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
+	"github.com/rshade/finfocus-spec/sdk/go/pluginsdk"
 	finfocusv1 "github.com/rshade/finfocus-spec/sdk/go/proto/finfocus/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	"github.com/rshade/finfocus-plugin-azure-public/internal/azureclient"
 )
 
-const globalPriceRegion = "Global"
+const (
+	globalPriceRegion  = "Global"
+	tagDataProcessedGB = "data_processed_gb"
+)
 
 // fetchRegionalOrGlobal queries the resource's region first. When that page has
 // no wanted row or returns NotFound, it queries the Global price region instead
@@ -111,11 +117,11 @@ func formatPriceLocation(region, priceRegion string) string {
 }
 
 func parseDataProcessedGB(tags map[string]string) (float64, bool, error) {
-	raw := firstNonEmptyTag(tags, "data_processed_gb", "dataProcessedGb")
+	raw := firstNonEmptyTag(tags, tagDataProcessedGB, "dataProcessedGb")
 	if raw == "" {
 		return 0, false, nil
 	}
-	gb, err := parseNonNegative("data_processed_gb", raw)
+	gb, err := parseNonNegative(tagDataProcessedGB, raw)
 	if err != nil {
 		return 0, false, err
 	}
@@ -123,10 +129,167 @@ func parseDataProcessedGB(tags map[string]string) (float64, bool, error) {
 }
 
 // declaredSKU is the descriptor Sku, then the Pulumi properties in keys, then
-// the sku tag. A Pulumi unknown reads as not set at each step.
+// the sku tag. A Pulumi unknown reads as not set at each step. EstimateCost sets
+// Sku to the text of a whole sku object ("map[...]"), so its fields win.
 func declaredSKU(resource *finfocusv1.ResourceDescriptor, keys ...string) string {
-	if sku := pulumiSKU(resource); sku != "" {
+	if sku := pulumiSKU(resource); sku != "" && !strings.HasPrefix(sku, "map[") {
 		return sku
 	}
 	return pulumiTag(resource.GetTags(), append(keys, tagSKU)...)
+}
+
+type networkAddonSpec struct {
+	component  string
+	meter      exactMeterSpec
+	multiplier float64
+}
+
+type networkHourlyQuoteSpec struct {
+	serviceLabel     string
+	skuLabel         string
+	primaryComponent string
+	primaryMeter     exactMeterSpec
+	addon            *networkAddonSpec
+	detail           string
+}
+
+func (c *Calculator) fetchNetworkProductPage(
+	ctx context.Context,
+	region, currency, service, product string,
+	primary exactMeterSpec,
+	taskID string,
+) (azureclient.CachedResult, string, error) {
+	return c.fetchRegionalOrGlobal(
+		ctx,
+		region,
+		func(priceRegion string) azureclient.PriceQuery {
+			return azureclient.PriceQuery{
+				ArmRegionName: priceRegion,
+				ServiceName:   service,
+				ProductName:   product,
+				CurrencyCode:  currency,
+			}
+		},
+		func(items []azureclient.PriceItem) bool {
+			_, err := selectExactMeter(items, primary)
+			return pageHasMeterOrConflict(err)
+		},
+		taskID,
+	)
+}
+
+func buildNetworkHourlyQuote(
+	resource *finfocusv1.ResourceDescriptor,
+	page azureclient.CachedResult,
+	spec networkHourlyQuoteSpec,
+) (monthlyQuote, error) {
+	primary, err := selectExactMeter(page.Items, spec.primaryMeter)
+	if err != nil {
+		return monthlyQuote{}, loadBalancerStatus(err)
+	}
+	primaryMonthly := primary.RetailPrice * pluginsdk.HoursPerMonth
+	components := map[string]float64{spec.primaryComponent: primaryMonthly}
+	meters := []quoteMeter{{
+		key:   spec.primaryComponent,
+		price: primary.RetailPrice,
+		unit:  primary.UnitOfMeasure,
+	}}
+	monthly := primaryMonthly
+
+	if spec.addon != nil && spec.addon.multiplier > 0 {
+		addonItem, addonErr := selectExactMeter(page.Items, spec.addon.meter)
+		if addonErr != nil {
+			return monthlyQuote{}, loadBalancerStatus(addonErr)
+		}
+		if itemCurrency(addonItem) != itemCurrency(primary) {
+			return monthlyQuote{}, status.Errorf(
+				codes.InvalidArgument,
+				"%s meters use different currencies",
+				spec.serviceLabel,
+			)
+		}
+		addonMonthly := spec.addon.multiplier * addonItem.RetailPrice
+		components[spec.addon.component] = addonMonthly
+		meters = append(meters, quoteMeter{
+			key:   spec.addon.component,
+			price: addonItem.RetailPrice,
+			unit:  addonItem.UnitOfMeasure,
+		})
+		monthly += addonMonthly
+	}
+
+	quote := meterQuote(
+		resource,
+		spec.skuLabel,
+		itemCurrency(primary),
+		spec.detail,
+		monthly,
+		page.ExpiresAt,
+		components,
+	)
+	quote.unitPrice = primary.RetailPrice
+	quote.meters = meters
+	return quote, nil
+}
+
+func requireRegionAndField(region, value, fieldName string) error {
+	var missing []string
+	if region == "" {
+		missing = append(missing, missingFieldRegion)
+	}
+	if value == "" && fieldName != "" {
+		missing = append(missing, fieldName)
+	}
+	if len(missing) > 0 {
+		return missingFieldsError(missing)
+	}
+	return nil
+}
+
+func parseBoundedInt(name, raw string, limit int) (int, error) {
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 0 || value > limit {
+		return 0, status.Errorf(
+			codes.InvalidArgument,
+			"invalid %s %q; must be an integer from 0 to %d",
+			name,
+			raw,
+			limit,
+		)
+	}
+	return value, nil
+}
+
+// refuseUnknownNetworkInputs rejects an EstimateCost request whose price depends
+// on a value Pulumi does not know yet. The shared resolvers read such a value as
+// not set and would price a default.
+func refuseUnknownNetworkInputs(kind string, attributes *structpb.Struct) error {
+	switch kind {
+	case kindNATGateway, kindPublicIP, kindAppGateway, kindFirewall, kindBastion, kindVPNGateway:
+	default:
+		return nil
+	}
+	for _, name := range []string{
+		"location", "region", tagSKU, "sku.name", "sku.tier", skuCapacityTag, "skuName", "skuTier",
+		firewallFieldTier, "type", "gatewayType", "allocationMethod", "publicIPAllocationMethod",
+		"ipVersion", "publicIPAddressVersion", appGatewayTagMinCapacity, bastionTagScaleUnits, "scale_units",
+		tagDataProcessedGB, "dataProcessedGb",
+	} {
+		if strings.Contains(attributeText(attributes, name), pulumiUnknownValue) {
+			return status.Errorf(codes.InvalidArgument, "%s is not known yet, so the cost cannot be estimated", name)
+		}
+	}
+	return nil
+}
+
+func attributeText(attributes *structpb.Struct, name string) string {
+	fields := attributes.GetFields()
+	if value, ok := fields[name]; ok {
+		return value.GetStringValue()
+	}
+	parent, child, _ := strings.Cut(name, ".")
+	if text := fields[parent].GetStringValue(); text != "" {
+		return text
+	}
+	return fields[parent].GetStructValue().GetFields()[child].GetStringValue()
 }

@@ -214,7 +214,10 @@ func (c *Calculator) EstimateCost(
 	case resourceType == "" || isVirtualMachineResourceType(lowerType):
 		return c.estimateVMCost(ctx, req, resourceType)
 	default:
-		_, classErr := classifyResource(descriptorFromEstimate(req, resourceType))
+		kind, classErr := classifyResource(descriptorFromEstimate(req, resourceType))
+		if classErr == nil {
+			classErr = refuseUnknownNetworkInputs(kind, req.GetAttributes())
+		}
 		if classErr == nil {
 			return c.estimateQuotedCost(ctx, req, resourceType)
 		}

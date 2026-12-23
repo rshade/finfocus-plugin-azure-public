@@ -55,6 +55,10 @@ type pricingSpecFX struct {
 	loadBalancer []azureclient.PriceItem
 	natGateway   []azureclient.PriceItem
 	publicIP     []azureclient.PriceItem
+	appGateway   []azureclient.PriceItem
+	firewall     []azureclient.PriceItem
+	bastion      []azureclient.PriceItem
+	vpnGateway   []azureclient.PriceItem
 
 	vmItem         azureclient.PriceItem
 	diskItem       azureclient.PriceItem
@@ -75,6 +79,10 @@ type pricingSpecFX struct {
 	lbItem         azureclient.PriceItem
 	natItem        azureclient.PriceItem
 	publicIPItem   azureclient.PriceItem
+	appGatewayItem azureclient.PriceItem
+	firewallItem   azureclient.PriceItem
+	bastionItem    azureclient.PriceItem
+	vpnGatewayItem azureclient.PriceItem
 }
 
 func TestGetPricingSpecEverySupportedType(t *testing.T) {
@@ -379,7 +387,21 @@ func addComputeStorageWants(t *testing.T, fx pricingSpecFX, wants map[string]pri
 func addPlatformWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSpecWant) {
 	t.Helper()
 
-	requireUSD(t, fx.appItem, fx.execItem, fx.gbItem, fx.aksItem, fx.nodeItem, fx.lbItem, fx.natItem, fx.publicIPItem)
+	requireUSD(
+		t,
+		fx.appItem,
+		fx.execItem,
+		fx.gbItem,
+		fx.aksItem,
+		fx.nodeItem,
+		fx.lbItem,
+		fx.natItem,
+		fx.publicIPItem,
+		fx.appGatewayItem,
+		fx.firewallItem,
+		fx.bastionItem,
+		fx.vpnGatewayItem,
+	)
 	if fx.appItem.UnitOfMeasure != "1 Hour" ||
 		fx.aksItem.UnitOfMeasure != "1 Hour" ||
 		fx.nodeItem.UnitOfMeasure != "1 Hour" {
@@ -422,6 +444,22 @@ func addPlatformWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSp
 	})
 	wants["network/PublicIPAddress"] = hourlySpec(fx.publicIPItem, map[string]string{
 		"public_ip": fx.publicIPItem.UnitOfMeasure,
+	})
+	wants["network/ApplicationGateway"] = hourlySpec(fx.appGatewayItem, map[string]string{
+		"fixed":                              fx.appGatewayItem.UnitOfMeasure,
+		"sku.capacity":                       "count",
+		"autoscaleConfiguration.minCapacity": "count",
+	})
+	wants["network/AzureFirewall"] = hourlySpec(fx.firewallItem, map[string]string{
+		"deployment":        fx.firewallItem.UnitOfMeasure,
+		"data_processed_gb": "GB",
+	})
+	wants["network/BastionHost"] = hourlySpec(fx.bastionItem, map[string]string{
+		"gateway":    fx.bastionItem.UnitOfMeasure,
+		"scaleUnits": "count",
+	})
+	wants["network/VirtualNetworkGateway"] = hourlySpec(fx.vpnGatewayItem, map[string]string{
+		"gateway": fx.vpnGatewayItem.UnitOfMeasure,
 	})
 	wants["containerservice/KubernetesCluster"] = pricingSpecWant{
 		billingMode: specBillingPerHour,
@@ -557,6 +595,34 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 	if err != nil {
 		t.Fatalf("selectPublicIPMeter: %v", err)
 	}
+	appGateway := appGatewayFixture("eastus")
+	appGatewayItem, err := selectExactMeter(appGateway, appGatewayMeterSpec(appGatewaySpec{
+		product:   appGatewayProductStandardV2,
+		retailSKU: appGatewayRetailSKUStandard,
+	}, appGatewayMeterStandardFixed))
+	if err != nil {
+		t.Fatalf("selectExactMeter(appGateway): %v", err)
+	}
+	firewall := firewallFixture("eastus")
+	firewallItem, err := selectExactMeter(firewall, firewallMeterSpec(firewallSpec{
+		retailSKU: firewallTierStandard,
+	}, "Standard Deployment", appServiceUnitHour))
+	if err != nil {
+		t.Fatalf("selectExactMeter(firewall): %v", err)
+	}
+	bastion := bastionFixture("eastus")
+	bastionItem, err := selectExactMeter(bastion, bastionMeterSpec(bastionSKUStandard, bastionMeterStandardGateway))
+	if err != nil {
+		t.Fatalf("selectExactMeter(bastion): %v", err)
+	}
+	vpnGateway := vpnGatewayFixture("eastus", true)
+	vpnGatewayItem, err := selectExactMeter(vpnGateway, vpnGatewayMeterSpec(vpnGatewaySpec{
+		sku:       "VpnGw1",
+		meterName: "VpnGw1",
+	}))
+	if err != nil {
+		t.Fatalf("selectExactMeter(vpnGateway): %v", err)
+	}
 
 	vmItem := azureclient.PriceItem{
 		CurrencyCode:  "USD",
@@ -612,6 +678,10 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		loadBalancer: loadBalancer.Items,
 		natGateway:   natGateway,
 		publicIP:     publicIP,
+		appGateway:   appGateway,
+		firewall:     firewall,
+		bastion:      bastion,
+		vpnGateway:   vpnGateway,
 		vmItem:       vmItem,
 		diskItem:     diskItem,
 		blobItem:     blobItem,
@@ -651,8 +721,12 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		lbItem: requireLoadBalancerMeter(
 			t, loadBalancer.Items, loadBalancerMeterIncluded, appServiceUnitHour,
 		),
-		natItem:      natItem,
-		publicIPItem: publicIPItem,
+		natItem:        natItem,
+		publicIPItem:   publicIPItem,
+		appGatewayItem: appGatewayItem,
+		firewallItem:   firewallItem,
+		bastionItem:    bastionItem,
+		vpnGatewayItem: vpnGatewayItem,
 	}
 }
 
@@ -714,6 +788,14 @@ func pricingSpecItems(filter string, fx pricingSpecFX) []azureclient.PriceItem {
 		return []azureclient.PriceItem{}
 	case strings.Contains(filter, "IP Addresses"):
 		return fx.publicIP
+	case strings.Contains(filter, "Application Gateway"):
+		return fx.appGateway
+	case strings.Contains(filter, "Azure Firewall"):
+		return fx.firewall
+	case strings.Contains(filter, "Azure Bastion"):
+		return fx.bastion
+	case strings.Contains(filter, "VPN Gateway"):
+		return fx.vpnGateway
 	default:
 		return nil
 	}

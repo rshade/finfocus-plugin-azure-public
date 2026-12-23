@@ -70,10 +70,11 @@ within float noise.
 
 Every other quote uses window hours with ListUnitPrice and ContractedUnitPrice
 unset (0). That includes several meters (AKS with node pools, SQL Database,
-Functions, Cosmos DB, Load Balancer with overage or data, NAT Gateway with data
-processed), GB-month storage
-bands, request-unit meters, and zero prices. A blended hourly rate is not a
-published price, so the record does not claim one. `ValidateFocusRecord`
+Functions, Cosmos DB, Load Balancer with overage or data, NAT Gateway or Azure
+Firewall with data processed, Application Gateway, Azure Bastion with
+additional scale units), GB-month storage bands, request-unit meters, and zero
+prices (AKS Free control plane, Azure Bastion Developer). A blended hourly rate
+is not a published price, so the record does not claim one. `ValidateFocusRecord`
 compares ContractedCost with unit price × quantity only when both are non-zero,
 and still requires ConsumedQuantity > 0.
 
@@ -104,6 +105,10 @@ queried, not the FOCUS service.
 | Load Balancer | Load Balancer | Networking | Application Networking |
 | NAT Gateway | Azure NAT Gateway | Networking | Network Connectivity |
 | Public IP address | Virtual Network | Networking | Network Infrastructure |
+| Application Gateway | Application Gateway | Networking | Application Networking |
+| Azure Firewall | Azure Firewall | Networking | Network Security |
+| Azure Bastion | Azure Bastion | Networking | Network Security |
+| VPN Gateway | Virtual Network | Networking | Network Infrastructure |
 
 Microsoft maps App Service (`microsoft.web/serverfarms` and `sites`) to `Web` /
 `Application Platforms`. `FocusServiceCategory` has no `Web` value. The

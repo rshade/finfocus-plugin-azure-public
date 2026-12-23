@@ -180,6 +180,30 @@ func focusServiceClass(resourceType string, tags map[string]string, sku string) 
 			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 			subcategory: "Network Infrastructure",
 		}, nil
+	case isAppGatewayResourceType(lower):
+		return focusService{
+			name:        "Application Gateway",
+			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+			subcategory: "Application Networking",
+		}, nil
+	case isFirewallResourceType(lower):
+		return focusService{
+			name:        "Azure Firewall",
+			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+			subcategory: "Network Security",
+		}, nil
+	case isBastionResourceType(lower):
+		return focusService{
+			name:        "Azure Bastion",
+			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+			subcategory: "Network Security",
+		}, nil
+	case isVPNGatewayResourceType(lower):
+		return focusService{
+			name:        "Virtual Network",
+			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+			subcategory: "Network Infrastructure",
+		}, nil
 	default:
 		return focusService{}, fmt.Errorf("unsupported resource type: %s: %w", resourceType, ErrUnsupportedResourceType)
 	}
