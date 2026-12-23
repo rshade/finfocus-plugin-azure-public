@@ -141,7 +141,11 @@ keep their exact casing (`Azure`, `FinFocus`, `azure-native`), and ordinary
 words that can start a sentence or heading take `(?i)` (`(?i)zerolog`,
 `(?i)stderr`). Write lowercase identifiers such as the `azure` provider or
 `rshade/finfocus#N` in code spans, or `Vale.Terms` asks for the proper name.
-Vale skips `CHANGELOG.md`, which Release Please writes.
+Vale skips `CHANGELOG.md`, which Release Please writes, and
+`openspec/changes/archive/`, whose text also lives in `openspec/specs/`. Keep
+the `--glob` in the workflow and in `make lint` the same. Add an ordinary tech
+word that Vale does not know to the vocabulary with `(?i)`. Put property names
+and regions such as `skuName` or `eastus` in code spans instead.
 
 CI markdownlint (`.github/workflows/lint-prose.yml`) does not lint
 `CHANGELOG.md`. Release Please writes it with `*` bullets and double blank

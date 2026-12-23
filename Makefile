@@ -56,7 +56,7 @@ lint: vet
 	@echo "Running openspec validate..."
 	openspec validate --all --strict --no-interactive
 	@echo "Running vale..."
-	vale --config=.vale.ini --glob='!{.claude/skills/**,.claude/commands/opsx/**,.gemini/**,.opencode/**}' . 2>/dev/null || true
+	vale --config=.vale.ini --glob='!{.claude/skills/**,.claude/commands/opsx/**,.gemini/**,.opencode/**,CHANGELOG.md,openspec/changes/archive/**}' . 2>/dev/null || true
 	@echo "Running actionlint..."
 	actionlint .github/workflows/ 2>/dev/null || true
 
