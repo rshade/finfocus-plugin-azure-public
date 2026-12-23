@@ -50,18 +50,21 @@ func TestGetProjectedCostSQLGPGen5FromFixture(t *testing.T) {
 	t.Parallel()
 
 	compute, storage := loadSQLFixtures(t)
+	license := loadSQLLicenseFixture(t)
 	computeItem := requireSQLItem(
 		t, compute.Items, sqlTestComputeProduct, "2 vCore", sqlTestMeterVCore, sqlTestUnitHour,
 	)
 	storageItem := requireSQLItem(
 		t, storage.Items, sqlTestStorageProduct, sqlTestStorageSKU, sqlTestMeterStored, sqlTestUnitGBMonth,
 	)
-	if computeItem.RetailPrice == 0 || storageItem.RetailPrice == 0 {
+	licenseItem := requireSQLLicenseItem(t, license.Items, "Global")
+	if computeItem.RetailPrice == 0 || storageItem.RetailPrice == 0 || licenseItem.RetailPrice == 0 {
 		t.Fatal("fixture retail price is zero")
 	}
 
 	computeMonthly := computeItem.RetailPrice * pluginsdk.HoursPerMonth
 	storageMonthly := storageItem.RetailPrice * sqlTestSizeGB
+	licenseMonthly := licenseItem.RetailPrice * float64(sqlTestVCores) * pluginsdk.HoursPerMonth
 	doubledCompute := computeItem.RetailPrice * float64(sqlTestVCores) * pluginsdk.HoursPerMonth
 	storageTimes730 := storageMonthly * pluginsdk.HoursPerMonth
 	if math.Abs(doubledCompute-computeMonthly) <= 1e-6 {
@@ -70,10 +73,12 @@ func TestGetProjectedCostSQLGPGen5FromFixture(t *testing.T) {
 	if math.Abs(storageTimes730-storageMonthly) <= 1e-6 {
 		t.Fatal("fixture cannot distinguish storage multiplied by 730")
 	}
-	wantMonthly := computeMonthly + storageMonthly
+	wantMonthly := computeMonthly + storageMonthly + licenseMonthly
+	wantUnit := computeItem.RetailPrice + licenseItem.RetailPrice*float64(sqlTestVCores)
 	want := map[string]float64{
-		"compute": computeMonthly,
-		"storage": storageMonthly,
+		"compute":         computeMonthly,
+		"storage":         storageMonthly,
+		sqlTestLicenseKey: licenseMonthly,
 	}
 
 	calc := newSQLCalc(t, compute.Items, storage.Items)
@@ -134,17 +139,17 @@ func TestGetProjectedCostSQLGPGen5FromFixture(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetProjectedCost() failed: %v", err)
 			}
-			assertSQLBreakdown(t, resp, want, computeItem.RetailPrice)
+			assertSQLBreakdown(t, resp, want, wantUnit)
 			got := resp.GetCostPerMonth()
 			if math.Abs(got-wantMonthly) > 1e-9 ||
-				math.Abs(got-(doubledCompute+storageMonthly)) <= 1e-9 ||
-				math.Abs(got-(computeMonthly+storageTimes730)) <= 1e-9 {
+				math.Abs(got-(doubledCompute+storageMonthly+licenseMonthly)) <= 1e-9 ||
+				math.Abs(got-(computeMonthly+storageTimes730+licenseMonthly)) <= 1e-9 {
 				t.Fatalf(
-					"cost_per_month = %v, want %v (2 vCore * 730 + stored * 100), not doubled compute %v or storage*730 %v",
+					"cost_per_month = %v, want %v (2 vCore * 730 + stored * 100 + license * 2 * 730), not doubled compute %v or storage*730 %v",
 					got,
 					wantMonthly,
-					doubledCompute+storageMonthly,
-					computeMonthly+storageTimes730,
+					doubledCompute+storageMonthly+licenseMonthly,
+					computeMonthly+storageTimes730+licenseMonthly,
 				)
 			}
 			if _, ok := resp.GetCostBreakdown()["zone_redundancy_compute"]; ok {
@@ -183,6 +188,16 @@ func TestGetProjectedCostSQLSKUBeatsTags(t *testing.T) {
 	if math.Abs(resp.GetCostBreakdown()["compute"]-want) > 1e-9 {
 		t.Fatalf("compute = %v, want 2 vCore monthly %v", resp.GetCostBreakdown()["compute"], want)
 	}
+	license := loadSQLLicenseFixture(t)
+	licenseItem := requireSQLLicenseItem(t, license.Items, "Global")
+	wantLicense := licenseItem.RetailPrice * float64(sqlTestVCores) * pluginsdk.HoursPerMonth
+	if math.Abs(resp.GetCostBreakdown()[sqlTestLicenseKey]-wantLicense) > 1e-9 {
+		t.Fatalf(
+			"sql_license = %v, want 2 vCore license monthly %v",
+			resp.GetCostBreakdown()[sqlTestLicenseKey],
+			wantLicense,
+		)
+	}
 }
 
 // Zone-redundant General Purpose storage is billed at the zone rate instead of
@@ -193,6 +208,7 @@ func TestGetProjectedCost_SQLZoneRedundant_StorageUsesZoneRate(t *testing.T) {
 	t.Parallel()
 
 	compute, storage := loadSQLFixtures(t)
+	license := loadSQLLicenseFixture(t)
 	computeItem := requireSQLItem(
 		t, compute.Items, sqlTestComputeProduct, "2 vCore", sqlTestMeterVCore, sqlTestUnitHour,
 	)
@@ -202,6 +218,7 @@ func TestGetProjectedCost_SQLZoneRedundant_StorageUsesZoneRate(t *testing.T) {
 	zoneStorage := requireSQLItem(
 		t, storage.Items, sqlTestStorageProduct, sqlTestZoneStorageSKU, sqlTestMeterZoneStored, sqlTestUnitGBMonth,
 	)
+	licenseItem := requireSQLLicenseItem(t, license.Items, "Global")
 	if zoneCompute.RetailPrice == 0 || zoneStorage.RetailPrice == 0 {
 		t.Fatal("zone retail price is zero")
 	}
@@ -211,8 +228,8 @@ func TestGetProjectedCost_SQLZoneRedundant_StorageUsesZoneRate(t *testing.T) {
 		gb        float64
 		wantTotal float64
 	}{
-		{name: "100 GB", gb: 100, wantTotal: 378.58},
-		{name: "1000 GB", gb: 1000, wantTotal: 585.58},
+		{name: "100 GB", gb: 100, wantTotal: 524.53},
+		{name: "1000 GB", gb: 1000, wantTotal: 731.53},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -222,6 +239,7 @@ func TestGetProjectedCost_SQLZoneRedundant_StorageUsesZoneRate(t *testing.T) {
 				"compute":                 computeItem.RetailPrice * pluginsdk.HoursPerMonth,
 				"storage":                 zoneStorage.RetailPrice * tt.gb,
 				"zone_redundancy_compute": zoneCompute.RetailPrice * pluginsdk.HoursPerMonth,
+				sqlTestLicenseKey:         licenseItem.RetailPrice * float64(sqlTestVCores) * pluginsdk.HoursPerMonth,
 			}
 			calc := newSQLCalc(t, compute.Items, storage.Items)
 			resp, err := calc.GetProjectedCost(context.Background(), sqlProjectedRequest(
@@ -233,9 +251,9 @@ func TestGetProjectedCost_SQLZoneRedundant_StorageUsesZoneRate(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetProjectedCost() failed: %v", err)
 			}
-			assertSQLBreakdown(t, resp, want, computeItem.RetailPrice)
+			assertSQLBreakdown(t, resp, want, computeItem.RetailPrice+licenseItem.RetailPrice*float64(sqlTestVCores))
 			if math.Abs(resp.GetCostPerMonth()-tt.wantTotal) > 0.005 {
-				t.Fatalf("cost_per_month = %v, want calculator %v", resp.GetCostPerMonth(), tt.wantTotal)
+				t.Fatalf("cost_per_month = %v, want %v", resp.GetCostPerMonth(), tt.wantTotal)
 			}
 		})
 	}
@@ -261,8 +279,8 @@ func TestGetProjectedCost_SQLZoneRedundantWithoutLocalStorageRow_PricesZoneStora
 	if got, want := resp.GetCostBreakdown()["storage"], zoneStorage.RetailPrice*100; math.Abs(got-want) > 1e-9 {
 		t.Fatalf("storage = %v, want zone rate x 100 GB = %v", got, want)
 	}
-	if math.Abs(resp.GetCostPerMonth()-378.58) > 0.005 {
-		t.Fatalf("cost_per_month = %v, want calculator 378.58", resp.GetCostPerMonth())
+	if math.Abs(resp.GetCostPerMonth()-524.53) > 0.005 {
+		t.Fatalf("cost_per_month = %v, want 524.53", resp.GetCostPerMonth())
 	}
 }
 
@@ -289,9 +307,11 @@ func TestGetPricingSpec_SQLZoneRedundant_ListsOneStorageMeter(t *testing.T) {
 	t.Parallel()
 
 	compute, storage := loadSQLFixtures(t)
+	license := loadSQLLicenseFixture(t)
 	computeItem := requireSQLItem(
 		t, compute.Items, sqlTestComputeProduct, "2 vCore", sqlTestMeterVCore, sqlTestUnitHour,
 	)
+	licenseItem := requireSQLLicenseItem(t, license.Items, "Global")
 	calc := newSQLCalc(t, compute.Items, storage.Items)
 	resp, err := calc.GetPricingSpec(context.Background(), &finfocusv1.GetPricingSpecRequest{
 		Resource: sqlZoneRequest("100").GetResource(),
@@ -304,11 +324,13 @@ func TestGetPricingSpec_SQLZoneRedundant_ListsOneStorageMeter(t *testing.T) {
 		"compute":                 sqlTestUnitHour,
 		"storage":                 sqlTestUnitGBMonth,
 		"zone_redundancy_compute": sqlTestUnitHour,
+		sqlTestLicenseKey:         sqlTestUnitHour,
 		"size_gb":                 "GB",
 	})
-	if spec.GetBillingMode() != specBillingPerHour || spec.GetRatePerUnit() != computeItem.RetailPrice {
+	wantRate := computeItem.RetailPrice + licenseItem.RetailPrice*float64(sqlTestVCores)
+	if spec.GetBillingMode() != specBillingPerHour || math.Abs(spec.GetRatePerUnit()-wantRate) > 1e-9 {
 		t.Fatalf("billing_mode/rate = %s/%v, want %s/%v",
-			spec.GetBillingMode(), spec.GetRatePerUnit(), specBillingPerHour, computeItem.RetailPrice)
+			spec.GetBillingMode(), spec.GetRatePerUnit(), specBillingPerHour, wantRate)
 	}
 }
 
@@ -492,13 +514,16 @@ func TestGetProjectedCostSQLOverGRPC(t *testing.T) {
 	t.Parallel()
 
 	compute, storage := loadSQLFixtures(t)
+	license := loadSQLLicenseFixture(t)
 	computeItem := requireSQLItem(
 		t, compute.Items, sqlTestComputeProduct, "2 vCore", sqlTestMeterVCore, sqlTestUnitHour,
 	)
 	storageItem := requireSQLItem(
 		t, storage.Items, sqlTestStorageProduct, sqlTestStorageSKU, sqlTestMeterStored, sqlTestUnitGBMonth,
 	)
-	want := computeItem.RetailPrice*pluginsdk.HoursPerMonth + storageItem.RetailPrice*sqlTestSizeGB
+	licenseItem := requireSQLLicenseItem(t, license.Items, "Global")
+	licenseMonthly := licenseItem.RetailPrice * float64(sqlTestVCores) * pluginsdk.HoursPerMonth
+	want := computeItem.RetailPrice*pluginsdk.HoursPerMonth + storageItem.RetailPrice*sqlTestSizeGB + licenseMonthly
 	calc := newSQLCalc(t, compute.Items, storage.Items)
 
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
@@ -536,10 +561,11 @@ func TestGetProjectedCostSQLOverGRPC(t *testing.T) {
 	got := resp.GetCostPerMonth()
 	storageTimes730 := storageItem.RetailPrice * sqlTestSizeGB * pluginsdk.HoursPerMonth
 	doubled := computeItem.RetailPrice * float64(sqlTestVCores) * pluginsdk.HoursPerMonth
-	if math.Abs(got-want) > 1e-9 || math.Abs(got-(doubled+storageItem.RetailPrice*sqlTestSizeGB)) <= 1e-9 {
+	if math.Abs(got-want) > 1e-9 ||
+		math.Abs(got-(doubled+storageItem.RetailPrice*sqlTestSizeGB+licenseMonthly)) <= 1e-9 {
 		t.Fatalf("cost_per_month = %v, want %v, not compute times vcores", got, want)
 	}
-	if math.Abs(got-(computeItem.RetailPrice*pluginsdk.HoursPerMonth+storageTimes730)) <= 1e-9 {
+	if math.Abs(got-(computeItem.RetailPrice*pluginsdk.HoursPerMonth+storageTimes730+licenseMonthly)) <= 1e-9 {
 		t.Fatalf("cost_per_month = %v multiplied storage by 730", got)
 	}
 	if math.Abs(resp.GetCostBreakdown()["compute"]-computeItem.RetailPrice*pluginsdk.HoursPerMonth) > 1e-9 {
@@ -548,12 +574,16 @@ func TestGetProjectedCostSQLOverGRPC(t *testing.T) {
 	if math.Abs(resp.GetCostBreakdown()["storage"]-storageItem.RetailPrice*sqlTestSizeGB) > 1e-9 {
 		t.Fatalf("storage = %v", resp.GetCostBreakdown()["storage"])
 	}
+	if math.Abs(resp.GetCostBreakdown()[sqlTestLicenseKey]-licenseMonthly) > 1e-9 {
+		t.Fatalf("sql_license = %v", resp.GetCostBreakdown()[sqlTestLicenseKey])
+	}
 }
 
 func TestSQLQueryUsesProductNotArmSKU(t *testing.T) {
 	t.Parallel()
 
 	compute, storage := loadSQLFixtures(t)
+	license := loadSQLLicenseFixture(t)
 	var mu sync.Mutex
 	var filters []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -561,7 +591,7 @@ func TestSQLQueryUsesProductNotArmSKU(t *testing.T) {
 		mu.Lock()
 		filters = append(filters, filter)
 		mu.Unlock()
-		items := sqlItemsForFilter(filter, compute.Items, storage.Items)
+		items := sqlItemsForFilterWithLicense(filter, compute.Items, storage.Items, license.Items)
 		resp := azureclient.PriceResponse{Items: items, Count: len(items)}
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(resp); err != nil {
@@ -587,17 +617,17 @@ func TestSQLQueryUsesProductNotArmSKU(t *testing.T) {
 	mu.Lock()
 	got := append([]string(nil), filters...)
 	mu.Unlock()
-	if len(got) != 2 {
-		t.Fatalf("queries = %d, want one compute and one storage: %v", len(got), got)
+	if len(got) != 3 {
+		t.Fatalf("queries = %d, want compute, storage, and license: %v", len(got), got)
 	}
 	sawCompute := false
 	sawStorage := false
+	sawLicense := false
 	for _, filter := range got {
 		if strings.Contains(filter, "armSkuName") || strings.Contains(filter, "GP_Gen5_2") {
 			t.Fatalf("filter includes arm sku: %s", filter)
 		}
 		for _, want := range []string{
-			"armRegionName eq 'eastus'",
 			"serviceName eq '" + sqlTestService + "'",
 			"priceType eq 'Consumption'",
 			"currencyCode eq 'EUR'",
@@ -606,15 +636,26 @@ func TestSQLQueryUsesProductNotArmSKU(t *testing.T) {
 				t.Fatalf("filter %q does not contain %q", filter, want)
 			}
 		}
-		if strings.Contains(filter, sqlTestComputeProduct) {
+		switch {
+		case strings.Contains(filter, sqlTestComputeProduct):
+			if !strings.Contains(filter, "armRegionName eq 'eastus'") {
+				t.Fatalf("compute filter %q missing region", filter)
+			}
 			sawCompute = true
-		}
-		if strings.Contains(filter, sqlTestStorageProduct) {
+		case strings.Contains(filter, sqlTestStorageProduct):
+			if !strings.Contains(filter, "armRegionName eq 'eastus'") {
+				t.Fatalf("storage filter %q missing region", filter)
+			}
 			sawStorage = true
+		case strings.Contains(filter, sqlTestLicenseProduct):
+			if !strings.Contains(filter, "armRegionName eq 'Global'") {
+				t.Fatalf("license filter %q missing Global region", filter)
+			}
+			sawLicense = true
 		}
 	}
-	if !sawCompute || !sawStorage {
-		t.Fatalf("filters = %v, want both products", got)
+	if !sawCompute || !sawStorage || !sawLicense {
+		t.Fatalf("filters = %v, want compute, storage, and license products", got)
 	}
 }
 
@@ -778,8 +819,12 @@ func loadSQLFixtures(t *testing.T) (azureclient.PriceResponse, azureclient.Price
 func newSQLCalc(t *testing.T, compute, storage []azureclient.PriceItem) *Calculator {
 	t.Helper()
 
+	license := loadSQLLicenseFixture(t).Items
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		items := sqlItemsForFilter(r.URL.Query().Get("$filter"), compute, storage)
+		items := sqlItemsForFilterWithLicense(r.URL.Query().Get("$filter"), compute, storage, license)
+		if items == nil {
+			items = []azureclient.PriceItem{}
+		}
 		resp := azureclient.PriceResponse{Items: items, Count: len(items)}
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(resp); err != nil {

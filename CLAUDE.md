@@ -375,7 +375,7 @@ the table says. The Pulumi unknown placeholder
 | Storage account | `Sku`, then tag `sku`, before the classic properties. Native `sku.name` such as `Standard_GRS`, or classic `accountTier` plus `accountReplicationType`. The access tier is `accessTier`, `access_tier`, or `tier`, default Hot. `Premium` performance is `InvalidArgument`. Native `kind` or classic `accountKind` other than `StorageV2` (for example `Storage` or `BlobStorage`) is `InvalidArgument` |
 | App Service plan | classic `skuName`, native `sku.name`. Classic `osType` (any case) is Linux or Windows when `os` is empty. `WindowsContainer` is `InvalidArgument`. Monthly cost is multiplied by `workerCount`, or by `sku.capacity` when `workerCount` is absent. With neither, or an unknown value, one worker is priced and `billing_detail` says the count was not provided |
 | AKS | `Sku` (or tag `sku` / `sku.name`) wins unless it is native `sku.name` `Base`. Then native `sku.tier`, classic `skuTier`, or tag `tier`. With no tier supplied anywhere, the tier defaults to `Free` with a note (`tier not set; priced as Azure's default, Free`), while an unknown placeholder stays `InvalidArgument`. Native `Base` with no tier and `Automatic` (even with `sku.tier`) stay `InvalidArgument`. `Premium` bills `Standard Long Term Support`. `supportPlan=AKSLongTermSupport` needs `Premium` and is `InvalidArgument` on `Standard` or `Free` (explicit or defaulted). Inline `agentPoolProfiles` are priced as VMs (with `osType`, `scaleSetPriority`, count/autoscaling rules, and truncation check); `node_pool_N_*` tags remain an explicit override. With neither source the note names `agentPoolProfiles` and states that standalone `AgentPool` resources are not included |
-| SQL Database | classic `skuName` (`GP_Gen5_4`), native `sku.name` plus `sku.capacity` (`GP_Gen5` and 4 is `GP_Gen5_4`). Capacity is appended only to `GP_`, `BC_`, and `HS_` names. A vCore name with no count is a missing `sku.capacity` (`InvalidArgument`). A non-numeric or non-positive capacity is `InvalidArgument`. Pulumi `zoneRedundant` is read like `zone_redundant` |
+| SQL Database | classic `skuName` (`GP_Gen5_4`), native `sku.name` plus `sku.capacity` (`GP_Gen5` and 4 is `GP_Gen5_4`). Capacity is appended only to `GP_`, `BC_`, and `HS_` names. A vCore name with no count is a missing `sku.capacity` (`InvalidArgument`). A non-numeric or non-positive capacity is `InvalidArgument`. Pulumi `zoneRedundant` is read like `zone_redundant`. `licenseType` (empty, `LicenseIncluded`, or unknown placeholder = SQL licence included; `BasePrice` = Azure Hybrid Benefit; any other value is `InvalidArgument` naming `licenseType`) |
 
 A native plan with no `kind` and no `reserved` is still priced as Linux, and
 classic AKS `defaultNodePool` and standalone `AgentPool` resources are not
@@ -602,15 +602,34 @@ resources are not included.
 ### SQL Database Cost Estimation
 
 `GetProjectedCost` prices `sql/Database`, including Pulumi
-`azure:sql/database:Database`, for General Purpose Gen5 provisioned compute
-and storage. The query is the region, service `SQL Database`, and the
-product name. `ArmSkuName` stays empty. SKU `GP_Gen5_{n}` wins over tags.
+`azure:sql/database:Database`, `azure:mssql/database:Database`, and
+`azure-native:sql:Database`, for General Purpose Gen5 provisioned compute,
+storage, and SQL licence. The query is the region, service `SQL Database`, and
+the product name. `ArmSkuName` stays empty. SKU `GP_Gen5_{n}` wins over tags.
 `size_gb` is required, and `sizeGb` is accepted.
 
 Compute uses sku `{n} vCore`, meter `vCore`, unit `1 Hour`, on product
 `SQL Database Single/Elastic Pool General Purpose - Compute Gen5`. That
-retail price already covers n vCores. Monthly compute is `retailPrice * 730`.
-The sku named `vCore` is the 1-vCore unit row and is not the match.
+retail price already covers n vCores without the SQL licence. Monthly compute
+is `retailPrice * 730`. The sku named `vCore` is the 1-vCore unit row and is
+not the match.
+
+SQL licence (`internal/pricing/sqldb_license.go`) uses sku `vCore`, meter
+`vCore`, unit `1 Hour`, on product
+`SQL Database Single/Elastic Pool General Purpose - SQL License`, priced per
+vCore at region `Global` (0.099966 USD, verified 2026-12-22) or `US Gov`
+(0.124957 USD) when the resource region starts with `usgov`, in the resource's
+currency. When `licenseType` is empty, `LicenseIncluded` (any case), or the
+Pulumi unknown placeholder, monthly licence is `retailPrice * vcores * 730` as
+component `sql_license`, `unit_price` and `GetPricingSpec`'s `per_hour` rate
+are `compute + license * vcores`, `billing_detail` says the SQL licence is
+included, a missing licence row returns `NotFound` naming the licence, and
+cache expiry is the earliest of all fetched pages. When `licenseType` is
+`BasePrice` (any case), no licence query is sent, `sql_license` is omitted,
+`unit_price` stays the compute rate alone, and `billing_detail` notes Azure
+Hybrid Benefit (`the licence is already paid, so the SQL licence is not
+included`). Any other `licenseType` returns `InvalidArgument` naming
+`licenseType`.
 
 Storage uses meter `General Purpose Data Stored`, unit `1 GB/Month`, on
 product `SQL Database Single/Elastic Pool General Purpose - Storage`.
@@ -621,11 +640,15 @@ Tag `zone_redundant=true` (or Pulumi `zoneRedundant=true`) adds meter
 `Zone Redundancy vCore` to compute and bills storage on meter
 `General Purpose Zone Redundancy Data Stored` instead of
 `General Purpose Data Stored`. Zone storage replaces local storage; it is
-not added on top (issue #77). Components are `compute`, `storage`, and
-`zone_redundancy_compute` when zone redundancy was requested.
+not added on top (issue #77), and the SQL licence is billed once and not
+duplicated for zone redundancy. Components are `compute`, `storage`,
+`zone_redundancy_compute` when zone redundancy was requested, and `sql_license`
+unless `licenseType=BasePrice`.
 
 DTU, serverless, Business Critical, Hyperscale, and other hardware return
-`Unimplemented`. The message names the model and `AZ-2.7`.
+`Unimplemented` (including with `licenseType=BasePrice`, because Azure Hybrid
+Benefit applies to provisioned vCore only). The message names the model and
+`AZ-2.7`.
 
 ### Cosmos DB Cost Estimation
 

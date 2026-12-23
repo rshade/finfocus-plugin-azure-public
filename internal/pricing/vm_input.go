@@ -110,12 +110,19 @@ func vmHybridLicense(resource *finfocusv1.ResourceDescriptor) (string, bool) {
 	}
 }
 
-func hybridBenefitNote(license string) string {
+func azureHybridBenefitNote(license, effect string) string {
 	return fmt.Sprintf(
-		"licenseType %s is Azure Hybrid Benefit: the licence is already paid, "+
-			"so the compute rate is the base (Linux) rate. Confidence Medium "+
-			"(Azure documentation, not verified against the Calculator)",
+		"licenseType %s is Azure Hybrid Benefit: the licence is already paid, %s",
 		license,
+		effect,
+	)
+}
+
+func hybridBenefitNote(license string) string {
+	return azureHybridBenefitNote(
+		license,
+		"so the compute rate is the base (Linux) rate. Confidence Medium "+
+			"(Azure documentation, not verified against the Calculator)",
 	)
 }
 

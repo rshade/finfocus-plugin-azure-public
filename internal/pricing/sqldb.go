@@ -50,11 +50,14 @@ const (
 	sqlSKUMinParts         = 3
 )
 
-// quoteSQLDatabase prices General Purpose Gen5 provisioned vCore compute plus
-// General Purpose storage. The {n} vCore row is already the price for n
-// vCores. Storage is GB-month. When zone_redundant is true, the zone vCore
-// surcharge is added to compute and storage is billed at the zone rate instead
-// of the local rate. Other purchasing models are Unimplemented and name AZ-2.7.
+// quoteSQLDatabase prices General Purpose Gen5 provisioned vCore compute,
+// General Purpose storage, and the SQL licence (unless licenseType is
+// BasePrice for Azure Hybrid Benefit). The {n} vCore row is already the price
+// for n vCores; the SQL licence row is per vCore. Storage is GB-month. When
+// zone_redundant is true, the zone vCore surcharge is added to compute and
+// storage is billed at the zone rate instead of the local rate; the SQL
+// licence is billed once. Other purchasing models are Unimplemented and name
+// AZ-2.7.
 func (c *Calculator) quoteSQLDatabase(
 	ctx context.Context,
 	resource *finfocusv1.ResourceDescriptor,
@@ -73,15 +76,23 @@ func (c *Calculator) quoteSQLDatabase(
 	if err != nil {
 		return monthlyQuote{}, err
 	}
-	return sqlMonthlyQuote(resource, spec, computeResult, storageResult)
+	var licenseResult azureclient.CachedResult
+	if spec.licenseIncluded {
+		licenseResult, err = c.fetchSQLLicense(ctx, resource, spec.region, taskID)
+		if err != nil {
+			return monthlyQuote{}, err
+		}
+	}
+	return sqlMonthlyQuote(resource, spec, computeResult, storageResult, licenseResult)
 }
 
 type sqlRequest struct {
-	region string
-	sizeGB float64
-	vcores int
-	sku    string
-	zone   bool
+	region          string
+	sizeGB          float64
+	vcores          int
+	sku             string
+	zone            bool
+	licenseIncluded bool
 }
 
 func sqlRequestFrom(resource *finfocusv1.ResourceDescriptor) (sqlRequest, error) {
@@ -102,9 +113,14 @@ func sqlRequestFrom(resource *finfocusv1.ResourceDescriptor) (sqlRequest, error)
 	if err != nil {
 		return sqlRequest{}, err
 	}
+	licenseIncluded, err := sqlLicenseIncludedValue(resource.GetTags())
+	if err != nil {
+		return sqlRequest{}, err
+	}
 	spec.region = region
 	spec.sizeGB = sizeGB
 	spec.zone = strings.EqualFold(pulumiTag(resource.GetTags(), sqlTagZone, sqlTagZonePulumi), sqlZoneTrue)
+	spec.licenseIncluded = licenseIncluded
 	return spec, nil
 }
 
@@ -271,7 +287,7 @@ func sqlPriceQuery(resource *finfocusv1.ResourceDescriptor, region, product stri
 func sqlMonthlyQuote(
 	resource *finfocusv1.ResourceDescriptor,
 	spec sqlRequest,
-	compute, storage azureclient.CachedResult,
+	compute, storage, license azureclient.CachedResult,
 ) (monthlyQuote, error) {
 	computeItem, err := selectSQLPrice(
 		compute.Items, sqlComputeProduct, sqlVCoreSKU(spec.vcores), sqlMeterVCore, sqlUnitHour,
@@ -308,14 +324,30 @@ func sqlMonthlyQuote(
 			quoteMeter{key: sqlComponentZoneCPU, price: zoneCompute.RetailPrice, unit: zoneCompute.UnitOfMeasure},
 		)
 	}
+	unitPrice := computeItem.RetailPrice
+	expiresAt := earlierTime(compute.ExpiresAt, storage.ExpiresAt)
+	if spec.licenseIncluded {
+		licenseItem, licenseErr := addSQLLicense(components, license.Items, spec, currency)
+		if licenseErr != nil {
+			return monthlyQuote{}, licenseErr
+		}
+		unitPrice += licenseItem.RetailPrice * float64(spec.vcores)
+		meters = append(meters, quoteMeter{
+			key:   sqlComponentLicense,
+			price: licenseItem.RetailPrice,
+			unit:  licenseItem.UnitOfMeasure,
+			count: float64(spec.vcores),
+		})
+		expiresAt = earlierTime(expiresAt, license.ExpiresAt)
+	}
 
 	return monthlyQuote{
-		unitPrice:     computeItem.RetailPrice,
+		unitPrice:     unitPrice,
 		monthly:       sqlComponentSum(components),
 		currency:      currency,
-		billingDetail: sqlBillingDetail(spec.sku, spec.sizeGB, spec.region, spec.zone),
+		billingDetail: sqlBillingDetail(spec.sku, spec.sizeGB, spec.region, spec.zone, spec.licenseIncluded),
 		components:    components,
-		expiresAt:     earlierTime(compute.ExpiresAt, storage.ExpiresAt),
+		expiresAt:     expiresAt,
 		region:        spec.region,
 		sku:           spec.sku,
 		resourceType:  resource.GetResourceType(),
@@ -355,7 +387,8 @@ func addSQLZoneCompute(
 func sqlComponentSum(components map[string]float64) float64 {
 	return components[breakdownCompute] +
 		components[breakdownStorage] +
-		components[sqlComponentZoneCPU]
+		components[sqlComponentZoneCPU] +
+		components[sqlComponentLicense]
 }
 
 func selectSQLPrice(items []azureclient.PriceItem, product, sku, meter, unit string) (azureclient.PriceItem, error) {
@@ -406,12 +439,15 @@ func sqlSameCurrency(currency string, items ...azureclient.PriceItem) error {
 	return nil
 }
 
-func sqlBillingDetail(sku string, sizeGB float64, region string, zone bool) string {
+func sqlBillingDetail(sku string, sizeGB float64, region string, zone, licenseIncluded bool) string {
 	detail := fmt.Sprintf("SQL Database %s %g GB in %s", sku, sizeGB, region)
 	if zone {
-		return detail + ", zone redundant"
+		detail += ", zone redundant"
 	}
-	return detail
+	if licenseIncluded {
+		return detail + ", SQL licence included"
+	}
+	return detail + ". " + sqlHybridBenefitNote()
 }
 
 func sqlStatus(err error) error {

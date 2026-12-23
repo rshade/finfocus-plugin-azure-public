@@ -144,15 +144,27 @@ curl -fsS -G 'https://prices.azure.com/api/retail/prices' \
 `SQL Database Single/Elastic Pool General Purpose - Storage` in `eastus`.
 `NextPageLink` was null, so this file is that single response (5 items).
 
+`sqldb/gp_license.json` holds the live Consumption rows (verified 2026-12-22)
+for product `SQL Database Single/Elastic Pool General Purpose - SQL License`
+at `Global` (0.099966 USD per vCore-hour) and `US Gov` (0.124957 USD per
+vCore-hour).
+
 The query does not filter `armSkuName`. `GP_Gen5_2` is not an ARM SKU. Compute
 rows use ARM SKUs such as `SQLDB_GP_Compute_Gen5_2`. Tests read `retailPrice`
 from these files.
 
 Compute selection is local. skuName `{n} vCore`, meter `vCore`, unit `1 Hour`
-is already the price for n vCores. skuName `vCore` is the one-vCore unit row
-and is not used. If `{n} vCore` is missing, the result is `NotFound`. Zone
-redundancy is skuName `{n} vCore Zone Redundancy`, meter
+is the compute price for n vCores without the SQL licence. skuName `vCore` is
+the one-vCore unit row and is not used. If `{n} vCore` is missing, the result
+is `NotFound`. Zone redundancy is skuName `{n} vCore Zone Redundancy`, meter
 `Zone Redundancy vCore`, and is added only when `zone_redundant=true`.
+
+SQL licence selection is local from product
+`SQL Database Single/Elastic Pool General Purpose - SQL License`, skuName
+`vCore`, meter `vCore`, unit `1 Hour`, priced per vCore at region `Global` (or
+`US Gov` when the resource region starts with `usgov`). Monthly licence is
+`retailPrice * vcores * 730` unless `licenseType=BasePrice` (Azure Hybrid
+Benefit). The licence is billed once even when `zone_redundant=true`.
 
 Storage selection is local. The paid meter is `General Purpose Data Stored`,
 unit `1 GB/Month`. Monthly storage is `retailPrice` times size in GB, not
@@ -450,7 +462,7 @@ number. A changed stored cost fails the test.
 | `web/AppServicePlan` | `../golden/web_app_service_plan.txt` | `appservice/eastus_consumption.json` |
 | `web/FunctionApp` | `../golden/web_function_app.txt` | `functions/eastus_consumption.json` |
 | `containerservice/KubernetesCluster` | `../golden/containerservice_kubernetes_cluster.txt` | `aks/eastus_consumption.json` |
-| `sql/Database` | `../golden/sql_database.txt` | `sqldb/gp_gen5_compute_eastus.json` and `sqldb/gp_storage_eastus.json` |
+| `sql/Database` | `../golden/sql_database.txt` | `sqldb/gp_gen5_compute_eastus.json`, `sqldb/gp_storage_eastus.json`, and `sqldb/gp_license.json` |
 | `cosmosdb/Account` | `../golden/cosmosdb_account.txt` | `cosmosdb/eastus_consumption.json` |
 
 `disk/premium_ssd_lrs_eastus.json` copies the P4 `5.28` and P10 `19.71` rows.

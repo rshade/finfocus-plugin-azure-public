@@ -124,6 +124,7 @@ func TestGolden(t *testing.T) {
 			fixtures: []string{
 				"testdata/retail/sqldb/gp_gen5_compute_eastus.json",
 				"testdata/retail/sqldb/gp_storage_eastus.json",
+				sqlTestLicenseFile,
 			},
 			request: func(t *testing.T) *finfocusv1.GetProjectedCostRequest {
 				t.Helper()
@@ -193,8 +194,8 @@ func readGoldenCost(t *testing.T, path string) float64 {
 func newGoldenCalc(t *testing.T, paths ...string) *Calculator {
 	t.Helper()
 
-	if len(paths) == 0 || len(paths) > 2 {
-		t.Fatalf("golden fixtures = %d, want 1 or 2", len(paths))
+	if len(paths) == 0 || len(paths) > 3 {
+		t.Fatalf("golden fixtures = %d, want 1 to 3", len(paths))
 	}
 	pages := make([]azureclient.PriceResponse, len(paths))
 	for i, path := range paths {
@@ -202,9 +203,15 @@ func newGoldenCalc(t *testing.T, paths ...string) *Calculator {
 	}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		items := retailFakeItems(r.URL.Query().Get("$filter"), pages[0].Items)
-		if len(pages) == 2 {
-			items = sqlItemsForFilter(r.URL.Query().Get("$filter"), pages[0].Items, pages[1].Items)
+		filter := r.URL.Query().Get("$filter")
+		var items []azureclient.PriceItem
+		switch len(pages) {
+		case 1:
+			items = retailFakeItems(filter, pages[0].Items)
+		case 2:
+			items = sqlItemsForFilter(filter, pages[0].Items, pages[1].Items)
+		case 3:
+			items = sqlItemsForFilterWithLicense(filter, pages[0].Items, pages[1].Items, pages[2].Items)
 		}
 		if items == nil {
 			items = []azureclient.PriceItem{}

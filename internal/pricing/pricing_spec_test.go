@@ -49,6 +49,7 @@ type pricingSpecFX struct {
 	aks          []azureclient.PriceItem
 	sqlCompute   []azureclient.PriceItem
 	sqlStorage   []azureclient.PriceItem
+	sqlLicense   []azureclient.PriceItem
 	cosmos       []azureclient.PriceItem
 	loadBalancer []azureclient.PriceItem
 
@@ -65,6 +66,7 @@ type pricingSpecFX struct {
 	nodeItem       azureclient.PriceItem
 	sqlComputeItem azureclient.PriceItem
 	sqlStorageItem azureclient.PriceItem
+	sqlLicenseItem azureclient.PriceItem
 	cosmosRU       azureclient.PriceItem
 	cosmosStored   azureclient.PriceItem
 	lbItem         azureclient.PriceItem
@@ -414,7 +416,7 @@ func addPlatformWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSp
 func addDataWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSpecWant) {
 	t.Helper()
 
-	requireUSD(t, fx.sqlComputeItem, fx.sqlStorageItem, fx.cosmosRU, fx.cosmosStored)
+	requireUSD(t, fx.sqlComputeItem, fx.sqlStorageItem, fx.sqlLicenseItem, fx.cosmosRU, fx.cosmosStored)
 	if fx.sqlComputeItem.UnitOfMeasure != "1 Hour" || fx.sqlStorageItem.UnitOfMeasure != "1 GB/Month" {
 		t.Fatalf("sql units compute=%q storage=%q", fx.sqlComputeItem.UnitOfMeasure, fx.sqlStorageItem.UnitOfMeasure)
 	}
@@ -422,18 +424,21 @@ func addDataWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSpecWa
 		t.Fatalf("cosmos units ru=%q storage=%q", fx.cosmosRU.UnitOfMeasure, fx.cosmosStored.UnitOfMeasure)
 	}
 
+	sqlIncludedRate := fx.sqlComputeItem.RetailPrice + fx.sqlLicenseItem.RetailPrice*float64(sqlTestVCores)
 	wants["sql/Database"] = pricingSpecWant{
 		billingMode: specBillingPerHour,
 		unit:        specUnitHour,
-		rate:        fx.sqlComputeItem.RetailPrice,
+		rate:        sqlIncludedRate,
 		hints: map[string]string{
-			"compute": fx.sqlComputeItem.UnitOfMeasure,
-			"storage": fx.sqlStorageItem.UnitOfMeasure,
-			"size_gb": "GB",
+			"compute":         fx.sqlComputeItem.UnitOfMeasure,
+			"storage":         fx.sqlStorageItem.UnitOfMeasure,
+			sqlTestLicenseKey: fx.sqlLicenseItem.UnitOfMeasure,
+			"size_gb":         "GB",
 		},
 		reject: []float64{
+			fx.sqlComputeItem.RetailPrice,
 			fx.sqlStorageItem.RetailPrice,
-			fx.sqlComputeItem.RetailPrice * pluginsdk.HoursPerMonth,
+			sqlIncludedRate * pluginsdk.HoursPerMonth,
 		},
 	}
 	wants["cosmosdb/Account"] = pricingSpecWant{
@@ -509,6 +514,7 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 	functions := loadRetailFixture(t, functionsFixturePath)
 	aks := loadRetailFixture(t, aksFixturePath)
 	sqlCompute, sqlStorage := loadSQLFixtures(t)
+	sqlLicense := loadSQLLicenseFixture(t)
 	cosmos := loadRetailFixture(t, cosmosTestFile)
 	loadBalancer := loadRetailFixture(t, loadBalancerFixturePath)
 
@@ -561,6 +567,7 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		aks:          aks.Items,
 		sqlCompute:   sqlCompute.Items,
 		sqlStorage:   sqlStorage.Items,
+		sqlLicense:   sqlLicense.Items,
 		cosmos:       cosmos.Items,
 		loadBalancer: loadBalancer.Items,
 		vmItem:       vmItem,
@@ -592,6 +599,7 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 			sqlTestMeterStored,
 			sqlTestUnitGBMonth,
 		),
+		sqlLicenseItem: requireSQLLicenseItem(t, sqlLicense.Items, "Global"),
 		cosmosRU: requireCosmosItem(
 			t, cosmos.Items, cosmosTestProduct, cosmosTestSKURU, cosmosTestMeterRU, cosmosTestUnitHour,
 		),
@@ -648,6 +656,8 @@ func pricingSpecItems(filter string, fx pricingSpecFX) []azureclient.PriceItem {
 		return fx.sqlCompute
 	case strings.Contains(filter, sqlTestStorageProduct):
 		return fx.sqlStorage
+	case strings.Contains(filter, sqlTestLicenseProduct):
+		return filterSQLLicenseRegion(filter, fx.sqlLicense)
 	case strings.Contains(filter, "Azure Cosmos DB"):
 		return fx.cosmos
 	case strings.Contains(filter, "Load Balancer") && strings.Contains(filter, "armRegionName eq 'Global'"):

@@ -2154,12 +2154,13 @@
       "status": "ambiguous"
     },
     {
-      "expected_monthly": 233.7368,
-      "formula": "0.304434 per hour x 730 h + 100 GB x 0.115",
+      "expected_monthly": 379.6872,
+      "formula": "(0.304434 + 2 x 0.099966 SQL license) per hour x 730 h + 100 GB x 0.115",
       "id": "sql_gp_gen5:2vcore:100gb:nozr:eastus",
       "kind": "sql_database",
       "notes": [
-        "General Purpose, provisioned, Gen5, single database, license included, no reserved capacity. IO operations and the free-offer 'Data Stored - Free' meter are not modelled"
+        "General Purpose, provisioned, Gen5, single database, license included, no reserved capacity. IO operations and the free-offer 'Data Stored - Free' meter are not modelled",
+        "Corrected 2026-12-22 with the owner's approval: the vCore meter excludes the SQL license, which Azure bills on its own Global meter"
       ],
       "params": {
         "hours": 730,
@@ -2235,17 +2236,40 @@
           "type": "Consumption",
           "unitOfMeasure": "1 GB/Month",
           "unitPrice": 0.115
+        },
+        {
+          "armRegionName": "Global",
+          "armSkuName": "",
+          "currencyCode": "USD",
+          "effectiveStartDate": "2018-07-15T00:00:00Z",
+          "isPrimaryMeterRegion": true,
+          "location": "Global",
+          "meterId": "6f344f4b-7c91-4026-915a-a1b597793be1",
+          "meterName": "vCore",
+          "productId": "DZH318Z0BQDL",
+          "productName": "SQL Database Single/Elastic Pool General Purpose - SQL License",
+          "retailPrice": 0.099966,
+          "serviceFamily": "Databases",
+          "serviceId": "DZH3180HX10K",
+          "serviceName": "SQL Database",
+          "skuId": "DZH318Z0BQDL/001H",
+          "skuName": "vCore",
+          "tierMinimumUnits": 0.0,
+          "type": "Consumption",
+          "unitOfMeasure": "1 Hour",
+          "unitPrice": 0.099966
         }
       ],
       "status": "ok"
     },
     {
-      "expected_monthly": 473.2236,
-      "formula": "0.608868 per hour x 730 h + 250 GB x 0.115",
+      "expected_monthly": 765.1243,
+      "formula": "(0.608868 + 4 x 0.099966 SQL license) per hour x 730 h + 250 GB x 0.115",
       "id": "sql_gp_gen5:4vcore:250gb:nozr:eastus",
       "kind": "sql_database",
       "notes": [
-        "General Purpose, provisioned, Gen5, single database, license included, no reserved capacity. IO operations and the free-offer 'Data Stored - Free' meter are not modelled"
+        "General Purpose, provisioned, Gen5, single database, license included, no reserved capacity. IO operations and the free-offer 'Data Stored - Free' meter are not modelled",
+        "Corrected 2026-12-22 with the owner's approval: the vCore meter excludes the SQL license, which Azure bills on its own Global meter"
       ],
       "params": {
         "hours": 730,
@@ -2321,21 +2345,44 @@
           "type": "Consumption",
           "unitOfMeasure": "1 GB/Month",
           "unitPrice": 0.115
+        },
+        {
+          "armRegionName": "Global",
+          "armSkuName": "",
+          "currencyCode": "USD",
+          "effectiveStartDate": "2018-07-15T00:00:00Z",
+          "isPrimaryMeterRegion": true,
+          "location": "Global",
+          "meterId": "6f344f4b-7c91-4026-915a-a1b597793be1",
+          "meterName": "vCore",
+          "productId": "DZH318Z0BQDL",
+          "productName": "SQL Database Single/Elastic Pool General Purpose - SQL License",
+          "retailPrice": 0.099966,
+          "serviceFamily": "Databases",
+          "serviceId": "DZH3180HX10K",
+          "serviceName": "SQL Database",
+          "skuId": "DZH318Z0BQDL/001H",
+          "skuName": "vCore",
+          "tierMinimumUnits": 0.0,
+          "type": "Consumption",
+          "unitOfMeasure": "1 Hour",
+          "unitPrice": 0.099966
         }
       ],
       "status": "ok"
     },
     {
       "candidates": {
-        "replacement": 156.3418,
-        "surcharge_on_top": 378.5786
+        "replacement": 302.2922,
+        "surcharge_on_top": 524.529
       },
       "expected_monthly": null,
       "formula": null,
       "id": "sql_gp_gen5:2vcore:100gb:zr:eastus",
       "kind": "sql_database",
       "notes": [
-        "the 'Zone Redundancy vCore' meter (0.18266 per hour) is below the plain 2-vCore rate (0.304434), so it is probably a surcharge. Reading A, surcharge on top of base compute: 378.5786. Reading B, replacement rate: 156.3418. The API does not say which. Needs a Pricing Calculator value"
+        "the 'Zone Redundancy vCore' meter (0.18266 per hour) is below the plain 2-vCore rate (0.304434), so it is probably a surcharge. Reading A, surcharge on top of base compute: 524.529. Reading B, replacement rate: 302.2922. The API does not say which. Needs a Pricing Calculator value",
+        "Corrected 2026-12-22 with the owner's approval: both readings include the SQL license, 2 x 0.099966 per hour, which Azure bills once on its own Global meter"
       ],
       "params": {
         "hours": 730,
@@ -2411,17 +2458,40 @@
           "type": "Consumption",
           "unitOfMeasure": "1 GB/Month",
           "unitPrice": 0.23
+        },
+        {
+          "armRegionName": "Global",
+          "armSkuName": "",
+          "currencyCode": "USD",
+          "effectiveStartDate": "2018-07-15T00:00:00Z",
+          "isPrimaryMeterRegion": true,
+          "location": "Global",
+          "meterId": "6f344f4b-7c91-4026-915a-a1b597793be1",
+          "meterName": "vCore",
+          "productId": "DZH318Z0BQDL",
+          "productName": "SQL Database Single/Elastic Pool General Purpose - SQL License",
+          "retailPrice": 0.099966,
+          "serviceFamily": "Databases",
+          "serviceId": "DZH3180HX10K",
+          "serviceName": "SQL Database",
+          "skuId": "DZH318Z0BQDL/001H",
+          "skuName": "vCore",
+          "tierMinimumUnits": 0.0,
+          "type": "Consumption",
+          "unitOfMeasure": "1 Hour",
+          "unitPrice": 0.099966
         }
       ],
       "status": "ambiguous"
     },
     {
-      "expected_monthly": 1046.2688,
-      "formula": "1.339512 per hour x 730 h + 500 GB x 0.13685",
+      "expected_monthly": 1630.0702,
+      "formula": "(1.339512 + 8 x 0.099966 SQL license) per hour x 730 h + 500 GB x 0.13685",
       "id": "sql_gp_gen5:8vcore:500gb:nozr:westeurope",
       "kind": "sql_database",
       "notes": [
-        "General Purpose, provisioned, Gen5, single database, license included, no reserved capacity. IO operations and the free-offer 'Data Stored - Free' meter are not modelled"
+        "General Purpose, provisioned, Gen5, single database, license included, no reserved capacity. IO operations and the free-offer 'Data Stored - Free' meter are not modelled",
+        "Corrected 2026-12-22 with the owner's approval: the vCore meter excludes the SQL license, which Azure bills on its own Global meter"
       ],
       "params": {
         "hours": 730,
@@ -2497,6 +2567,28 @@
           "type": "Consumption",
           "unitOfMeasure": "1 GB/Month",
           "unitPrice": 0.13685
+        },
+        {
+          "armRegionName": "Global",
+          "armSkuName": "",
+          "currencyCode": "USD",
+          "effectiveStartDate": "2018-07-15T00:00:00Z",
+          "isPrimaryMeterRegion": true,
+          "location": "Global",
+          "meterId": "6f344f4b-7c91-4026-915a-a1b597793be1",
+          "meterName": "vCore",
+          "productId": "DZH318Z0BQDL",
+          "productName": "SQL Database Single/Elastic Pool General Purpose - SQL License",
+          "retailPrice": 0.099966,
+          "serviceFamily": "Databases",
+          "serviceId": "DZH3180HX10K",
+          "serviceName": "SQL Database",
+          "skuId": "DZH318Z0BQDL/001H",
+          "skuName": "vCore",
+          "tierMinimumUnits": 0.0,
+          "type": "Consumption",
+          "unitOfMeasure": "1 Hour",
+          "unitPrice": 0.099966
         }
       ],
       "status": "ok"

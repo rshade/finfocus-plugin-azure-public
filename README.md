@@ -210,10 +210,14 @@ or `sku.capacity`. Projected cost and pricing specs read each input from
 the descriptor `attributes` first, when the host sends them, then from tags.
 `priority=Regular` is on-demand. A Windows VM with
 `licenseType` `Windows_Server` or `Windows_Client` uses the base rate and
-says so. Any other Windows VM uses the Windows meter. AKS clusters with no
-tier default to `Free` with a note and price inline `agentPoolProfiles` node
-pools (including `osType`, `scaleSetPriority`, and autoscaling count rules;
-standalone `AgentPool` resources are not included).
+says so. Any other Windows VM uses the Windows meter. SQL Database General
+Purpose Gen5 provisioned vCore resources include the per-vCore SQL licence
+meter by default and for `licenseType=LicenseIncluded`; `licenseType=BasePrice`
+applies Azure Hybrid Benefit, omits the SQL licence meter, and notes that the
+licence is already paid (any other `licenseType` value is rejected). AKS
+clusters with no tier default to `Free` with a note and price inline
+`agentPoolProfiles` node pools (including `osType`, `scaleSetPriority`, and
+autoscaling count rules; standalone `AgentPool` resources are not included).
 
 ### Supported Terraform Resource Types (`azurerm_*`)
 

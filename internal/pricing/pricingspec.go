@@ -154,7 +154,15 @@ func specRate(meters []quoteMeter) (string, string, float64) {
 		return billingModePerVCPUHour, specUnitVCPUHour, vcpu.price
 	}
 	if hourly, ok := firstMatchingMeter(meters, isHourMeter); ok {
-		return billingModePerHour, specUnitHourName, hourly.price
+		rate := hourly.price
+		if license, hasLicense := meterByKey(meters, sqlComponentLicense); hasLicense {
+			count := license.count
+			if count == 0 {
+				count = 1
+			}
+			rate += license.price * count
+		}
+		return billingModePerHour, specUnitHourName, rate
 	}
 	if stored, ok := firstMatchingMeter(meters, isStorageMeter); ok {
 		return billingModePerGBMonth, specUnitGBMonthName, stored.price
@@ -334,13 +342,25 @@ func kindAssumptions(kind string, quote monthlyQuote) []string {
 	case kindAKS:
 		return []string{"Rate is the cluster control plane; node pools are priced as virtual machines"}
 	case kindSQLDatabase:
-		return []string{"Compute rate covers every vCore of the SKU; storage is billed per GB-month"}
+		return sqlAssumptions(quote)
 	case kindCosmosDB:
 		return cosmosAssumptions(quote)
 	case kindLoadBalancer:
 		return loadBalancerAssumptions(quote)
 	default:
 		return nil
+	}
+}
+
+func sqlAssumptions(quote monthlyQuote) []string {
+	if _, ok := meterByKey(quote.meters, sqlComponentLicense); ok {
+		return []string{
+			"Compute rate covers every vCore of the SKU and includes the SQL licence; storage is billed per GB-month",
+		}
+	}
+	return []string{
+		"Compute rate covers every vCore of the SKU without the SQL licence (Azure Hybrid Benefit); " +
+			"storage is billed per GB-month",
 	}
 }
 
