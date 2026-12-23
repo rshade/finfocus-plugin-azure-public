@@ -76,10 +76,20 @@ func hasBlockTag(tags map[string]string, key string) bool {
 }
 
 // collapsedProfileHasWindows reads osProfile as the core prints it, such as
-// map[linuxConfiguration:[map[...]] windowsConfiguration:[]].
+// map[linuxConfiguration:[map[...]] windowsConfiguration:[]]. A key follows
+// "map[" or a space, unlike most values that hold the same text. Go prints map
+// keys sorted, and no osProfile key sorts after windowsConfiguration, so the
+// last match is the block. The text has no escaping: a value that itself holds
+// a space and the key cannot be told from a block when no block follows it.
 func collapsedProfileHasWindows(profile string) bool {
-	_, value, found := strings.Cut(strings.ToLower(profile), "windowsconfiguration:")
-	return found && !strings.HasPrefix(value, "[]") && !strings.HasPrefix(value, formattedNil)
+	const key = "windowsconfiguration:"
+	lower := strings.ToLower(profile)
+	start := max(strings.LastIndex(lower, "map["+key), strings.LastIndex(lower, " "+key))
+	if start < 0 {
+		return false
+	}
+	_, value, _ := strings.Cut(lower[start:], key)
+	return !strings.HasPrefix(value, "[]") && !strings.HasPrefix(value, formattedNil)
 }
 
 // vmHybridLicense reports Windows_Server or Windows_Client on a Windows VM.

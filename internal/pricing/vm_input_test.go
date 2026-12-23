@@ -291,6 +291,62 @@ func TestVMOSWindows_WindowsBlock_DetectedOnlyWhenPresent(t *testing.T) {
 			tags: map[string]string{"osProfile.0.windowsConfiguration.0.patchMode": "Manual"},
 			want: true,
 		},
+		{
+			name: "Windows password holding an empty block",
+			tags: map[string]string{
+				"osProfile": "map[adminPassword:windowsConfiguration:[]Aa1! windowsConfiguration:map[provisionVMAgent:true]]",
+			},
+			want: true,
+		},
+		{
+			name: "Windows password holding a null block",
+			tags: map[string]string{
+				"osProfile": "map[adminPassword:windowsConfiguration:<nil> windowsConfiguration:map[provisionVMAgent:true]]",
+			},
+			want: true,
+		},
+		{
+			name: "Windows password with an unbalanced bracket",
+			tags: map[string]string{
+				"osProfile": "map[adminPassword:P]ss windowsConfiguration:map[provisionVMAgent:true]]",
+			},
+			want: true,
+		},
+		{
+			name: "Linux password holding a block",
+			tags: map[string]string{
+				"osProfile": "map[adminPassword:windowsConfiguration:Aa1! linuxConfiguration:map[a:b]]",
+			},
+			want: false,
+		},
+		{
+			name: "Linux password holding a block before an empty list",
+			tags: map[string]string{
+				"osProfile": "map[adminPassword:windowsConfiguration:Aa1! linuxConfiguration:[map[a:b]] windowsConfiguration:[]]",
+			},
+			want: false,
+		},
+		{
+			name: "Linux password with a spaced block before an empty list",
+			tags: map[string]string{
+				"osProfile": "map[adminPassword:a windowsConfiguration:b linuxConfiguration:[map[a:b]] windowsConfiguration:[]]",
+			},
+			want: false,
+		},
+		{
+			name: "empty Pulumi block in collapsed profile",
+			tags: map[string]string{
+				"osProfile": "map[adminUsername:azureuser windowsConfiguration:map[]]",
+			},
+			want: true,
+		},
+		{
+			name: "Windows block as the first key",
+			tags: map[string]string{
+				"osProfile": "map[windowsConfiguration:map[a:b]]",
+			},
+			want: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
