@@ -69,8 +69,14 @@ type monthlyQuote struct {
 	regions    []advisoryRegion
 	// license holds advisory license-model pricing (for example, Windows VMs).
 	license licenseCosts
+	// supportLifecycle holds advisory support lifecycle pricing (for example, AKS).
+	supportLifecycle *finfocusv1.SupportLifecycle
 	// aksPoolTagOverride records when AKS pools came from node_pool_N_* tags.
 	aksPoolTagOverride bool
+}
+
+type quoteOptions struct {
+	includeSupportLifecycle bool
 }
 
 // quoteMeter is one selected retail row behind a quote component.
@@ -189,7 +195,9 @@ func (c *Calculator) GetProjectedCost(
 		return nil, err
 	}
 
-	quote, err := c.quoteResource(ctx, resource, taskProjected)
+	quote, err := c.quoteResourceWithOptions(ctx, resource, taskProjected, quoteOptions{
+		includeSupportLifecycle: !req.GetDryRun(),
+	})
 	if err != nil {
 		log.Warn().
 			Str("resource_type", resource.GetResourceType()).
@@ -207,6 +215,7 @@ func (c *Calculator) GetProjectedCost(
 	}
 	if req.GetDryRun() {
 		quote.license = licenseCosts{}
+		quote.supportLifecycle = nil
 	}
 	resp := pluginsdk.NewGetProjectedCostResponse(projectedOptions(quote, category)...)
 	if validateErr := pluginsdk.ValidateGetProjectedCostResponse(resp); validateErr != nil {
@@ -251,6 +260,9 @@ func projectedOptions(
 	if quote.license.hasFields() {
 		opts = append(opts, quote.license.projectedOption())
 	}
+	if quote.supportLifecycle != nil {
+		opts = append(opts, pluginsdk.WithProjectedCostSupportLifecycle(quote.supportLifecycle))
+	}
 	return opts
 }
 
@@ -280,6 +292,15 @@ func (c *Calculator) quoteResource(
 	resource *finfocusv1.ResourceDescriptor,
 	taskID string,
 ) (monthlyQuote, error) {
+	return c.quoteResourceWithOptions(ctx, resource, taskID, quoteOptions{})
+}
+
+func (c *Calculator) quoteResourceWithOptions(
+	ctx context.Context,
+	resource *finfocusv1.ResourceDescriptor,
+	taskID string,
+	opts quoteOptions,
+) (monthlyQuote, error) {
 	kind, err := classifyResource(resource)
 	if err != nil {
 		return monthlyQuote{}, err
@@ -299,7 +320,7 @@ func (c *Calculator) quoteResource(
 	case kindFunctionApp:
 		return c.quoteFunctionApp(ctx, resource, taskID)
 	case kindAKS:
-		return c.quoteAKS(ctx, resource, taskID)
+		return c.quoteAKS(ctx, resource, taskID, opts.includeSupportLifecycle)
 	case kindSQLDatabase:
 		return c.quoteSQLDatabase(ctx, resource, taskID)
 	case kindCosmosDB:

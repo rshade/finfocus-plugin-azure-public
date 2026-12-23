@@ -449,6 +449,7 @@ func newEstimateResponse(
 	rows []advisoryPrice,
 	regions []advisoryRegion,
 	license licenseCosts,
+	lifecycle *finfocusv1.SupportLifecycle,
 ) (*finfocusv1.EstimateCostResponse, error) {
 	opts := []pluginsdk.EstimateCostResponseOption{
 		pluginsdk.WithEstimateCost(currency, monthly),
@@ -462,6 +463,9 @@ func newEstimateResponse(
 	}
 	if license.hasFields() {
 		opts = append(opts, license.estimateOption())
+	}
+	if lifecycle != nil {
+		opts = append(opts, pluginsdk.WithEstimateSupportLifecycle(lifecycle))
 	}
 	resp := pluginsdk.NewEstimateCostResponse(opts...)
 	if err := pluginsdk.ValidateEstimateCostResponse(resp); err != nil {

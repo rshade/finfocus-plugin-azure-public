@@ -64,7 +64,7 @@ fields and the service these need):
 
 - [x] [#135](https://github.com/rshade/finfocus-plugin-azure-public/issues/135)
   Report Windows VM cost with and without Azure Hybrid Benefit [S]
-- [ ] [#120](https://github.com/rshade/finfocus-plugin-azure-public/issues/120)
+- [x] [#120](https://github.com/rshade/finfocus-plugin-azure-public/issues/120)
   Report the AKS support lifecycle from the Kubernetes version [M]
 - [ ] [#126](https://github.com/rshade/finfocus-plugin-azure-public/issues/126)
   Serve an optional AKS support policy rule; depends on #120 [M]

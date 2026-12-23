@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	"github.com/rshade/finfocus-plugin-azure-public/internal/azureclient"
 	"github.com/rshade/finfocus-plugin-azure-public/internal/logging"
@@ -222,7 +223,9 @@ func (c *Calculator) estimateQuotedCost(
 ) (*finfocusv1.EstimateCostResponse, error) {
 	log := logging.RequestLogger(ctx, c.logger)
 	resource := descriptorFromEstimate(req, resourceType)
-	quote, err := c.quoteResource(ctx, resource, taskEstimate)
+	quote, err := c.quoteResourceWithOptions(ctx, resource, taskEstimate, quoteOptions{
+		includeSupportLifecycle: true,
+	})
 	if err != nil {
 		log.Warn().
 			Str("resource_type", resourceType).
@@ -255,6 +258,7 @@ func (c *Calculator) estimateQuotedCost(
 		quote.advisories,
 		quote.regions,
 		quote.license,
+		quote.supportLifecycle,
 	)
 }
 
@@ -262,21 +266,33 @@ func descriptorFromEstimate(
 	req *finfocusv1.EstimateCostRequest,
 	resourceType string,
 ) *finfocusv1.ResourceDescriptor {
-	attributes := map[string]any{}
-	if req != nil && req.GetAttributes() != nil {
-		attributes = req.GetAttributes().AsMap()
-	}
-	tags := make(map[string]string, len(attributes))
-	for key, value := range attributes {
-		tags[key] = fmt.Sprint(value)
-	}
+	tags := estimateTags(req.GetAttributes())
 	return &finfocusv1.ResourceDescriptor{
 		Provider:     providerAzure,
 		ResourceType: resourceType,
-		Region:       firstNonEmptyMapValue(attributes, "location", "region"),
-		Sku:          firstNonEmptyMapValue(attributes, "sku", "vmSize", "armSkuName", "disk_type", "diskType"),
+		Region:       firstNonEmptyTag(tags, "location", "region"),
+		Sku:          firstNonEmptyTag(tags, "sku", "vmSize", "armSkuName", "disk_type", "diskType"),
 		Tags:         tags,
 	}
+}
+
+// estimateTags flattens attributes as attributeTags does, but keeps the full
+// text of a top-level input that attributeTags drops for holding an unknown
+// value or reduces to "map[]" or nothing. Without it, an unknown AKS tier reads as not
+// set, and an empty windowsConfiguration block disappears.
+func estimateTags(attrs *structpb.Struct) map[string]string {
+	if attrs == nil {
+		return nil
+	}
+	tags := attributeTags(attrs)
+	for key, value := range attrs.AsMap() {
+		full := fmt.Sprint(value)
+		text, ok := tags[key]
+		if !ok || text == "map[]" || (text == "" && strings.Contains(full, pulumiUnknownValue)) {
+			tags[key] = full
+		}
+	}
+	return tags
 }
 
 // estimateVMCost handles VM cost estimation (existing path).
@@ -377,7 +393,7 @@ func (c *Calculator) estimateVMCost(
 		Str("result_status", "success").
 		Msg("EstimateCost completed")
 
-	return newEstimateResponse(currency, costMonthly, category, advisories, regions, license)
+	return newEstimateResponse(currency, costMonthly, category, advisories, regions, license, nil)
 }
 
 func estimateVMCategory(log zerolog.Logger, region, sku string, spot bool) finfocusv1.FocusPricingCategory {
