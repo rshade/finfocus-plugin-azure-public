@@ -15,6 +15,7 @@ import (
 const pulumiUnknownValue = "04da6b54-80e4-46f7-96ec-b56ff0331ba9"
 
 const (
+	tagSKU            = "sku"
 	skuCapacityTag    = "sku.capacity"
 	aksSupportPlanTag = "supportPlan"
 	aksSupportPlanLTS = "AKSLongTermSupport"
@@ -131,15 +132,15 @@ func appServicePlanWorkers(tags map[string]string) (int, string, error) {
 	return count, "", nil
 }
 
-// aksTier returns the cluster tier. The descriptor Sku (or tag sku) wins
-// unless it is native sku.name Base, which is not a tier: then native
+// aksTier returns the cluster tier. The descriptor Sku (or tag sku / sku.name)
+// wins unless it is native sku.name Base, which is not a tier: then native
 // sku.tier, classic skuTier, or tag tier is read. Automatic in Sku is
 // returned as is, so it is refused rather than priced as its sku.tier.
 func aksTier(resource *finfocusv1.ResourceDescriptor) string {
 	tags := resource.GetTags()
 	name := pulumiSKU(resource)
 	if name == "" {
-		name = pulumiTag(tags, "sku")
+		name = pulumiTag(tags, tagSKU, "sku.name")
 	}
 	if name != "" && !strings.EqualFold(name, aksSKUBase) {
 		return name
@@ -148,6 +149,22 @@ func aksTier(resource *finfocusv1.ResourceDescriptor) string {
 		return tier
 	}
 	return name
+}
+
+// aksTierUnknown reports whether Sku or any AKS tier tag holds the Pulumi
+// unknown placeholder, so an unknown tier stays InvalidArgument rather than
+// defaulting to Free.
+func aksTierUnknown(resource *finfocusv1.ResourceDescriptor) bool {
+	if strings.TrimSpace(resource.GetSku()) == pulumiUnknownValue {
+		return true
+	}
+	tags := resource.GetTags()
+	for _, key := range []string{tagSKU, "sku.name", "sku.tier", "skuTier", aksTierTag} {
+		if strings.TrimSpace(tags[key]) == pulumiUnknownValue {
+			return true
+		}
+	}
+	return false
 }
 
 // aksSupport returns the support value that asks for long term support

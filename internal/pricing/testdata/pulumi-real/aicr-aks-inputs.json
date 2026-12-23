@@ -1,0 +1,36 @@
+{
+  "agentPoolProfiles": [
+    {
+      "count": 1,
+      "mode": "System",
+      "name": "system",
+      "osType": "Linux",
+      "vmSize": "Standard_D4s_v3"
+    },
+    {
+      "count": 2,
+      "mode": "User",
+      "name": "gpunodes",
+      "nodeLabels": {
+        "nvidia.com/gpu.present": "true"
+      },
+      "nodeTaints": [
+        "nvidia.com/gpu=present:NoSchedule"
+      ],
+      "osType": "Linux",
+      "vmSize": "Standard_ND96isr_H100_v5"
+    }
+  ],
+  "dnsPrefix": "aicr-training",
+  "identity": {
+    "type": "SystemAssigned"
+  },
+  "kubernetesVersion": "1.30",
+  "location": "eastus",
+  "resourceGroupName": "04da6b54-80e4-46f7-96ec-b56ff0331ba9",
+  "resourceName": "aicr-training",
+  "tags": {
+    "nvidia.com/aicr": "true",
+    "nvidia.com/gpu": "h100"
+  }
+}

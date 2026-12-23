@@ -410,13 +410,20 @@ func usageInputs(kind string, quote monthlyQuote) [][2]string {
 	case kindFunctionApp:
 		return functionInputs(quote)
 	case kindAKS:
-		return [][2]string{{"node_pool_N_count", hintUnitCount}}
+		return aksInputs(quote)
 	case kindCosmosDB:
 		return cosmosInputs(quote)
 	case kindLoadBalancer:
 		return [][2]string{{"rule_count", hintUnitCount}, {"data_processed_gb", hintUnitGB}}
 	}
 	return nil
+}
+
+func aksInputs(quote monthlyQuote) [][2]string {
+	if quote.aksPoolTagOverride {
+		return [][2]string{{"node_pool_N_count", hintUnitCount}}
+	}
+	return [][2]string{{"agentPoolProfiles.N.count", hintUnitCount}}
 }
 
 func functionInputs(quote monthlyQuote) [][2]string {

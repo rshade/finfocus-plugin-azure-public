@@ -350,7 +350,7 @@ func TestAKSControlPlane_RealPulumiProperties_ReadsTier(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			meter, _, err := aksControlPlane(&finfocusv1.ResourceDescriptor{Sku: tt.sku, Tags: tt.tags})
+			meter, _, _, err := aksControlPlane(&finfocusv1.ResourceDescriptor{Sku: tt.sku, Tags: tt.tags})
 			if tt.wantErr != codes.OK {
 				if status.Code(err) != tt.wantErr {
 					t.Fatalf("aksControlPlane() err = %v, want %s", err, tt.wantErr)

@@ -302,7 +302,8 @@ func TestGetProjectedCostAKSRejectsTier(t *testing.T) {
 		tags map[string]string
 		text string
 	}{
-		{name: "missing tier", text: "tier"},
+		{name: "unknown Sku placeholder", sku: pulumiUnknownValue, text: "tier"},
+		{name: "unknown tier tag", tags: map[string]string{"tier": pulumiUnknownValue}, text: "tier"},
 		{name: "automatic", sku: "Automatic", text: "Automatic"},
 		{name: "automatic tag", tags: map[string]string{"tier": "automatic"}, text: "automatic"},
 		{
@@ -310,6 +311,16 @@ func TestGetProjectedCostAKSRejectsTier(t *testing.T) {
 			sku:  "Free",
 			tags: map[string]string{"support": "lts"},
 			text: "lts",
+		},
+		{
+			name: "defaulted free long term support",
+			tags: map[string]string{"support": "lts"},
+			text: "lts",
+		},
+		{
+			name: "defaulted free supportPlan long term support",
+			tags: map[string]string{"supportPlan": "AKSLongTermSupport"},
+			text: "AKSLongTermSupport",
 		},
 	}
 
@@ -483,11 +494,20 @@ func TestMapDescriptorToQueryAKS(t *testing.T) {
 			tier: "tier",
 		},
 		{
-			name: "missing tier",
+			name: "missing tier defaults to free",
 			desc: &finfocusv1.ResourceDescriptor{
 				Provider:     "azure",
 				ResourceType: aksCanonicalType,
 				Region:       "eastus",
+			},
+		},
+		{
+			name: "unknown tier placeholder",
+			desc: &finfocusv1.ResourceDescriptor{
+				Provider:     "azure",
+				ResourceType: aksCanonicalType,
+				Region:       "eastus",
+				Sku:          pulumiUnknownValue,
 			},
 			wantErr: ErrMissingRequiredFields,
 			tier:    "tier",

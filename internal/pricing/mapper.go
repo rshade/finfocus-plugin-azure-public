@@ -259,17 +259,18 @@ func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (stri
 	}
 }
 
-// mappedAKSTier returns the tier when aksControlPlane accepts it, so a native
-// cluster whose Sku is Base or Automatic is not reported as configured.
+// mappedAKSTier returns the tier when aksControlPlane accepts it,
+// defaulting an omitted tier to Free while rejecting an unknown placeholder,
+// Base without a tier, or Automatic.
 func mappedAKSTier(desc *finfocusv1.ResourceDescriptor) (string, error) {
-	tier := aksTier(desc)
-	if tier == "" {
+	if aksTier(desc) == "" && aksTierUnknown(desc) {
 		return "", nil
 	}
-	if _, _, err := aksControlPlane(desc); err != nil {
+	_, label, _, err := aksControlPlane(desc)
+	if err != nil {
 		return "", err
 	}
-	return tier, nil
+	return label, nil
 }
 
 func missingMappedSKU(mapped mappedResource, sku string, tags map[string]string) []string {
@@ -279,7 +280,7 @@ func missingMappedSKU(mapped mappedResource, sku string, tags map[string]string)
 	if mapped.sqlDatabase {
 		return sqlIdentityMissing(tags)
 	}
-	name := "sku"
+	name := tagSKU
 	if mapped.aks {
 		name = aksTierTag
 	}

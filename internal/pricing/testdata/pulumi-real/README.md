@@ -14,6 +14,7 @@ name.** Every property name the plugin reads must appear in `pulumi-property-map
 | `core-view.json` | what the finfocus core hands the plugin for each resource (`Sku`, `Region`, `Tags`), from a copy of the core's flattening code run over the genuine inputs | simulation of the core, not the core binary |
 | `gap-table.md` | real names against core against plugin, with the consequence and who owns each fix | code reading |
 | `plan-expected.json` | the result a correct plugin must give for each resource in the genuine previews, from the live Retail Prices API by an independent script | independent |
+| `aicr-aks-inputs.json` | `newState.inputs` for the `azure-native:containerservice:ManagedCluster` in `pulumi-labs/pulumi-nvidia-aicr` `examples/azure-aks-training-go` (commit `1d262e3`), from `pulumi preview --json` with Pulumi CLI v3.241.0 | yes |
 
 Fake values: the previews were made with zero-GUID credentials, a fake password, and the
 sentinel `04da6b54-80e4-46f7-96ec-b56ff0331ba9` that Pulumi prints for a value that depends on

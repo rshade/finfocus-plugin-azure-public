@@ -33,6 +33,8 @@ const (
 	aksFreeTierNote = "Free control plane priced at 0: the published AKS pricing page lists no " +
 		"Free-tier charge, so the retail meter " + aksMeterFree + " is not billed"
 
+	aksDefaultTierNote = "tier not set; priced as Azure's default, Free"
+
 	aksTierFree     = "free"
 	aksTierStandard = "standard"
 	aksTierPremium  = "premium"
@@ -48,6 +50,8 @@ const (
 	aksComponentControlPlane = "control_plane"
 	aksNodePoolKeyPrefix     = "node_pool_"
 	aksBreakdownKeyMaxLen    = 64
+
+	aksWindowsNodeType = "azure:compute/windowsVirtualMachine:WindowsVirtualMachine"
 )
 
 // quoteAKS prices the control plane from the AKS retail page and each node
@@ -62,19 +66,21 @@ func (c *Calculator) quoteAKS(
 	if region == "" {
 		return monthlyQuote{}, missingFieldsError([]string{missingFieldRegion})
 	}
-	meter, tierLabel, err := aksControlPlane(resource)
+	meter, tierLabel, tierDefaulted, err := aksControlPlane(resource)
 	if err != nil {
 		return monthlyQuote{}, err
 	}
-	pools, err := aksNodePools(resource.GetTags())
+	pools, tagOverride, err := aksNodePools(resource.GetTags())
 	if err != nil {
 		return monthlyQuote{}, err
 	}
 
 	if tierLabel == aksLabelFree {
 		return c.aksQuote(ctx, resource, taskID, aksQuoteInput{
-			region:    region,
-			tierLabel: tierLabel,
+			region:          region,
+			tierLabel:       tierLabel,
+			tierDefaulted:   tierDefaulted,
+			poolTagOverride: tagOverride,
 			item: azureclient.PriceItem{
 				CurrencyCode:  descriptorCurrency(resource),
 				UnitOfMeasure: appServiceUnitHour,
@@ -92,20 +98,24 @@ func (c *Calculator) quoteAKS(
 		return monthlyQuote{}, aksStatus(err)
 	}
 	return c.aksQuote(ctx, resource, taskID, aksQuoteInput{
-		region:    region,
-		tierLabel: tierLabel,
-		item:      item,
-		expiresAt: result.ExpiresAt,
-		pools:     pools,
+		region:          region,
+		tierLabel:       tierLabel,
+		tierDefaulted:   tierDefaulted,
+		poolTagOverride: tagOverride,
+		item:            item,
+		expiresAt:       result.ExpiresAt,
+		pools:           pools,
 	})
 }
 
 type aksQuoteInput struct {
-	region    string
-	tierLabel string
-	item      azureclient.PriceItem
-	expiresAt time.Time
-	pools     []aksPool
+	region          string
+	tierLabel       string
+	tierDefaulted   bool
+	poolTagOverride bool
+	item            azureclient.PriceItem
+	expiresAt       time.Time
+	pools           []aksPool
 }
 
 func (c *Calculator) aksQuote(
@@ -145,16 +155,17 @@ func (c *Calculator) aksQuote(
 	}
 
 	return monthlyQuote{
-		unitPrice:     in.item.RetailPrice,
-		monthly:       total,
-		currency:      currency,
-		billingDetail: aksBillingDetail(in.tierLabel, in.region, len(in.pools)),
-		components:    components,
-		expiresAt:     expires,
-		region:        in.region,
-		sku:           in.tierLabel,
-		resourceType:  resource.GetResourceType(),
-		meters:        meters,
+		unitPrice:          in.item.RetailPrice,
+		monthly:            total,
+		currency:           currency,
+		billingDetail:      aksBillingDetail(in.tierLabel, in.region, in.tierDefaulted, in.pools),
+		components:         components,
+		expiresAt:          expires,
+		region:             in.region,
+		sku:                in.tierLabel,
+		resourceType:       resource.GetResourceType(),
+		meters:             meters,
+		aksPoolTagOverride: in.poolTagOverride,
 	}, nil
 }
 
@@ -164,7 +175,7 @@ func (c *Calculator) aksPoolCost(
 	taskID, region, currency string,
 	pool aksPool,
 ) (float64, time.Time, quoteMeter, error) {
-	quote, err := c.quoteVM(ctx, aksNodeResource(resource, region, pool.sku), taskID)
+	quote, err := c.quoteVM(ctx, aksNodeResource(resource, region, pool), taskID)
 	if err != nil {
 		return 0, time.Time{}, quoteMeter{}, err
 	}
@@ -188,31 +199,37 @@ func (c *Calculator) aksPoolCost(
 // supportPlan=AKSLongTermSupport on Standard is InvalidArgument, as Azure
 // refuses it, and either support value on Free is InvalidArgument. Any other
 // tier, including Automatic and Base, is rejected. Free returns its meter name
-// for the note only; quoteAKS prices it at 0.
-func aksControlPlane(resource *finfocusv1.ResourceDescriptor) (string, string, error) {
+// for the note only; quoteAKS prices it at 0. With no tier set the cluster is
+// Free, Azure's default, and the third result is true.
+func aksControlPlane(resource *finfocusv1.ResourceDescriptor) (string, string, bool, error) {
 	raw := aksTier(resource)
+	defaulted := false
 	if raw == "" {
-		return "", "", missingFieldsError([]string{aksTierTag})
+		if aksTierUnknown(resource) {
+			return "", "", false, missingFieldsError([]string{aksTierTag})
+		}
+		raw = aksLabelFree
+		defaulted = true
 	}
 
 	support, fromSupportPlan := aksSupport(resource.GetTags())
 	lts := support != ""
 	switch strings.ToLower(raw) {
 	case aksTierPremium:
-		return aksMeterLTS, aksLabelPremium, nil
+		return aksMeterLTS, aksLabelPremium, false, nil
 	case aksTierFree:
 		if lts {
-			return "", "", status.Errorf(
+			return "", "", false, status.Errorf(
 				codes.InvalidArgument,
 				"support %q is invalid for tier %q",
 				support,
 				raw,
 			)
 		}
-		return aksMeterFree, aksLabelFree, nil
+		return aksMeterFree, aksLabelFree, defaulted, nil
 	case aksTierStandard:
 		if fromSupportPlan {
-			return "", "", status.Errorf(
+			return "", "", false, status.Errorf(
 				codes.InvalidArgument,
 				"%s %q needs tier Premium, not %q",
 				aksSupportPlanTag,
@@ -221,11 +238,11 @@ func aksControlPlane(resource *finfocusv1.ResourceDescriptor) (string, string, e
 			)
 		}
 		if lts {
-			return aksMeterLTS, aksLabelLTS, nil
+			return aksMeterLTS, aksLabelLTS, false, nil
 		}
-		return aksMeterStandard, aksLabelStandard, nil
+		return aksMeterStandard, aksLabelStandard, false, nil
 	default:
-		return "", "", status.Errorf(codes.InvalidArgument, "unsupported tier %q", raw)
+		return "", "", false, status.Errorf(codes.InvalidArgument, "unsupported tier %q", raw)
 	}
 }
 
@@ -294,12 +311,15 @@ func aksSameOpenPrice(items []azureclient.PriceItem, meter string) (azureclient.
 }
 
 type aksPool struct {
-	name  string
-	sku   string
-	count int
+	name     string
+	sku      string
+	count    int
+	windows  bool
+	priority string
+	note     string
 }
 
-func aksNodePools(tags map[string]string) ([]aksPool, error) {
+func aksNodePools(tags map[string]string) ([]aksPool, bool, error) {
 	maxIndex := 0
 	for key, value := range tags {
 		if strings.TrimSpace(value) == "" {
@@ -311,14 +331,19 @@ func aksNodePools(tags map[string]string) ([]aksPool, error) {
 		}
 	}
 
+	if maxIndex == 0 {
+		pools, err := aksAgentPoolProfiles(tags)
+		return pools, false, err
+	}
+
 	pools := make([]aksPool, 0, maxIndex)
 	for index := 1; index <= maxIndex; index++ {
 		pool, present, err := aksPoolAt(tags, index)
 		if err != nil {
-			return nil, err
+			return nil, true, err
 		}
 		if !present {
-			return nil, status.Errorf(
+			return nil, true, status.Errorf(
 				codes.InvalidArgument,
 				"node pool gap: node_pool_%d without node_pool_%d",
 				maxIndex,
@@ -327,7 +352,7 @@ func aksNodePools(tags map[string]string) ([]aksPool, error) {
 		}
 		pools = append(pools, pool)
 	}
-	return pools, nil
+	return pools, true, nil
 }
 
 func aksPoolAt(tags map[string]string, index int) (aksPool, bool, error) {
@@ -386,20 +411,34 @@ func aksPoolIndex(key string) (int, bool) {
 
 func aksPoolSuffix(suffix string) bool {
 	switch suffix {
-	case "sku", "count", "name":
+	case tagSKU, "count", "name":
 		return true
 	default:
 		return false
 	}
 }
 
-func aksNodeResource(resource *finfocusv1.ResourceDescriptor, region, sku string) *finfocusv1.ResourceDescriptor {
+func aksNodeResource(
+	resource *finfocusv1.ResourceDescriptor,
+	region string,
+	pool aksPool,
+) *finfocusv1.ResourceDescriptor {
 	node := &finfocusv1.ResourceDescriptor{
 		Region: region,
-		Sku:    sku,
+		Sku:    pool.sku,
 	}
+	tags := map[string]string{}
 	if currency := firstNonEmptyTag(resource.GetTags(), "currency", "currencyCode"); currency != "" {
-		node.Tags = map[string]string{"currency": currency}
+		tags["currency"] = currency
+	}
+	if pool.windows {
+		node.ResourceType = aksWindowsNodeType
+	}
+	if pool.priority != "" {
+		tags["priority"] = pool.priority
+	}
+	if len(tags) > 0 {
+		node.Tags = tags
 	}
 	return node
 }
@@ -431,22 +470,35 @@ func aksSnake(name string) string {
 	return strings.TrimSuffix(b.String(), "_")
 }
 
-func aksBillingDetail(tier, region string, pools int) string {
-	var detail string
-	if pools == 0 {
-		detail = fmt.Sprintf(
+func aksBillingDetail(tier, region string, tierDefaulted bool, pools []aksPool) string {
+	var parts []string
+	if len(pools) == 0 {
+		parts = append(parts, fmt.Sprintf(
 			"AKS %s control plane in %s, 730 hrs/month; node pools not included "+
-				"(set node_pool_N_sku and node_pool_N_count)",
+				"(only inline agentPoolProfiles are priced; standalone AgentPool resources are not included)",
 			tier,
 			region,
-		)
+		))
 	} else {
-		detail = fmt.Sprintf("AKS %s control plane and node pools in %s, 730 hrs/month", tier, region)
+		parts = append(parts, fmt.Sprintf(
+			"AKS %s control plane and node pools in %s, 730 hrs/month; "+
+				"standalone AgentPool resources are not included",
+			tier,
+			region,
+		))
+	}
+	if tierDefaulted {
+		parts = append(parts, aksDefaultTierNote)
 	}
 	if tier == aksLabelFree {
-		detail += "; " + aksFreeTierNote
+		parts = append(parts, aksFreeTierNote)
 	}
-	return detail
+	for _, pool := range pools {
+		if pool.note != "" {
+			parts = append(parts, pool.note)
+		}
+	}
+	return strings.Join(parts, "; ")
 }
 
 func earlierTime(left, right time.Time) time.Time {

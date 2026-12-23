@@ -374,11 +374,12 @@ the table says. The Pulumi unknown placeholder
 | Managed disk | classic `storageAccountType`, native `sku.name` (`Premium_LRS` is accepted). Size also reads native `diskSizeGB`. Pulumi `tier` is the performance tier: a higher Premium SSD tier (`P30` on a 256 GB disk) is billed instead of the size tier, a lower one is ignored, and a value that is not a P tier is `InvalidArgument` |
 | Storage account | `Sku`, then tag `sku`, before the classic properties. Native `sku.name` such as `Standard_GRS`, or classic `accountTier` plus `accountReplicationType`. The access tier is `accessTier`, `access_tier`, or `tier`, default Hot. `Premium` performance is `InvalidArgument`. Native `kind` or classic `accountKind` other than `StorageV2` (for example `Storage` or `BlobStorage`) is `InvalidArgument` |
 | App Service plan | classic `skuName`, native `sku.name`. Classic `osType` (any case) is Linux or Windows when `os` is empty. `WindowsContainer` is `InvalidArgument`. Monthly cost is multiplied by `workerCount`, or by `sku.capacity` when `workerCount` is absent. With neither, or an unknown value, one worker is priced and `billing_detail` says the count was not provided |
-| AKS | `Sku` (or tag `sku`) wins unless it is native `sku.name` `Base`. Then native `sku.tier`, classic `skuTier`, or tag `tier`. `Automatic` in `Sku` is `InvalidArgument` even with `sku.tier`. `Premium` bills `Standard Long Term Support`. `supportPlan=AKSLongTermSupport` needs `Premium` and is `InvalidArgument` on `Standard` or `Free`. With no node pool tags the note says node pools are not included |
+| AKS | `Sku` (or tag `sku` / `sku.name`) wins unless it is native `sku.name` `Base`. Then native `sku.tier`, classic `skuTier`, or tag `tier`. With no tier supplied anywhere, the tier defaults to `Free` with a note (`tier not set; priced as Azure's default, Free`), while an unknown placeholder stays `InvalidArgument`. Native `Base` with no tier and `Automatic` (even with `sku.tier`) stay `InvalidArgument`. `Premium` bills `Standard Long Term Support`. `supportPlan=AKSLongTermSupport` needs `Premium` and is `InvalidArgument` on `Standard` or `Free` (explicit or defaulted). Inline `agentPoolProfiles` are priced as VMs (with `osType`, `scaleSetPriority`, count/autoscaling rules, and truncation check); `node_pool_N_*` tags remain an explicit override. With neither source the note names `agentPoolProfiles` and states that standalone `AgentPool` resources are not included |
 | SQL Database | classic `skuName` (`GP_Gen5_4`), native `sku.name` plus `sku.capacity` (`GP_Gen5` and 4 is `GP_Gen5_4`). Capacity is appended only to `GP_`, `BC_`, and `HS_` names. A vCore name with no count is a missing `sku.capacity` (`InvalidArgument`). A non-numeric or non-positive capacity is `InvalidArgument`. Pulumi `zoneRedundant` is read like `zone_redundant` |
 
 A native plan with no `kind` and no `reserved` is still priced as Linux, and
-AKS `defaultNodePool` and `agentPoolProfiles` are not priced (AZ-7.5, AZ-7.6).
+classic AKS `defaultNodePool` and standalone `AgentPool` resources are not
+priced (AZ-7.5, AZ-7.6).
 
 ### Descriptor attributes
 
@@ -570,20 +571,33 @@ Standard control plane uses meter `Standard Uptime SLA`, unit `1 Hour`,
 and monthly `retailPrice * 730`. Tag `support=lts` uses
 `Standard Long Term Support` instead. Tier `Premium` always uses
 `Standard Long Term Support`, because long term support needs Premium. A
-live query on 2026-10-03 returned that meter at 0.60 USD per hour. The Free
-control plane is 0 and the AKS price page is not queried for it. A live query
-on 2026-10-02 returned an open `FreeTierInfrastructureCost Uptime SLA` row at
-0.05 USD per hour, effective 2026-10-01. The published AKS pricing page and the
-Pricing Calculator still show no Free-tier charge, so that meter is not billed,
-and `billing_detail` says so. Node pools on a Free cluster are still priced.
+live query on 2026-10-03 returned that meter at 0.60 USD per hour. When no
+tier is set, the cluster defaults to `Free` with a note in `billing_detail`
+(an unknown tier placeholder in `Sku` or a tag stays `InvalidArgument`; one
+inside `attributes` is dropped by the merge, so it reads as not set).
+`GetActualCost` without `resource` does not default the tier, because its tags
+carry no cluster inputs. The Free control plane
+is 0 and the AKS price page is not queried for it. A live query on 2026-10-02
+returned an open `FreeTierInfrastructureCost Uptime SLA` row at 0.05 USD per
+hour, effective 2026-10-01. The published AKS pricing page and the Pricing
+Calculator still show no Free-tier charge, so that meter is not billed, and
+`billing_detail` says so. Node pools on a Free cluster are still priced.
 Tier `Automatic` is `InvalidArgument`, including a native `sku.name` of
 `Automatic` with `sku.tier` set.
 
-Node pools use tags `node_pool_1_sku` and `node_pool_1_count`, with optional
-`node_pool_1_name` (default `pool_1`), and the same pair for pool 2. Each
-pool is one on-demand VM quote multiplied by the count. A cluster Spot tag
-is not copied onto the node. Components `control_plane` and
-`node_pool_<name>` sum to the monthly cost.
+When any `node_pool_N_*` descriptor tag (`node_pool_1_sku`,
+`node_pool_1_count`, optional `node_pool_1_name` defaulting to `pool_1`) is
+present, those tags are the only pool source and each pool is one on-demand
+VM quote multiplied by the count. Otherwise inline `agentPoolProfiles.<i>.*`
+entries (from dotted tags or `attributes`) are read in numeric index order:
+`vmSize` is priced through `quoteVM` with `osType` (`Windows` or `Linux`) and
+`scaleSetPriority` (`Spot` or `Regular`), and the node count uses `count`
+(`0` is valid), else `minCount` when `enableAutoScaling=true`, else `1` with
+a note. A cluster `priority=Spot` tag is not copied onto the nodes. Truncated
+dotted keys (`agentPoolProfiles incomplete`) and missing `vmSize` return
+`InvalidArgument`. Components `control_plane` and `node_pool_<name>` sum to
+the monthly cost, and `billing_detail` notes that standalone `AgentPool`
+resources are not included.
 
 ### SQL Database Cost Estimation
 
@@ -700,7 +714,8 @@ Load Balancer with `rule_count=0` that there is no hourly rules charge).
 `metric_hints` list the selected meters, then the usage inputs the quote reads:
 `size_gb`, `ru_per_second`, `request_units`, `executions`, `gb_seconds`,
 `vcpu_count`, `memory_gib`, `workerCount`, `instances`, `rule_count`,
-`data_processed_gb`, and `node_pool_N_count`.
+`data_processed_gb`, and `agentPoolProfiles.N.count` (or `node_pool_N_count`
+when `node_pool_N_*` override tags are used).
 
 When the only missing fields are usage inputs that do not change the rate,
 `GetPricingSpec` quotes with a neutral value and returns the unit rate with an
