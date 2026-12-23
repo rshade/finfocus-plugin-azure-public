@@ -28,6 +28,8 @@ var canonicalResourceTypes = map[string]string{
 	functionAppSegment:            canonicalFunctionApp,
 	aksResourceSegment:            canonicalKubernetesCluster,
 	sqlDatabaseSegment:            canonicalSQLDatabase,
+	postgresFlexSegment:           canonicalPostgreSQLFlex,
+	mysqlFlexSegment:              canonicalMySQLFlex,
 	cosmosAccountSegment:          canonicalCosmosAccount,
 	loadBalancerSegment:           canonicalLoadBalancer,
 	natGatewaySegment:             canonicalNATGateway,
@@ -145,7 +147,8 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 	case kindVPNGateway:
 		query.ArmSkuName = ""
 		query.ProductName = vpnGatewayProductName
-	case kindAppServicePlan, kindFunctionApp, kindAKS, kindSQLDatabase, kindCosmosDB, kindLoadBalancer:
+	case kindAppServicePlan, kindFunctionApp, kindAKS, kindSQLDatabase,
+		kindPostgreSQLFlex, kindMySQLFlex, kindCosmosDB, kindLoadBalancer:
 		query.ArmSkuName = ""
 	}
 	return query, nil
@@ -174,6 +177,10 @@ func recognizePricedKind(lower string, tags map[string]string) (string, bool) {
 		return kindAKS, true
 	case isSQLDatabaseResourceType(lower):
 		return kindSQLDatabase, true
+	case isPostgreSQLFlexResourceType(lower):
+		return kindPostgreSQLFlex, true
+	case isMySQLFlexResourceType(lower):
+		return kindMySQLFlex, true
 	case isCosmosAccountResourceType(lower):
 		return kindCosmosDB, true
 	case isLoadBalancerResourceType(lower):
@@ -211,6 +218,10 @@ func serviceNameForKind(kind string) string {
 		return aksServiceName
 	case kindSQLDatabase:
 		return sqlServiceName
+	case kindPostgreSQLFlex:
+		return postgresServiceName
+	case kindMySQLFlex:
+		return mysqlServiceName
 	case kindCosmosDB:
 		return cosmosServiceName
 	case kindLoadBalancer:
@@ -254,6 +265,12 @@ func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (stri
 			return "", err
 		}
 		return sqlDatabaseSKU(desc)
+	case kindPostgreSQLFlex, kindMySQLFlex:
+		spec, err := resolveFlexServerSpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.size, nil
 	case kindAKS:
 		return mappedAKSTier(desc)
 	case kindAppServicePlan:
@@ -265,6 +282,15 @@ func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (stri
 		return diskSKU(desc), nil
 	case kindVM:
 		return vmSKU(desc), nil
+	case kindNATGateway, kindPublicIP, kindAppGateway, kindFirewall, kindBastion, kindVPNGateway:
+		return mappedNetworkSKU(mapped.kind, desc)
+	default:
+		return resolveField(desc.GetSku(), "sku", desc.GetTags()), nil
+	}
+}
+
+func mappedNetworkSKU(kind string, desc *finfocusv1.ResourceDescriptor) (string, error) {
+	switch kind {
 	case kindNATGateway:
 		return validateNATGatewayInput(desc)
 	case kindPublicIP:
@@ -298,7 +324,7 @@ func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (stri
 		}
 		return spec.sku, nil
 	default:
-		return resolveField(desc.GetSku(), "sku", desc.GetTags()), nil
+		return "", nil
 	}
 }
 

@@ -383,6 +383,8 @@ func TestSupportedResourceTypes(t *testing.T) {
 		"containerservice/KubernetesCluster",
 		"core/ResourceGroup",
 		"cosmosdb/Account",
+		"database/MySQLFlexibleServer",
+		"database/PostgreSQLFlexibleServer",
 		"managedidentity/UserAssignedIdentity",
 		"network/ApplicationGateway",
 		"network/AzureFirewall",

@@ -460,6 +460,20 @@ func dryRunDescriptors() map[string]*finfocusv1.ResourceDescriptor {
 			Sku:          "GP_Gen5_2",
 			Tags:         map[string]string{"size_gb": "100"},
 		},
+		"database/PostgreSQLFlexibleServer": {
+			Provider:     "azure",
+			ResourceType: "database/PostgreSQLFlexibleServer",
+			Region:       "eastus",
+			Sku:          "GP_Standard_D4ds_v5",
+			Tags:         map[string]string{"size_gb": "128"},
+		},
+		"database/MySQLFlexibleServer": {
+			Provider:     "azure",
+			ResourceType: "database/MySQLFlexibleServer",
+			Region:       "eastus",
+			Sku:          "GP_Standard_D4ds_v5",
+			Tags:         map[string]string{"size_gb": "128"},
+		},
 		"cosmosdb/Account": {
 			Provider:     "azure",
 			ResourceType: "cosmosdb/Account",

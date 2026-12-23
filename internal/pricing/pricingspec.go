@@ -358,6 +358,12 @@ func kindAssumptions(kind string, quote monthlyQuote) []string {
 		return []string{"Rate is the cluster control plane; node pools are priced as virtual machines"}
 	case kindSQLDatabase:
 		return sqlAssumptions(quote)
+	case kindPostgreSQLFlex, kindMySQLFlex:
+		return []string{
+			"Compute rate covers the primary server; storage is billed per GB-month and high availability " +
+				"doubles compute and storage; extra IOPS, throughput, performance tiers, backup storage, " +
+				"read replicas, and extended support are not included",
+		}
 	case kindCosmosDB:
 		return cosmosAssumptions(quote)
 	case kindLoadBalancer:
@@ -476,7 +482,7 @@ func usageInputs(kind string, quote monthlyQuote) [][2]string {
 		if isVirtualMachineScaleSetResourceType(strings.ToLower(quote.resourceType)) {
 			return [][2]string{{"instances", hintUnitCount}}
 		}
-	case kindDisk, kindBlob, kindStorageAccount, kindSQLDatabase:
+	case kindDisk, kindBlob, kindStorageAccount, kindSQLDatabase, kindPostgreSQLFlex, kindMySQLFlex:
 		return [][2]string{{tagSizeGB, hintUnitGB}}
 	case kindAppServicePlan:
 		return [][2]string{{tagWorkerCount, hintUnitCount}}

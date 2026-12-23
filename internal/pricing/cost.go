@@ -335,6 +335,10 @@ func (c *Calculator) quoteResourceWithOptions(
 		return c.quoteAKS(ctx, resource, taskID, opts.includeSupportLifecycle)
 	case kindSQLDatabase:
 		return c.quoteSQLDatabase(ctx, resource, taskID)
+	case kindPostgreSQLFlex:
+		return c.quoteFlexServer(ctx, resource, postgresFlexEngine(), taskID)
+	case kindMySQLFlex:
+		return c.quoteFlexServer(ctx, resource, mysqlFlexEngine(), taskID)
 	case kindCosmosDB:
 		return c.quoteCosmosDB(ctx, resource, taskID)
 	case kindLoadBalancer:

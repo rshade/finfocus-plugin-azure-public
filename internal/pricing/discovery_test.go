@@ -316,7 +316,13 @@ func TestGetPricingSpec_CoreComputedModeUsageMissing_ReturnsInvalidArgument(t *t
 	t.Parallel()
 
 	calc := newPricingSpecCalc(t, loadPricingSpecFX(t))
-	for _, resourceType := range []string{"storage/BlobStorage", "storage/StorageAccount", "sql/Database"} {
+	for _, resourceType := range []string{
+		"storage/BlobStorage",
+		"storage/StorageAccount",
+		"sql/Database",
+		"database/PostgreSQLFlexibleServer",
+		"database/MySQLFlexibleServer",
+	} {
 		t.Run(resourceType, func(t *testing.T) {
 			t.Parallel()
 

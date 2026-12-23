@@ -418,6 +418,8 @@ func focusCategoryCases() map[string]finfocusv1.FocusServiceCategory {
 		"compute/VirtualMachine":             finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"containerservice/KubernetesCluster": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"cosmosdb/Account":                   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
+		"database/MySQLFlexibleServer":       finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
+		"database/PostgreSQLFlexibleServer":  finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"network/ApplicationGateway":         finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"network/AzureFirewall":              finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"network/BastionHost":                finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
@@ -828,6 +830,22 @@ func TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping(t *testing
 			resourceType: "sql/Database",
 			want: focusService{
 				name:        "Azure SQL Database",
+				category:    database,
+				subcategory: "Relational Databases",
+			},
+		},
+		{
+			resourceType: "database/PostgreSQLFlexibleServer",
+			want: focusService{
+				name:        "Azure DB for PostgreSQL",
+				category:    database,
+				subcategory: "Relational Databases",
+			},
+		},
+		{
+			resourceType: "database/MySQLFlexibleServer",
+			want: focusService{
+				name:        "Azure DB for MySQL",
 				category:    database,
 				subcategory: "Relational Databases",
 			},

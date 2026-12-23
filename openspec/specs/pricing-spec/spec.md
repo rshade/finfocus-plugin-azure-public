@@ -39,9 +39,9 @@ Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFuncti
 
 The spec SHALL use these billing modes and units:
 
-- Virtual machine, App Service plan, AKS control plane, SQL compute, Load Balancer
-  included-rules meter, NAT Gateway, Public IP, Application Gateway, Azure Firewall, Azure Bastion,
-  and VPN Gateway: `per_hour`, unit `hour`.
+- Virtual machine, App Service plan, AKS control plane, SQL compute, PostgreSQL and MySQL
+  Flexible Server compute, Load Balancer included-rules meter, NAT Gateway, Public IP,
+  Application Gateway, Azure Firewall, Azure Bastion, and VPN Gateway: `per_hour`, unit `hour`.
 - Managed disk: `per_month`, unit `Month`.
 - Blob storage and storage account: `per_gb_month`, unit `GB-month`.
 - Functions Consumption: `per_second`, unit `GB-second`, rate from `Standard Execution Time`.
@@ -80,7 +80,7 @@ Tested by: TestGetPricingSpec_EverySupportedType_ModeIsValidAndReadableOrSkipped
 
 `metric_hints` SHALL list each selected meter by its breakdown key with the meter's unit of
 measure, then the usage inputs the quote reads, each once: `size_gb` (`GB`) for disks, storage,
-SQL, and Cosmos; `workerCount` (`count`) for App Service plans; `rule_count` (`count`) and
+SQL, PostgreSQL and MySQL Flexible Server, and Cosmos; `workerCount` (`count`) for App Service plans; `rule_count` (`count`) and
 `data_processed_gb` (`GB`) for Load Balancer, NAT Gateway, and Azure Firewall; `sku.capacity`
 (`count`) and `autoscaleConfiguration.minCapacity` (`count`) for Application Gateway; `scaleUnits`
 (`count`) for Azure Bastion; `ru_per_second` (`RU/s`) for Cosmos;
@@ -130,7 +130,8 @@ Tested by: TestGetPricingSpec_UsageNotSupplied_ReturnsUnitRate, TestGetProjected
 
 `GetPricingSpec` SHALL return `InvalidArgument` naming the field when a region or SKU is
 missing, when a managed disk has no `size_gb` (it picks the tier), and when `size_gb` is missing
-for blob storage, storage accounts, and SQL Database, whose modes core would multiply.
+for blob storage, storage accounts, SQL Database, and PostgreSQL and MySQL Flexible Server, whose
+modes core would multiply.
 
 #### Scenario: Storage account without size
 

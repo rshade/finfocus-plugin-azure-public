@@ -92,7 +92,9 @@ type: virtual machines and managed disks are `Virtual Machines` / Compute / `Vir
 scale sets are `Virtual Machine Scale Sets` / Compute / `Virtual Machines`; storage accounts and
 blob storage are `Storage Accounts` / Storage / `Storage Platforms`; Function Apps on Consumption
 are `Functions` / Compute / `Serverless Compute`; AKS is `Azure Kubernetes Service` / Compute /
-`Containers`; SQL is `Azure SQL Database` / Database / `Relational Databases`; Cosmos DB is
+`Containers`; SQL is `Azure SQL Database` / Database / `Relational Databases`; PostgreSQL
+Flexible Server is `Azure DB for PostgreSQL` / Database / `Relational Databases`; MySQL Flexible
+Server is `Azure DB for MySQL` / Database / `Relational Databases`; Cosmos DB is
 `Cosmos DB` / Database / `NoSQL Databases`; Load Balancer is `Load Balancer` / Network /
 `Application Networking`; NAT Gateway is `Azure NAT Gateway` / Network / `Network Connectivity`;
 Public IP and VPN Gateway are `Virtual Network` / Network / `Network Infrastructure`; Application

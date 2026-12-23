@@ -81,16 +81,12 @@ Run the binary directly. It starts a gRPC server and outputs the port to stdout:
 
 ## Environment Variables
 
-<!-- markdownlint-disable MD013 -->
-
 | Variable | Default | Description |
 | --- | --- | --- |
 | `FINFOCUS_PLUGIN_PORT` | Ephemeral | Fixed port number for the gRPC server |
 | `FINFOCUS_LOG_LEVEL` | info | Log level: trace, debug, info, warn, error |
 | `FINFOCUS_CACHE_TTL` | 24h | Cache TTL (e.g., "10s", "1h", "0s" to disable) |
 | `FINFOCUS_BILLING_ACCOUNT_ID` | empty | FOCUS billing account id used when the request id is empty. Empty leaves the record unset. |
-
-<!-- markdownlint-enable MD013 -->
 
 ### Examples
 
@@ -180,6 +176,8 @@ kill -SIGTERM $PID  # Graceful shutdown, exit code 0
 
 ## Supported Azure Resource Types
 
+<!-- markdownlint-disable MD013 -->
+
 | Resource Type | Azure Service Name | Example SKU |
 | --- | --- | --- |
 | `compute/VirtualMachine` | Virtual Machines | `Standard_B1s` |
@@ -190,6 +188,8 @@ kill -SIGTERM $PID  # Graceful shutdown, exit code 0
 | `web/FunctionApp` | Functions | `Y1` |
 | `containerservice/KubernetesCluster` | Azure Kubernetes Service | `Standard` |
 | `sql/Database` | SQL Database | `GP_Gen5_2` |
+| `database/PostgreSQLFlexibleServer` | Azure Database for PostgreSQL | `GP_Standard_D4ds_v5` |
+| `database/MySQLFlexibleServer` | Azure Database for MySQL | `GP_Standard_D4ds_v5` |
 | `cosmosdb/Account` | Azure Cosmos DB | `400 RU` |
 | `network/LoadBalancer` | Load Balancer | `Standard` |
 | `network/NatGateway` | NAT Gateway | `Standard` |
@@ -198,6 +198,8 @@ kill -SIGTERM $PID  # Graceful shutdown, exit code 0
 | `network/AzureFirewall` | Azure Firewall | `Standard` |
 | `network/BastionHost` | Azure Bastion | `Standard` |
 | `network/VirtualNetworkGateway` | VPN Gateway | `VpnGw1` |
+
+<!-- markdownlint-enable MD013 -->
 
 Resource type matching is case-insensitive. Spot is a Virtual Machine with
 tag `priority=Spot`, or the same `priority` attribute on `EstimateCost`.
@@ -222,9 +224,14 @@ plus optional `data_processed_gb`. Azure Bastion bills `Basic`, `Standard`, and
 `Premium` gateways plus additional `scaleUnits` above 2, and quotes `Developer`
 at 0 without an HTTP call. VPN Gateway bills `Basic`, `VpnGw1`–`VpnGw5`, and
 `VpnGw1AZ`–`VpnGw5AZ` gateways; ExpressRoute, `LocalGateway`, and retired SKUs
-are rejected. Cache for Redis, and
-database servers for PostgreSQL and MySQL are not priced. Virtual machine
-scale sets use the VM meter times `instances`
+are rejected. PostgreSQL Flexible Server and MySQL Flexible Server bill
+compute (whole-size, per-vCore, Burstable BS/v2, M-series, and Confidential
+Compute rows) plus `Premium_LRS` storage (`size_gb`, `storageMb`,
+`storage.sizeGb`, or `storage.storageSizeGB`), doubling compute and storage
+when `highAvailability.mode` is `SameZone` or `ZoneRedundant` (Burstable with
+HA, `PremiumV2_LRS`, and `UltraSSD_LRS` are rejected; Single Server and child
+database resources stay `Unimplemented`). Cache for Redis is not priced.
+Virtual machine scale sets use the VM meter times `instances`
 or `sku.capacity`. Projected cost and pricing specs read each input from
 the descriptor `attributes` first, when the host sends them, then from tags.
 `priority=Regular` is on-demand. A Windows VM with

@@ -216,7 +216,7 @@ func (c *Calculator) EstimateCost(
 	default:
 		kind, classErr := classifyResource(descriptorFromEstimate(req, resourceType))
 		if classErr == nil {
-			classErr = refuseUnknownNetworkInputs(kind, req.GetAttributes())
+			classErr = refuseUnknownEstimateInputs(kind, req.GetAttributes())
 		}
 		if classErr == nil {
 			return c.estimateQuotedCost(ctx, req, resourceType)
