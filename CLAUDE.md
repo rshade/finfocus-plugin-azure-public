@@ -254,6 +254,8 @@ query, err := pricing.MapDescriptorToQuery(desc)
 | `web/FunctionApp` | Functions |
 | `containerservice/KubernetesCluster` | Azure Kubernetes Service |
 | `sql/Database` | SQL Database |
+| `database/PostgreSQLFlexibleServer` | Azure Database for PostgreSQL |
+| `database/MySQLFlexibleServer` | Azure Database for MySQL |
 | `cosmosdb/Account` | Azure Cosmos DB |
 | `network/LoadBalancer` | Load Balancer |
 | `network/NatGateway` | NAT Gateway |
@@ -275,7 +277,7 @@ query, err := pricing.MapDescriptorToQuery(desc)
   accepts `azure-native`, and
   `TestCostRPCs_AzureNativeTokens_SameForBothProviders` checks both providers
   give the same answer. See finfocus-spec PR #614.
-- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, `azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`, `azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, `azure-native:network:PublicIPAddress`, `azure:network/applicationGateway:ApplicationGateway`, `azure-native:network:ApplicationGateway`, `azure:network/firewall:Firewall`, `azure-native:network:AzureFirewall`, `azure:compute/bastionHost:BastionHost`, `azure-native:network:BastionHost`, `azure:network/virtualNetworkGateway:VirtualNetworkGateway`, and `azure-native:network:VirtualNetworkGateway`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
+- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, `azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`, `azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, `azure-native:network:PublicIPAddress`, `azure:network/applicationGateway:ApplicationGateway`, `azure-native:network:ApplicationGateway`, `azure:network/firewall:Firewall`, `azure-native:network:AzureFirewall`, `azure:compute/bastionHost:BastionHost`, `azure-native:network:BastionHost`, `azure:network/virtualNetworkGateway:VirtualNetworkGateway`, `azure-native:network:VirtualNetworkGateway`, `azure:postgresql/flexibleServer:FlexibleServer`, `azure-native:dbforpostgresql:Server`, `azure:mysql/flexibleServer:FlexibleServer`, and `azure-native:dbformysql:Server`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
 - Tag fallback: `Tags["region"]` and `Tags["sku"]` when primary fields empty
 - Primary fields always take precedence over tags
 - Default currency: USD
@@ -691,6 +693,33 @@ DTU, serverless, Business Critical, Hyperscale, and other hardware return
 Benefit applies to provisioned vCore only). The message names the model and
 `AZ-2.7`.
 
+### Flexible Server Cost Estimation
+
+`GetProjectedCost` prices `database/PostgreSQLFlexibleServer` (classic
+`azure:postgresql/flexibleServer:FlexibleServer`, native
+`azure-native:dbforpostgresql:Server`) and `database/MySQLFlexibleServer`
+(classic `azure:mysql/flexibleServer:FlexibleServer`, native
+`azure-native:dbformysql:Server`) in one service query per region
+(`Azure Database for PostgreSQL` or `Azure Database for MySQL`). Sizes accept
+classic tier-prefixed `skuName` (`B_Standard_B1ms`, `GP_Standard_D4ds_v5`,
+`MO_Standard_E4ds_v5`) and native `sku.name` plus `sku.tier` (`Burstable`,
+`GeneralPurpose`, `MemoryOptimized`); tier and family must agree (`B`
+Burstable, `D`/`DC` General Purpose, `E`/`EC`/`M` Memory Optimized). Compute
+matches open `Consumption` `1 Hour` rows whose product starts with
+`Azure Database for PostgreSQL Flex` or `Azure Database for MySQL Flex`
+(whole-word series match plus MySQL `Ddsv4`/`Edsv4` product exceptions,
+confidential `DC`/`EC` isolated to confidential products, Burstable BS matched
+by size name ignoring `Basic`), preferring whole-size rows (never multiplied)
+over per-vCore rows (`1 vCore`/`vCore` times vCores). Storage reads
+`storage.storageSizeGB`, `storage.sizeGb`, `storageMb / 1024`, `size_gb`,
+`sizeGb`, or collapsed `storage` (`Premium_LRS` only; `PremiumV2_LRS` and
+`UltraSSD_LRS` are `InvalidArgument`) and bills `Storage` / `Storage Data
+Stored` (`1 GB/Month`). `highAvailability.mode` `SameZone` or `ZoneRedundant`
+adds `high_availability = compute + storage` (Burstable + HA is
+`InvalidArgument`). FOCUS uses `Azure DB for PostgreSQL` and `Azure DB for
+MySQL` under Database / `Relational Databases`. Near-miss tokens (Single Server
+and child Database tokens) stay `Unimplemented`.
+
 ### Cosmos DB Cost Estimation
 
 `GetProjectedCost` prices `cosmosdb/Account`, including Pulumi
@@ -907,7 +936,7 @@ Carbon is findings only, in `docs/findings/carbon.md`. No estimator is wired.
 ### Manifest files
 
 `manifest.json` and `manifest.yaml` are generated. Their
-`supported_resources["azure"]` lists `SupportedResourceTypes()` (the sixteen
+`supported_resources["azure"]` lists `SupportedResourceTypes()` (the eighteen
 retail-priced types plus the ten zero-cost types) and `specBillingModes()`,
 the modes `specRate` returns (`zero_cost` is omitted from `specBillingModes()`
 because `registry.IsValidManifestBillingMode` in `finfocus-spec` v0.8.8

@@ -14,9 +14,10 @@ reject incomplete or unsupported descriptors with the right error.
 (`compute/VirtualMachine` to `Virtual Machines`, `storage/ManagedDisk` to `Managed Disks`,
 `storage/BlobStorage` to `Storage`), SHALL pass the region and SKU through without normalization
 (`Standard_D2s_v3` stays `Standard_D2s_v3`), and SHALL default the currency to `USD`.
-`SupportedResourceTypes` SHALL list exactly the twenty-six canonical types, sorted:
+`SupportedResourceTypes` SHALL list exactly the twenty-eight canonical types, sorted:
 `authorization/RoleAssignment`, `compute/VirtualMachine`, `containerservice/KubernetesCluster`,
-`core/ResourceGroup`, `cosmosdb/Account`, `managedidentity/UserAssignedIdentity`,
+`core/ResourceGroup`, `cosmosdb/Account`, `database/MySQLFlexibleServer`,
+`database/PostgreSQLFlexibleServer`, `managedidentity/UserAssignedIdentity`,
 `network/ApplicationGateway`, `network/AzureFirewall`, `network/BastionHost`,
 `network/LoadBalancer`, `network/NatGateway`, `network/NetworkInterface`,
 `network/NetworkSecurityGroup`, `network/NetworkSecurityRule`, `network/PublicIPAddress`,
@@ -52,8 +53,10 @@ and Azure Native (`azure-native:`) Pulumi type tokens for every supported type, 
 `azure-native:network:ApplicationGateway`, `azure:network/firewall:Firewall`,
 `azure-native:network:AzureFirewall`, `azure:compute/bastionHost:BastionHost`,
 `azure-native:network:BastionHost`,
-`azure:network/virtualNetworkGateway:VirtualNetworkGateway`, and
-`azure-native:network:VirtualNetworkGateway`. `azure-native:web:WebApp` SHALL be a Function App only when
+`azure:network/virtualNetworkGateway:VirtualNetworkGateway`,
+`azure-native:network:VirtualNetworkGateway`, `azure:postgresql/flexibleServer:FlexibleServer`,
+`azure-native:dbforpostgresql:Server`, `azure:mysql/flexibleServer:FlexibleServer`, and
+`azure-native:dbformysql:Server`. `azure-native:web:WebApp` SHALL be a Function App only when
 tag `kind` is `FunctionApp`; without it, and for `azure-native:networkcloud:VirtualMachine`, the
 classifier SHALL return `Unimplemented`. Per-type Pulumi SKU properties (classic
 `storageAccountType`, `skuName`, `skuTier`, `accountTier` plus `accountReplicationType`, native

@@ -260,11 +260,11 @@ func parseBoundedInt(name, raw string, limit int) (int, error) {
 	return value, nil
 }
 
-// refuseUnknownNetworkInputs rejects an EstimateCost request whose price depends
+// refuseUnknownEstimateInputs rejects an EstimateCost request whose price depends
 // on a value Pulumi does not know yet. The shared resolvers read such a value as
 // not set and would price a default. Inputs the kind does not read are ignored.
-func refuseUnknownNetworkInputs(kind string, attributes *structpb.Struct) error {
-	kindInputs := networkKindInputs(kind)
+func refuseUnknownEstimateInputs(kind string, attributes *structpb.Struct) error {
+	kindInputs := unknownEstimateFields(kind)
 	if kindInputs == nil {
 		return nil
 	}
@@ -283,9 +283,9 @@ const (
 	networkTagSKUTierFlat = "skuTier"
 )
 
-// networkKindInputs lists the inputs, beyond region and SKU, that the quote of a
-// fixed-fee networking kind reads. It is nil for every other kind.
-func networkKindInputs(kind string) []string {
+// unknownEstimateFields lists the inputs, beyond region and SKU, that the quote of a
+// kind reads. It is nil for a kind whose estimate has no unknown-input check.
+func unknownEstimateFields(kind string) []string {
 	switch kind {
 	case kindNATGateway:
 		return []string{"skuName", tagDataProcessedGB, "dataProcessedGb"}
@@ -305,6 +305,12 @@ func networkKindInputs(kind string) []string {
 		return []string{bastionTagScaleUnits, "scale_units"}
 	case kindVPNGateway:
 		return []string{"gatewayType", "type"}
+	case kindPostgreSQLFlex, kindMySQLFlex:
+		return []string{
+			flexTagSKUName, flexTagSKUDotTier,
+			"storage", "storage.storageSizeGB", "storage.sizeGb", "storage.type", "storageMb", tagSizeGB, "sizeGb",
+			"highAvailability", flexTagHAMode,
+		}
 	default:
 		return nil
 	}

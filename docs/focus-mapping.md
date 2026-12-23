@@ -70,13 +70,13 @@ within float noise.
 
 Every other quote uses window hours with ListUnitPrice and ContractedUnitPrice
 unset (0). That includes several meters (AKS with node pools, SQL Database,
-Functions, Cosmos DB, Load Balancer with overage or data, NAT Gateway or Azure
-Firewall with data processed, Application Gateway, Azure Bastion with
-additional scale units), GB-month storage bands, request-unit meters, and zero
-prices (AKS Free control plane, Azure Bastion Developer). A blended hourly rate
-is not a published price, so the record does not claim one. `ValidateFocusRecord`
-compares ContractedCost with unit price × quantity only when both are non-zero,
-and still requires ConsumedQuantity > 0.
+PostgreSQL and MySQL Flexible Server, Functions, Cosmos DB, Load Balancer with
+overage or data, NAT Gateway or Azure Firewall with data processed, Application
+Gateway, Azure Bastion with additional scale units), GB-month storage bands,
+request-unit meters, and zero prices (AKS Free control plane, Azure Bastion
+Developer). A blended hourly rate is not a published price, so the record does
+not claim one. `ValidateFocusRecord` compares ContractedCost with unit price ×
+quantity only when both are non-zero, and still requires ConsumedQuantity > 0.
 
 `ActualCostResult.usage_amount` stays the window hours for every resource,
 including scale sets. The FOCUS ConsumedQuantity counts instance-hours, so a
@@ -101,6 +101,8 @@ queried, not the FOCUS service.
 | Function App (Consumption, Premium) | Functions | Compute | Serverless Compute |
 | AKS | Azure Kubernetes Service | Compute | Containers |
 | SQL Database | Azure SQL Database | Databases | Relational Databases |
+| PostgreSQL Flexible Server | Azure DB for PostgreSQL | Databases | Relational Databases |
+| MySQL Flexible Server | Azure DB for MySQL | Databases | Relational Databases |
 | Cosmos DB | Cosmos DB | Databases | NoSQL Databases |
 | Load Balancer | Load Balancer | Networking | Application Networking |
 | NAT Gateway | Azure NAT Gateway | Networking | Network Connectivity |

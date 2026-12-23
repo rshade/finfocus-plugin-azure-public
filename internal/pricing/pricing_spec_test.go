@@ -51,6 +51,8 @@ type pricingSpecFX struct {
 	sqlCompute   []azureclient.PriceItem
 	sqlStorage   []azureclient.PriceItem
 	sqlLicense   []azureclient.PriceItem
+	postgresFlex []azureclient.PriceItem
+	mysqlFlex    []azureclient.PriceItem
 	cosmos       []azureclient.PriceItem
 	loadBalancer []azureclient.PriceItem
 	natGateway   []azureclient.PriceItem
@@ -60,29 +62,33 @@ type pricingSpecFX struct {
 	bastion      []azureclient.PriceItem
 	vpnGateway   []azureclient.PriceItem
 
-	vmItem         azureclient.PriceItem
-	diskItem       azureclient.PriceItem
-	blobItem       azureclient.PriceItem
-	storageItem    azureclient.PriceItem
-	appItem        azureclient.PriceItem
-	execItem       azureclient.PriceItem
-	gbItem         azureclient.PriceItem
-	vcpuItem       azureclient.PriceItem
-	memoryItem     azureclient.PriceItem
-	aksItem        azureclient.PriceItem
-	nodeItem       azureclient.PriceItem
-	sqlComputeItem azureclient.PriceItem
-	sqlStorageItem azureclient.PriceItem
-	sqlLicenseItem azureclient.PriceItem
-	cosmosRU       azureclient.PriceItem
-	cosmosStored   azureclient.PriceItem
-	lbItem         azureclient.PriceItem
-	natItem        azureclient.PriceItem
-	publicIPItem   azureclient.PriceItem
-	appGatewayItem azureclient.PriceItem
-	firewallItem   azureclient.PriceItem
-	bastionItem    azureclient.PriceItem
-	vpnGatewayItem azureclient.PriceItem
+	vmItem            azureclient.PriceItem
+	diskItem          azureclient.PriceItem
+	blobItem          azureclient.PriceItem
+	storageItem       azureclient.PriceItem
+	appItem           azureclient.PriceItem
+	execItem          azureclient.PriceItem
+	gbItem            azureclient.PriceItem
+	vcpuItem          azureclient.PriceItem
+	memoryItem        azureclient.PriceItem
+	aksItem           azureclient.PriceItem
+	nodeItem          azureclient.PriceItem
+	sqlComputeItem    azureclient.PriceItem
+	sqlStorageItem    azureclient.PriceItem
+	sqlLicenseItem    azureclient.PriceItem
+	pgFlexComputeItem azureclient.PriceItem
+	pgFlexStorageItem azureclient.PriceItem
+	myFlexComputeItem azureclient.PriceItem
+	myFlexStorageItem azureclient.PriceItem
+	cosmosRU          azureclient.PriceItem
+	cosmosStored      azureclient.PriceItem
+	lbItem            azureclient.PriceItem
+	natItem           azureclient.PriceItem
+	publicIPItem      azureclient.PriceItem
+	appGatewayItem    azureclient.PriceItem
+	firewallItem      azureclient.PriceItem
+	bastionItem       azureclient.PriceItem
+	vpnGatewayItem    azureclient.PriceItem
 }
 
 func TestGetPricingSpecEverySupportedType(t *testing.T) {
@@ -506,6 +512,35 @@ func addDataWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSpecWa
 			sqlIncludedRate * pluginsdk.HoursPerMonth,
 		},
 	}
+	wants["database/PostgreSQLFlexibleServer"] = pricingSpecWant{
+		billingMode: specBillingPerHour,
+		unit:        specUnitHour,
+		rate:        fx.pgFlexComputeItem.RetailPrice,
+		hints: map[string]string{
+			"compute": fx.pgFlexComputeItem.UnitOfMeasure,
+			"storage": fx.pgFlexStorageItem.UnitOfMeasure,
+			"size_gb": "GB",
+		},
+		reject: []float64{
+			fx.pgFlexStorageItem.RetailPrice,
+			fx.pgFlexComputeItem.RetailPrice * pluginsdk.HoursPerMonth,
+		},
+	}
+	myFlexRate := fx.myFlexComputeItem.RetailPrice * 4
+	wants["database/MySQLFlexibleServer"] = pricingSpecWant{
+		billingMode: specBillingPerHour,
+		unit:        specUnitHour,
+		rate:        myFlexRate,
+		hints: map[string]string{
+			"compute": fx.myFlexComputeItem.UnitOfMeasure,
+			"storage": fx.myFlexStorageItem.UnitOfMeasure,
+			"size_gb": "GB",
+		},
+		reject: []float64{
+			fx.myFlexStorageItem.RetailPrice,
+			myFlexRate * pluginsdk.HoursPerMonth,
+		},
+	}
 	wants["cosmosdb/Account"] = pricingSpecWant{
 		billingMode: billingModePerRU,
 		unit:        "100 RU/s per hour",
@@ -580,6 +615,28 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 	aks := loadRetailFixture(t, aksFixturePath)
 	sqlCompute, sqlStorage := loadSQLFixtures(t)
 	sqlLicense := loadSQLLicenseFixture(t)
+	postgresFlex := postgresFlexEastUSFixture()
+	mysqlFlex := mysqlFlexEastUSFixture()
+	pgFlexCompute, err := selectFlexCompute(postgresFlex, postgresFlexEngine(), flexServerSpec{
+		size: "Standard_D4ds_v5", shortSize: "D4ds_v5", series: "Ddsv5", tier: flexTierGeneralPurpose, vcores: 4,
+	}, "eastus")
+	if err != nil {
+		t.Fatalf("selectFlexCompute(postgres): %v", err)
+	}
+	pgFlexStorage, err := selectFlexStorage(postgresFlex, postgresFlexEngine())
+	if err != nil {
+		t.Fatalf("selectFlexStorage(postgres): %v", err)
+	}
+	myFlexCompute, err := selectFlexCompute(mysqlFlex, mysqlFlexEngine(), flexServerSpec{
+		size: "Standard_D4ds_v5", shortSize: "D4ds_v5", series: "Ddsv5", tier: flexTierGeneralPurpose, vcores: 4,
+	}, "eastus")
+	if err != nil {
+		t.Fatalf("selectFlexCompute(mysql): %v", err)
+	}
+	myFlexStorage, err := selectFlexStorage(mysqlFlex, mysqlFlexEngine())
+	if err != nil {
+		t.Fatalf("selectFlexStorage(mysql): %v", err)
+	}
 	cosmos := loadRetailFixture(t, cosmosTestFile)
 	loadBalancer := loadRetailFixture(t, loadBalancerFixturePath)
 	natGateway := natGatewayGlobalFixture()
@@ -674,6 +731,8 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		sqlCompute:   sqlCompute.Items,
 		sqlStorage:   sqlStorage.Items,
 		sqlLicense:   sqlLicense.Items,
+		postgresFlex: postgresFlex,
+		mysqlFlex:    mysqlFlex,
 		cosmos:       cosmos.Items,
 		loadBalancer: loadBalancer.Items,
 		natGateway:   natGateway,
@@ -711,7 +770,11 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 			sqlTestMeterStored,
 			sqlTestUnitGBMonth,
 		),
-		sqlLicenseItem: requireSQLLicenseItem(t, sqlLicense.Items, "Global"),
+		sqlLicenseItem:    requireSQLLicenseItem(t, sqlLicense.Items, "Global"),
+		pgFlexComputeItem: pgFlexCompute.item,
+		pgFlexStorageItem: pgFlexStorage,
+		myFlexComputeItem: myFlexCompute.item,
+		myFlexStorageItem: myFlexStorage,
 		cosmosRU: requireCosmosItem(
 			t, cosmos.Items, cosmosTestProduct, cosmosTestSKURU, cosmosTestMeterRU, cosmosTestUnitHour,
 		),
@@ -776,6 +839,10 @@ func pricingSpecItems(filter string, fx pricingSpecFX) []azureclient.PriceItem {
 		return fx.sqlStorage
 	case strings.Contains(filter, sqlTestLicenseProduct):
 		return filterSQLLicenseRegion(filter, fx.sqlLicense)
+	case strings.Contains(filter, postgresServiceName):
+		return fx.postgresFlex
+	case strings.Contains(filter, mysqlServiceName):
+		return fx.mysqlFlex
 	case strings.Contains(filter, "Azure Cosmos DB"):
 		return fx.cosmos
 	case strings.Contains(filter, "Load Balancer") && strings.Contains(filter, "armRegionName eq 'Global'"):

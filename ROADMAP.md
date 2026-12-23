@@ -50,7 +50,7 @@ already owns.
 - [x] [#130](https://github.com/rshade/finfocus-plugin-azure-public/issues/130)
   Price fixed-fee networking: NAT Gateway, public IP, Application
   Gateway, Firewall, Bastion, and VPN Gateway [L]
-- [ ] [#131](https://github.com/rshade/finfocus-plugin-azure-public/issues/131)
+- [x] [#131](https://github.com/rshade/finfocus-plugin-azure-public/issues/131)
   Price PostgreSQL and MySQL Flexible Server [L]
 - [ ] [#132](https://github.com/rshade/finfocus-plugin-azure-public/issues/132)
   Price Azure Redis and Container Registry [M]

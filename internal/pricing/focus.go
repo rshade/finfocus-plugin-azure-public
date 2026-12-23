@@ -20,7 +20,8 @@ const (
 	focusProviderMicrosoft = "Microsoft"
 	// focusVirtualMachines is both a Services.csv ServiceName and a FOCUS 1.3
 	// ServiceSubcategory.
-	focusVirtualMachines = "Virtual Machines"
+	focusVirtualMachines     = "Virtual Machines"
+	focusRelationalDatabases = "Relational Databases"
 	// focusExtServiceCategory and focusExtServiceSubcategory carry the FOCUS
 	// 1.3 category and subcategory when FocusServiceCategory has no value for
 	// them. The x_ prefix is the FOCUS custom-column convention.
@@ -159,7 +160,15 @@ func focusServiceClass(resourceType string, tags map[string]string, sku string) 
 			subcategory: "Storage Platforms",
 		}, nil
 	case isSQLDatabaseResourceType(lower):
-		return focusService{name: "Azure SQL Database", category: database, subcategory: "Relational Databases"}, nil
+		return focusService{name: "Azure SQL Database", category: database, subcategory: focusRelationalDatabases}, nil
+	case isPostgreSQLFlexResourceType(lower):
+		return focusService{
+			name:        "Azure DB for PostgreSQL",
+			category:    database,
+			subcategory: focusRelationalDatabases,
+		}, nil
+	case isMySQLFlexResourceType(lower):
+		return focusService{name: "Azure DB for MySQL", category: database, subcategory: focusRelationalDatabases}, nil
 	case isCosmosAccountResourceType(lower):
 		return focusService{name: "Cosmos DB", category: database, subcategory: "NoSQL Databases"}, nil
 	case isLoadBalancerResourceType(lower):
