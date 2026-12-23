@@ -56,7 +56,7 @@ already owns.
   Price Azure Redis and Container Registry [M]
 - [x] [#133](https://github.com/rshade/finfocus-plugin-azure-public/issues/133)
   Return zero cost for resources with no direct charge [S]
-- [ ] [#134](https://github.com/rshade/finfocus-plugin-azure-public/issues/134)
+- [x] [#134](https://github.com/rshade/finfocus-plugin-azure-public/issues/134)
   Price provisioned Azure AI model deployments [M]
 
 **Licensing and support lifecycle** (the pinned finfocus-spec v0.8.8 has the

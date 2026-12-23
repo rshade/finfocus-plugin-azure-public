@@ -65,11 +65,13 @@ Tested by: TestBuildFocusRecord_FOCUS13Providers_SetsMandatoryNames, TestFocusRe
 
 When a quote is billed by one positive meter whose monthly total is that price times its count,
 the record SHALL use the meter unit: `1 Hour` and `1 Hours` map to `Hours` with quantity equal to
-window hours times the count; `1/Day` maps to `Units/Day` with quantity equal to window hours
-divided by 24; `1/Month` maps to `Units/Month` and `1 Month` to `Months` with
-quantity equal to window hours divided by 730. The list and contracted unit prices SHALL be the
-meter price. Every other quote (several meters, a zero price, a total that is not the meter, a
-`1 GB/Month` or `1/Hour` unit, or no meters) SHALL use window `Hours` with both unit prices unset.
+window hours times the count; `1/Hour` maps to `Units/Hour` with quantity equal to window hours
+times the count for provisioned Azure AI model deployments (`provisioned_units`) only; `1/Day` maps
+to `Units/Day` with quantity equal to window hours divided by 24; `1/Month` maps to `Units/Month`
+and `1 Month` to `Months` with quantity equal to window hours divided by 730. The list and
+contracted unit prices SHALL be the meter price. Every other quote (several meters, a zero price, a
+total that is not the meter, a `1 GB/Month` unit, a non-AI `1/Hour` unit such as Cosmos DB or
+Application Gateway, or no meters) SHALL use window `Hours` with both unit prices unset.
 Pricing and consumed quantity SHALL be equal and exact (24 hours is exactly 24).
 
 #### Scenario: Scale set of three
@@ -95,9 +97,10 @@ blob storage are `Storage Accounts` / Storage / `Storage Platforms`; Function Ap
 are `Functions` / Compute / `Serverless Compute`; AKS is `Azure Kubernetes Service` / Compute /
 `Containers`; SQL is `Azure SQL Database` / Database / `Relational Databases`; PostgreSQL
 Flexible Server is `Azure DB for PostgreSQL` / Database / `Relational Databases`; MySQL Flexible
-Server is `Azure DB for MySQL` / Database / `Relational Databases`; Azure Cache for Redis and Azure
-Managed Redis are `Azure Cache for Redis` / Database / `Caching`; Azure Container Registry is
-`Azure Container Registry` / Compute / `Containers`; Cosmos DB is
+Server is `Azure DB for MySQL` / Database / `Relational Databases`; Azure Cache for Redis and Azure Managed Redis are `Azure Cache for Redis` / Database / `Caching`;
+Azure Container Registry is `Azure Container Registry` / Compute / `Containers`; provisioned Azure
+AI model deployments (`cognitiveservices/Deployment`) are `Azure AI Services` / AI and Machine
+Learning (`FOCUS_SERVICE_CATEGORY_MACHINE_LEARNING`) / `AI Platforms`; Cosmos DB is
 `Cosmos DB` / Database / `NoSQL Databases`; Load Balancer is `Load Balancer` / Network /
 `Application Networking`; NAT Gateway is `Azure NAT Gateway` / Network / `Network Connectivity`;
 Public IP and VPN Gateway are `Virtual Network` / Network / `Network Infrastructure`; Application

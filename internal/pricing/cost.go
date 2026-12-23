@@ -348,8 +348,31 @@ func (c *Calculator) quoteResourceWithOptions(
 		return c.quoteManagedRedis(ctx, resource, taskID)
 	case kindContainerRegistry:
 		return c.quoteContainerRegistry(ctx, resource, taskID)
+	case kindAIDeployment:
+		return c.quoteAIDeployment(ctx, resource, taskID)
 	case kindCosmosDB:
 		return c.quoteCosmosDB(ctx, resource, taskID)
+	case kindLoadBalancer, kindNATGateway, kindPublicIP,
+		kindAppGateway, kindFirewall, kindBastion, kindVPNGateway:
+		return c.quoteNetworkResource(ctx, kind, resource, taskID)
+	case kindZeroCost:
+		return quoteZeroCost(resource)
+	default:
+		return monthlyQuote{}, status.Errorf(
+			codes.Unimplemented,
+			"unsupported resource type: %s",
+			resource.GetResourceType(),
+		)
+	}
+}
+
+func (c *Calculator) quoteNetworkResource(
+	ctx context.Context,
+	kind string,
+	resource *finfocusv1.ResourceDescriptor,
+	taskID string,
+) (monthlyQuote, error) {
+	switch kind {
 	case kindLoadBalancer:
 		return c.quoteLoadBalancer(ctx, resource, taskID)
 	case kindNATGateway:
@@ -364,8 +387,6 @@ func (c *Calculator) quoteResourceWithOptions(
 		return c.quoteBastion(ctx, resource, taskID)
 	case kindVPNGateway:
 		return c.quoteVPNGateway(ctx, resource, taskID)
-	case kindZeroCost:
-		return quoteZeroCost(resource)
 	default:
 		return monthlyQuote{}, status.Errorf(
 			codes.Unimplemented,

@@ -40,7 +40,8 @@ Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFuncti
 The spec SHALL use these billing modes and units:
 
 - Virtual machine, App Service plan, AKS control plane, SQL compute, PostgreSQL and MySQL
-  Flexible Server compute, Azure Cache for Redis, Azure Managed Redis, Load Balancer included-rules
+  Flexible Server compute, Azure Cache for Redis, Azure Managed Redis, provisioned Azure AI model
+  deployments (`cognitiveservices/Deployment`, at `units * rate`), Load Balancer included-rules
   meter, NAT Gateway, Public IP, Application Gateway, Azure Firewall, Azure Bastion, and VPN
   Gateway: `per_hour`, unit `hour`.
 - Azure Container Registry: `per_day`, unit `day` (wins over the storage meter).
@@ -86,7 +87,8 @@ SQL, PostgreSQL and MySQL Flexible Server, Container Registry, and Cosmos; `shar
 and `replicasPerPrimary` (`count`) for Azure Cache for Redis; `workerCount` (`count`) for App Service plans; `rule_count` (`count`) and
 `data_processed_gb` (`GB`) for Load Balancer, NAT Gateway, and Azure Firewall; `sku.capacity`
 (`count`) and `autoscaleConfiguration.minCapacity` (`count`) for Application Gateway; `scaleUnits`
-(`count`) for Azure Bastion; `ru_per_second` (`RU/s`) for Cosmos;
+(`count`) for Azure Bastion; `sku.capacity` (`count`) for provisioned Azure AI model deployments;
+`ru_per_second` (`RU/s`) for Cosmos;
 `vcpu_count` (`vCPU`) and `memory_gib` (`GiB`) for Premium Functions; and
 `agentPoolProfiles.N.count` (`count`) for AKS (or `node_pool_N_count` when `node_pool_N_*`
 override tags were used). For SQL Database, `sql_license` (`1 Hour`) SHALL be listed separately

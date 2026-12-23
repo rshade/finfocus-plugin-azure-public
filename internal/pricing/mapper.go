@@ -33,6 +33,7 @@ var canonicalResourceTypes = map[string]string{
 	redisCacheSegment:             canonicalRedisCache,
 	managedRedisSegment:           canonicalManagedRedis,
 	acrSegment:                    canonicalContainerRegistry,
+	aiDeploymentSegment:           canonicalAIDeployment,
 	cosmosAccountSegment:          canonicalCosmosAccount,
 	loadBalancerSegment:           canonicalLoadBalancer,
 	natGatewaySegment:             canonicalNATGateway,
@@ -103,6 +104,9 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 	mapped, ok := resolveMappedResource(normalizedType, desc.GetTags())
 	if !ok {
 		return nil, fmt.Errorf("unsupported resource type: %s: %w", desc.GetResourceType(), ErrUnsupportedResourceType)
+	}
+	if mapped.kind == kindAIDeployment {
+		return mapAIDeploymentQuery(desc)
 	}
 
 	// Resolve fields with tag fallback.
@@ -203,6 +207,8 @@ func recognizePricedKind(lower string, tags map[string]string) (string, bool) {
 		return kindManagedRedis, true
 	case isContainerRegistryResourceType(lower):
 		return kindContainerRegistry, true
+	case isAIDeploymentResourceType(lower):
+		return kindAIDeployment, true
 	case isCosmosAccountResourceType(lower):
 		return kindCosmosDB, true
 	case isLoadBalancerResourceType(lower):
@@ -248,6 +254,8 @@ func serviceNameForKind(kind string) string {
 		return redisServiceName
 	case kindContainerRegistry:
 		return acrServiceName
+	case kindAIDeployment:
+		return aiDeploymentServiceName
 	case kindCosmosDB:
 		return cosmosServiceName
 	case kindLoadBalancer:

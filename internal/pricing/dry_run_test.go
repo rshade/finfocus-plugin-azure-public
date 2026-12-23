@@ -492,6 +492,16 @@ func dryRunDescriptors() map[string]*finfocusv1.ResourceDescriptor {
 			Region:       "eastus",
 			Sku:          "Premium",
 		},
+		"cognitiveservices/Deployment": {
+			Provider:     "azure",
+			ResourceType: "cognitiveservices/Deployment",
+			Region:       "eastus",
+			Sku:          "ProvisionedManaged",
+			Tags: map[string]string{
+				"sku.capacity": "10",
+				"model.format": "OpenAI",
+			},
+		},
 		"cosmosdb/Account": {
 			Provider:     "azure",
 			ResourceType: "cosmosdb/Account",

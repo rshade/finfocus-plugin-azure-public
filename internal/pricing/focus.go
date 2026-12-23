@@ -18,6 +18,7 @@ import (
 const (
 	focusUnitHours         = "Hours"
 	focusUnitMonths        = "Months"
+	focusUnitUnitsPerHour  = "Units/Hour"
 	focusUnitUnitsPerDay   = "Units/Day"
 	focusUnitUnitsPerMonth = "Units/Month"
 	focusHoursPerDay       = 24.0
@@ -177,52 +178,39 @@ func focusServiceClass(resourceType string, tags map[string]string, sku string) 
 		return focusService{name: "Azure Cache for Redis", category: database, subcategory: "Caching"}, nil
 	case isContainerRegistryResourceType(lower):
 		return focusService{name: "Azure Container Registry", category: compute, subcategory: "Containers"}, nil
+	case isAIDeploymentResourceType(lower):
+		return focusService{
+			name:        "Azure AI Services",
+			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_MACHINE_LEARNING,
+			subcategory: "AI Platforms",
+		}, nil
 	case isCosmosAccountResourceType(lower):
 		return focusService{name: "Cosmos DB", category: database, subcategory: "NoSQL Databases"}, nil
-	case isLoadBalancerResourceType(lower):
-		return focusService{
-			name:        "Load Balancer",
-			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
-			subcategory: "Application Networking",
-		}, nil
-	case isNATGatewayResourceType(lower):
-		return focusService{
-			name:        "Azure NAT Gateway",
-			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
-			subcategory: "Network Connectivity",
-		}, nil
-	case isPublicIPResourceType(lower):
-		return focusService{
-			name:        "Virtual Network",
-			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
-			subcategory: "Network Infrastructure",
-		}, nil
-	case isAppGatewayResourceType(lower):
-		return focusService{
-			name:        "Application Gateway",
-			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
-			subcategory: "Application Networking",
-		}, nil
-	case isFirewallResourceType(lower):
-		return focusService{
-			name:        "Azure Firewall",
-			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
-			subcategory: "Network Security",
-		}, nil
-	case isBastionResourceType(lower):
-		return focusService{
-			name:        "Azure Bastion",
-			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
-			subcategory: "Network Security",
-		}, nil
-	case isVPNGatewayResourceType(lower):
-		return focusService{
-			name:        "Virtual Network",
-			category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
-			subcategory: "Network Infrastructure",
-		}, nil
 	default:
+		if netService, ok := focusNetworkServiceClass(lower); ok {
+			return netService, nil
+		}
 		return focusService{}, fmt.Errorf("unsupported resource type: %s: %w", resourceType, ErrUnsupportedResourceType)
+	}
+}
+
+func focusNetworkServiceClass(lower string) (focusService, bool) {
+	network := finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK
+	switch {
+	case isLoadBalancerResourceType(lower):
+		return focusService{name: "Load Balancer", category: network, subcategory: "Application Networking"}, true
+	case isNATGatewayResourceType(lower):
+		return focusService{name: "Azure NAT Gateway", category: network, subcategory: "Network Connectivity"}, true
+	case isPublicIPResourceType(lower), isVPNGatewayResourceType(lower):
+		return focusService{name: "Virtual Network", category: network, subcategory: "Network Infrastructure"}, true
+	case isAppGatewayResourceType(lower):
+		return focusService{name: "Application Gateway", category: network, subcategory: "Application Networking"}, true
+	case isFirewallResourceType(lower):
+		return focusService{name: "Azure Firewall", category: network, subcategory: "Network Security"}, true
+	case isBastionResourceType(lower):
+		return focusService{name: "Azure Bastion", category: network, subcategory: "Network Security"}, true
+	default:
+		return focusService{}, false
 	}
 }
 
@@ -251,6 +239,10 @@ func focusPricingBasis(meters []quoteMeter, monthly, hours float64) (float64, st
 	case "1 hour", "1 hours":
 		if sameAmount(monthly, meter.price*pluginsdk.HoursPerMonth*count) {
 			return hours * count, focusUnitHours, meter.price
+		}
+	case "1/hour":
+		if meter.key == aiDeploymentComponentUnits && sameAmount(monthly, meter.price*pluginsdk.HoursPerMonth*count) {
+			return hours * count, focusUnitUnitsPerHour, meter.price
 		}
 	case "1/day":
 		if sameAmount(monthly, meter.price*estimation.DaysPerMonth*count) {

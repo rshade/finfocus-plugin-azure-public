@@ -260,6 +260,7 @@ query, err := pricing.MapDescriptorToQuery(desc)
 | `cache/Redis` | Redis Cache |
 | `cache/ManagedRedis` | Redis Cache |
 | `containerregistry/Registry` | Container Registry |
+| `cognitiveservices/Deployment` | Foundry Models |
 | `cosmosdb/Account` | Azure Cosmos DB |
 | `network/LoadBalancer` | Load Balancer |
 | `network/NatGateway` | NAT Gateway |
@@ -281,7 +282,7 @@ query, err := pricing.MapDescriptorToQuery(desc)
   accepts `azure-native`, and
   `TestCostRPCs_AzureNativeTokens_SameForBothProviders` checks both providers
   give the same answer. See finfocus-spec PR #614.
-- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, `azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`, `azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, `azure-native:network:PublicIPAddress`, `azure:network/applicationGateway:ApplicationGateway`, `azure-native:network:ApplicationGateway`, `azure:network/firewall:Firewall`, `azure-native:network:AzureFirewall`, `azure:compute/bastionHost:BastionHost`, `azure-native:network:BastionHost`, `azure:network/virtualNetworkGateway:VirtualNetworkGateway`, `azure-native:network:VirtualNetworkGateway`, `azure:postgresql/flexibleServer:FlexibleServer`, `azure-native:dbforpostgresql:Server`, `azure:mysql/flexibleServer:FlexibleServer`, `azure-native:dbformysql:Server`, `azure:redis/cache:Cache`, `azure-native:cache:Redis`, `azure-native:redis:Redis`, `azure:managedredis/managedRedis:ManagedRedis`, `azure-native:cache:RedisEnterprise`, `azure-native:redisenterprise:RedisEnterprise`, `azure:containerservice/registry:Registry`, and `azure-native:containerregistry:Registry`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
+- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, `azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`, `azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, `azure-native:network:PublicIPAddress`, `azure:network/applicationGateway:ApplicationGateway`, `azure-native:network:ApplicationGateway`, `azure:network/firewall:Firewall`, `azure-native:network:AzureFirewall`, `azure:compute/bastionHost:BastionHost`, `azure-native:network:BastionHost`, `azure:network/virtualNetworkGateway:VirtualNetworkGateway`, `azure-native:network:VirtualNetworkGateway`, `azure:postgresql/flexibleServer:FlexibleServer`, `azure-native:dbforpostgresql:Server`, `azure:mysql/flexibleServer:FlexibleServer`, `azure-native:dbformysql:Server`, `azure:redis/cache:Cache`, `azure-native:cache:Redis`, `azure-native:redis:Redis`, `azure:managedredis/managedRedis:ManagedRedis`, `azure-native:cache:RedisEnterprise`, `azure-native:redisenterprise:RedisEnterprise`, `azure:containerservice/registry:Registry`, `azure-native:containerregistry:Registry`, `azure:cognitive/deployment:Deployment`, and `azure-native:cognitiveservices:Deployment`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
 - Tag fallback: `Tags["region"]` and `Tags["sku"]` when primary fields empty
 - Primary fields always take precedence over tags
 - Default currency: USD
@@ -762,6 +763,33 @@ Global fallback) using `selectExactMeter`.
   `Azure Cache for Redis` / Database / `Caching`. Near-miss child tokens stay
   `Unimplemented`.
 
+### Provisioned AI Model Deployment Cost Estimation
+
+`GetProjectedCost` prices `cognitiveservices/Deployment` (classic
+`azure:cognitive/deployment:Deployment`, native
+`azure-native:cognitiveservices:Deployment`) under service `Foundry Models`,
+querying by `ServiceName`, `ProductName`, and `SkuName` in one page. It accepts
+`GlobalProvisionedManaged` (`Provisioned Managed Global`),
+`DataZoneProvisionedManaged` (`Provisioned Managed Data Zone`), and
+`ProvisionedManaged` (`Provisioned Managed Regional`), positive integer
+`sku.capacity` / `capacity` up to `1,000,000`, and dotted `model.format` /
+`properties.model.format` (`OpenAI`, `DeepSeek`, `Meta`, `Mistral AI`, `xAI`,
+and `Microsoft` with `MAI-*` `model.name`). Pay-per-token tiers (`Standard`,
+`GlobalStandard`, `DataZoneStandard`, `GlobalBatch`, `DataZoneBatch`,
+`DeveloperTier`) and unlisted providers return `InvalidArgument`. Because a
+deployment has no Pulumi `location`, `GlobalProvisionedManaged` queries without
+a region when omitted (pricing if all matching rows share price and currency,
+else `InvalidArgument` asking for a region), whereas data zone and regional
+deployments require a region and fail without an HTTP call starting with
+`missing required fields: region`. Monthly cost is `units * rate * 730` under
+component `provisioned_units`, `GetPricingSpec` reports `per_hour` / `hour` at
+`units * rate` with hint `sku.capacity`, and FOCUS classifies under
+`Azure AI Services` / AI and Machine Learning / `AI Platforms` using
+`Units/Hour` (`hours * units`, meter unit price) for `provisioned_units` only
+(Cosmos DB and Application Gateway `1/Hour` records stay `Hours` with unit
+price 0). Near-miss tokens (`Account`, `AIServices`, `CommitmentPlan`,
+`OnlineDeployment`, `EndpointDeployment`) stay `Unimplemented`.
+
 ### Cosmos DB Cost Estimation
 
 `GetProjectedCost` prices `cosmosdb/Account`, including Pulumi
@@ -932,8 +960,9 @@ customer's issuer is the partner. Contracted cost equals list cost.
 
 A quote billed by one positive meter, whose monthly total is that price times
 its count, uses the meter's unit from finops-toolkit PricingUnits.csv:
-`1 Hour` and `1 Hours` are `Hours`, `1/Day` is `Units/Day`, `1/Month` is `Units/Month`, and `1 Month`
-is `Months`. The quantity is counted (window hours times instances, window days, or window
+`1 Hour` and `1 Hours` are `Hours`, `1/Hour` is `Units/Hour` (for provisioned
+AI deployments only), `1/Day` is `Units/Day`, `1/Month` is `Units/Month`, and `1 Month`
+is `Months`. The quantity is counted (window hours times instances or units, window days, or window
 months), not divided out of the cost, so 24 hours is exactly 24. Every other
 quote uses window `Hours` with both unit prices unset. `usage_amount` stays
 window hours, while a scale set's FOCUS consumed quantity is instance-hours.
@@ -978,7 +1007,7 @@ Carbon is findings only, in `docs/findings/carbon.md`. No estimator is wired.
 ### Manifest files
 
 `manifest.json` and `manifest.yaml` are generated. Their
-`supported_resources["azure"]` lists `SupportedResourceTypes()` (the twenty-one
+`supported_resources["azure"]` lists `SupportedResourceTypes()` (the twenty-two
 retail-priced types plus the ten zero-cost types) and `specBillingModes()`,
 the modes `specRate` returns (`zero_cost` is omitted from `specBillingModes()`
 because `registry.IsValidManifestBillingMode` in `finfocus-spec` v0.8.8

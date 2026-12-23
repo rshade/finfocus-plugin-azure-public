@@ -12,9 +12,10 @@ API.
 
 `Supports` SHALL return `supported=true` for a descriptor with provider `azure`, a supported type,
 a region, and a SKU, including when the SKU is only in `attributes` (native SQL `sku.name` plus
-`sku.capacity`). For zero-cost types without a paid setting
-(see the `zero-cost` spec), `Supports` SHALL return `supported=true` without a
-region or SKU.
+`sku.capacity`). For `cognitiveservices/Deployment` with `GlobalProvisionedManaged`, `sku.capacity`,
+and an accepted `model.format`, `Supports` SHALL return `supported=true` without a region. For
+zero-cost types without a paid setting (see the `zero-cost` spec), `Supports` SHALL return
+`supported=true` without a region or SKU.
 
 #### Scenario: Managed disk
 
@@ -105,8 +106,9 @@ Tested by: TestHandleDryRunUnsupported, TestHandleDryRun_EmptyProviderOtherCloud
 When the descriptor provider is empty, `DryRun` SHALL infer provider `azure` from an `azure:` or
 `azure-native:` token or a bare canonical type, so the type-only request that
 `finfocus plugin inspect <plugin> <type>` sends is a supported type with field mappings and a
-configuration error naming `region` for retail-priced types, or configuration-valid with no errors
-for zero-cost types.
+configuration error naming the required identity fields (naming `region` for regional retail-priced
+types, or `sku`, `sku.capacity`, and `model.format` for `cognitiveservices/Deployment`), or
+configuration-valid with no errors for zero-cost types.
 
 #### Scenario: plugin inspect request
 
