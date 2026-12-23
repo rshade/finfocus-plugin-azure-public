@@ -27,6 +27,7 @@ ROOT="$(git rev-parse --show-toplevel)"
 FIXTURE_DIR="$ROOT/internal/pricing/testdata/terraform-real"
 NAME="terraform-fixtures-$$"
 WORK_DIR="$(mktemp -d)"
+OUT_DIR="$WORK_DIR/out"
 
 cleanup() {
     docker rm -f "$NAME" >/dev/null 2>&1 || true
@@ -69,14 +70,17 @@ grep -o "^resource \"[a-z_]*\" \"[a-z_]*\"" main.tf | grep -v scale_set \
 terraform apply -no-color -auto-approve $(cat targets)
 '
 
-jq . "$WORK_DIR/plan.json" > "$FIXTURE_DIR/plan.json"
-cp "$WORK_DIR/.terraform.lock.hcl" "$FIXTURE_DIR/"
+# Build every file here first, so a failure leaves the committed set untouched.
+mkdir -p "$OUT_DIR/state"
+jq . "$WORK_DIR/plan.json" > "$OUT_DIR/plan.json"
+cp "$WORK_DIR/.terraform.lock.hcl" "$OUT_DIR/"
 
 for file in "$FIXTURE_DIR"/state/*.tfstate; do
     type="$(basename "$file" .tfstate)"
+    out="$OUT_DIR/state/$type.tfstate"
     case "$type" in
     *_scale_set)
-        jq --arg type "$type" -f "$FIXTURE_DIR/state.jq" "$FIXTURE_DIR/plan.json" > "$file"
+        jq --arg type "$type" -f "$FIXTURE_DIR/state.jq" "$OUT_DIR/plan.json" > "$out"
         ;;
     *)
         # The emulator's keys and connection strings are fake, but secret
@@ -88,8 +92,10 @@ for file in "$FIXTURE_DIR"/state/*.tfstate; do
                     and (.key | test("password|secret|_key$|connection_string|certificate|kube_config"))
                 then .value = "redacted" else . end) else . end)
             | if .resources == [] then error("no applied \($type)") else . end
-        ' "$WORK_DIR/terraform.tfstate" > "$file"
+        ' "$WORK_DIR/terraform.tfstate" > "$out"
         ;;
     esac
 done
+
+cp -R "$OUT_DIR/." "$FIXTURE_DIR/"
 echo "Wrote ${FIXTURE_DIR#"$ROOT"/}"
