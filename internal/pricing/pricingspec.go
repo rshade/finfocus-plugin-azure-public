@@ -15,6 +15,7 @@ import (
 const (
 	pricingSpecTask       = "AZ-2.11"
 	billingModePerHour    = "per_hour"
+	billingModePerDay     = "per_day"
 	billingModePerGBMonth = "per_gb_month"
 	billingModePerMonth   = "per_month"
 	billingModePerSecond  = "per_second"
@@ -28,6 +29,7 @@ const (
 	billingModeZeroCost    = "zero_cost"
 	billingModeNone        = "not_implemented"
 	specUnitHourName       = "hour"
+	specUnitDayName        = "day"
 	specUnitGBMonthName    = "GB-month"
 	specUnitMonthName      = "Month"
 	specUnitGBSecond       = "GB-second"
@@ -107,6 +109,9 @@ func pricingSpecFromQuote(quote monthlyQuote) *finfocusv1.PricingSpec {
 	}
 	meters := metersForSpec(quote)
 	mode, unit, rate := specRate(meters)
+	if quote.specRateFromUnitPrice {
+		rate = quote.unitPrice
+	}
 	return &finfocusv1.PricingSpec{
 		Provider:     providerAzure,
 		ResourceType: quote.resourceType,
@@ -143,6 +148,7 @@ func metersForSpec(quote monthlyQuote) []quoteMeter {
 func specBillingModes() []string {
 	return []string{
 		billingModePerDataGB,
+		billingModePerDay,
 		billingModePerGBMonth,
 		billingModePerHour,
 		billingModePerMonth,
@@ -178,6 +184,9 @@ func specRate(meters []quoteMeter) (string, string, float64) {
 			rate += license.price * count
 		}
 		return billingModePerHour, specUnitHourName, rate
+	}
+	if daily, ok := firstMatchingMeter(meters, isDayMeter); ok {
+		return billingModePerDay, specUnitDayName, daily.price
 	}
 	if stored, ok := firstMatchingMeter(meters, isStorageMeter); ok {
 		return billingModePerGBMonth, specUnitGBMonthName, stored.price
@@ -242,6 +251,10 @@ func isHourMeter(meter quoteMeter) bool {
 	default:
 		return false
 	}
+}
+
+func isDayMeter(meter quoteMeter) bool {
+	return strings.EqualFold(strings.TrimSpace(meter.unit), acrUnitPerDay)
 }
 
 func isStorageMeter(meter quoteMeter) bool {
@@ -364,6 +377,21 @@ func kindAssumptions(kind string, quote monthlyQuote) []string {
 				"doubles compute and storage; extra IOPS, throughput, performance tiers, backup storage, " +
 				"read replicas, and extended support are not included",
 		}
+	case kindRedisCache:
+		return []string{
+			"Rate is the hourly cost of the running cache (shards and additional replicas included)",
+		}
+	case kindManagedRedis:
+		return []string{
+			"Rate is the hourly cost of the running Managed Redis nodes " +
+				"(two nodes when high availability is enabled, one node when disabled)",
+		}
+	case kindContainerRegistry:
+		return []string{
+			"Monthly cost uses 730/24 days per month; rate is the daily registry unit; " +
+				"storage above the tier's included GB bills per GB-month; " +
+				"build tasks, geo-replication, and data transfer are not included",
+		}
 	case kindCosmosDB:
 		return cosmosAssumptions(quote)
 	case kindLoadBalancer:
@@ -482,8 +510,11 @@ func usageInputs(kind string, quote monthlyQuote) [][2]string {
 		if isVirtualMachineScaleSetResourceType(strings.ToLower(quote.resourceType)) {
 			return [][2]string{{"instances", hintUnitCount}}
 		}
-	case kindDisk, kindBlob, kindStorageAccount, kindSQLDatabase, kindPostgreSQLFlex, kindMySQLFlex:
+	case kindDisk, kindBlob, kindStorageAccount, kindSQLDatabase,
+		kindPostgreSQLFlex, kindMySQLFlex, kindContainerRegistry:
 		return [][2]string{{tagSizeGB, hintUnitGB}}
+	case kindRedisCache:
+		return [][2]string{{redisTagShardCount, hintUnitCount}, {redisTagReplicasPrimary, hintUnitCount}}
 	case kindAppServicePlan:
 		return [][2]string{{tagWorkerCount, hintUnitCount}}
 	case kindFunctionApp:

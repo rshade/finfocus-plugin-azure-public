@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/rshade/finfocus-plugin-azure-public/internal/azureclient"
+	"github.com/rshade/finfocus-plugin-azure-public/internal/estimation"
 )
 
 func TestGetActualCostFocusRecordOverGRPC(t *testing.T) {
@@ -415,7 +416,10 @@ func TestFocusEmptyCurrency(t *testing.T) {
 
 func focusCategoryCases() map[string]finfocusv1.FocusServiceCategory {
 	return map[string]finfocusv1.FocusServiceCategory{
+		"cache/ManagedRedis":                 finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
+		"cache/Redis":                        finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"compute/VirtualMachine":             finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
+		"containerregistry/Registry":         finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"containerservice/KubernetesCluster": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"cosmosdb/Account":                   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"database/MySQLFlexibleServer":       finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
@@ -650,6 +654,14 @@ func TestFocusPricingBasis_Quotes_ReturnMeterOrWindowBasis(t *testing.T) {
 			wantQty:   hours * 3,
 			wantUnit:  focusUnitHours,
 			wantPrice: vmHourly,
+		},
+		{
+			name:      "per day meter bills units per day",
+			meters:    []quoteMeter{{key: acrComponentRegistry, price: 1.6666, unit: "1/Day"}},
+			monthly:   1.6666 * estimation.DaysPerMonth,
+			wantQty:   hours / 24.0,
+			wantUnit:  focusUnitUnitsPerDay,
+			wantPrice: 1.6666,
 		},
 		{
 			name:      "per month meter bills units per month",
@@ -906,6 +918,30 @@ func TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping(t *testing
 				subcategory: "Network Infrastructure",
 			},
 		},
+		{
+			resourceType: "cache/Redis",
+			want: focusService{
+				name:        "Azure Cache for Redis",
+				category:    database,
+				subcategory: "Caching",
+			},
+		},
+		{
+			resourceType: "cache/ManagedRedis",
+			want: focusService{
+				name:        "Azure Cache for Redis",
+				category:    database,
+				subcategory: "Caching",
+			},
+		},
+		{
+			resourceType: "containerregistry/Registry",
+			want: focusService{
+				name:        "Azure Container Registry",
+				category:    compute,
+				subcategory: "Containers",
+			},
+		},
 	}
 
 	covered := map[string]bool{}
@@ -1046,6 +1082,7 @@ func focus13SubcategoryParents() map[string]finfocusv1.FocusServiceCategory {
 		"Storage Platforms":      finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_STORAGE,
 		"Relational Databases":   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"NoSQL Databases":        finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
+		"Caching":                finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"Application Networking": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"Network Connectivity":   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"Network Infrastructure": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,

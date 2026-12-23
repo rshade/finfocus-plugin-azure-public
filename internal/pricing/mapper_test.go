@@ -379,7 +379,10 @@ func TestSupportedResourceTypes(t *testing.T) {
 	types := SupportedResourceTypes()
 	expected := []string{
 		"authorization/RoleAssignment",
+		"cache/ManagedRedis",
+		"cache/Redis",
 		"compute/VirtualMachine",
+		"containerregistry/Registry",
 		"containerservice/KubernetesCluster",
 		"core/ResourceGroup",
 		"cosmosdb/Account",

@@ -206,6 +206,7 @@ func TestSpecRate_EveryBranch_ReturnsListedBillingMode(t *testing.T) {
 			want:   billingModePerVCPUHour,
 		},
 		{name: "hourly", meters: []quoteMeter{{unit: appServiceUnitHour}}, want: billingModePerHour},
+		{name: "daily", meters: []quoteMeter{{unit: acrUnitPerDay}}, want: billingModePerDay},
 		{name: "storage", meters: []quoteMeter{{unit: storageUnitGBMonth}}, want: billingModePerGBMonth},
 		{name: "monthly", meters: []quoteMeter{{unit: "1/Month"}}, want: billingModePerMonth},
 		{name: "processed data", meters: []quoteMeter{{unit: loadBalancerUnitData}}, want: billingModePerDataGB},

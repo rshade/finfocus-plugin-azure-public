@@ -8,6 +8,8 @@ import (
 
 	"github.com/rshade/finfocus-spec/sdk/go/pluginsdk"
 	finfocusv1 "github.com/rshade/finfocus-spec/sdk/go/proto/finfocus/v1"
+
+	"github.com/rshade/finfocus-plugin-azure-public/internal/estimation"
 )
 
 // FOCUS Unit Format values and the FOCUS 1.3 provider name for Azure. The
@@ -16,7 +18,9 @@ import (
 const (
 	focusUnitHours         = "Hours"
 	focusUnitMonths        = "Months"
+	focusUnitUnitsPerDay   = "Units/Day"
 	focusUnitUnitsPerMonth = "Units/Month"
+	focusHoursPerDay       = 24.0
 	focusProviderMicrosoft = "Microsoft"
 	// focusVirtualMachines is both a Services.csv ServiceName and a FOCUS 1.3
 	// ServiceSubcategory.
@@ -169,6 +173,10 @@ func focusServiceClass(resourceType string, tags map[string]string, sku string) 
 		}, nil
 	case isMySQLFlexResourceType(lower):
 		return focusService{name: "Azure DB for MySQL", category: database, subcategory: focusRelationalDatabases}, nil
+	case isRedisCacheResourceType(lower) || isManagedRedisResourceType(lower):
+		return focusService{name: "Azure Cache for Redis", category: database, subcategory: "Caching"}, nil
+	case isContainerRegistryResourceType(lower):
+		return focusService{name: "Azure Container Registry", category: compute, subcategory: "Containers"}, nil
 	case isCosmosAccountResourceType(lower):
 		return focusService{name: "Cosmos DB", category: database, subcategory: "NoSQL Databases"}, nil
 	case isLoadBalancerResourceType(lower):
@@ -229,26 +237,32 @@ func focusServiceClass(resourceType string, tags map[string]string, sku string) 
 // published price. ValidateFocusRecord only checks ContractedCost against
 // unit price times quantity when both are non-zero.
 func focusPricingBasis(meters []quoteMeter, monthly, hours float64) (float64, string, float64) {
-	if len(meters) == 1 && meters[0].price > 0 && monthly > 0 {
-		meter := meters[0]
-		count := meter.count
-		if count == 0 {
-			count = 1
+	if len(meters) != 1 || meters[0].price <= 0 || monthly <= 0 {
+		return hours, focusUnitHours, 0
+	}
+	meter := meters[0]
+	count := meter.count
+	if count == 0 {
+		count = 1
+	}
+	days := hours / focusHoursPerDay
+	months := hours / pluginsdk.HoursPerMonth
+	switch strings.ToLower(strings.TrimSpace(meter.unit)) {
+	case "1 hour", "1 hours":
+		if sameAmount(monthly, meter.price*pluginsdk.HoursPerMonth*count) {
+			return hours * count, focusUnitHours, meter.price
 		}
-		months := hours / pluginsdk.HoursPerMonth
-		switch strings.ToLower(strings.TrimSpace(meter.unit)) {
-		case "1 hour", "1 hours":
-			if sameAmount(monthly, meter.price*pluginsdk.HoursPerMonth*count) {
-				return hours * count, focusUnitHours, meter.price
-			}
-		case "1/month":
-			if sameAmount(monthly, meter.price*count) {
-				return months * count, focusUnitUnitsPerMonth, meter.price
-			}
-		case "1 month":
-			if sameAmount(monthly, meter.price*count) {
-				return months * count, focusUnitMonths, meter.price
-			}
+	case "1/day":
+		if sameAmount(monthly, meter.price*estimation.DaysPerMonth*count) {
+			return days * count, focusUnitUnitsPerDay, meter.price
+		}
+	case "1/month":
+		if sameAmount(monthly, meter.price*count) {
+			return months * count, focusUnitUnitsPerMonth, meter.price
+		}
+	case "1 month":
+		if sameAmount(monthly, meter.price*count) {
+			return months * count, focusUnitMonths, meter.price
 		}
 	}
 	return hours, focusUnitHours, 0

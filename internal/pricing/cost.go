@@ -75,6 +75,9 @@ type monthlyQuote struct {
 	aksPoolTagOverride bool
 	// zeroCost marks Azure resources that have no direct charge.
 	zeroCost bool
+	// specRateFromUnitPrice reports that GetPricingSpec should report quote.unitPrice
+	// directly as rate_per_unit (for multi-shard/replica/HA hourly resources).
+	specRateFromUnitPrice bool
 }
 
 type quoteOptions struct {
@@ -339,6 +342,12 @@ func (c *Calculator) quoteResourceWithOptions(
 		return c.quoteFlexServer(ctx, resource, postgresFlexEngine(), taskID)
 	case kindMySQLFlex:
 		return c.quoteFlexServer(ctx, resource, mysqlFlexEngine(), taskID)
+	case kindRedisCache:
+		return c.quoteRedisCache(ctx, resource, taskID)
+	case kindManagedRedis:
+		return c.quoteManagedRedis(ctx, resource, taskID)
+	case kindContainerRegistry:
+		return c.quoteContainerRegistry(ctx, resource, taskID)
 	case kindCosmosDB:
 		return c.quoteCosmosDB(ctx, resource, taskID)
 	case kindLoadBalancer:

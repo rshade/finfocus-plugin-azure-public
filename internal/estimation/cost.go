@@ -14,6 +14,10 @@ import (
 // (365 * 24 / 12 = 730), used by Azure, AWS, and GCP for pricing calculations.
 const HoursPerMonth = 730
 
+// DaysPerMonth is the average number of days in a month (HoursPerMonth / 24.0),
+// kept unrounded so daily retail rates scale consistently with the 730-hour month.
+const DaysPerMonth = HoursPerMonth / 24.0
+
 // HoursPerYear is the number of hours in a non-leap year (365 * 24 = 8760),
 // used for annualizing hourly cloud pricing rates.
 const HoursPerYear = 8760

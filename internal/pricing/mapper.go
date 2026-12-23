@@ -30,6 +30,9 @@ var canonicalResourceTypes = map[string]string{
 	sqlDatabaseSegment:            canonicalSQLDatabase,
 	postgresFlexSegment:           canonicalPostgreSQLFlex,
 	mysqlFlexSegment:              canonicalMySQLFlex,
+	redisCacheSegment:             canonicalRedisCache,
+	managedRedisSegment:           canonicalManagedRedis,
+	acrSegment:                    canonicalContainerRegistry,
 	cosmosAccountSegment:          canonicalCosmosAccount,
 	loadBalancerSegment:           canonicalLoadBalancer,
 	natGatewaySegment:             canonicalNATGateway,
@@ -114,7 +117,7 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 	if region == "" {
 		missing = append(missing, "region")
 	}
-	missing = append(missing, missingMappedSKU(mapped, sku, desc.GetTags())...)
+	missing = append(missing, missingMappedSKU(mapped, sku, desc)...)
 	if len(missing) > 0 {
 		return nil, fmt.Errorf("%w: %s", ErrMissingRequiredFields, strings.Join(missing, ", "))
 	}
@@ -125,7 +128,12 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 		ServiceName:   mapped.serviceName,
 		CurrencyCode:  defaultCurrency,
 	}
-	switch mapped.kind {
+	applyMappedQueryShape(query, mapped.kind, sku)
+	return query, nil
+}
+
+func applyMappedQueryShape(query *azureclient.PriceQuery, kind, sku string) {
+	switch kind {
 	case kindStorageAccount:
 		query.ArmSkuName = ""
 		query.ProductName = generalBlockBlobV2Product
@@ -147,11 +155,19 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 	case kindVPNGateway:
 		query.ArmSkuName = ""
 		query.ProductName = vpnGatewayProductName
+	case kindRedisCache:
+		query.ArmSkuName = ""
+		query.ProductName = redisProductForSKU(sku)
+	case kindManagedRedis:
+		query.ArmSkuName = ""
+		query.ProductName = managedRedisProductForSKU(sku)
+	case kindContainerRegistry:
+		query.ArmSkuName = ""
+		query.ProductName = acrProductName
 	case kindAppServicePlan, kindFunctionApp, kindAKS, kindSQLDatabase,
 		kindPostgreSQLFlex, kindMySQLFlex, kindCosmosDB, kindLoadBalancer:
 		query.ArmSkuName = ""
 	}
-	return query, nil
 }
 
 type mappedResource struct {
@@ -181,6 +197,12 @@ func recognizePricedKind(lower string, tags map[string]string) (string, bool) {
 		return kindPostgreSQLFlex, true
 	case isMySQLFlexResourceType(lower):
 		return kindMySQLFlex, true
+	case isRedisCacheResourceType(lower):
+		return kindRedisCache, true
+	case isManagedRedisResourceType(lower):
+		return kindManagedRedis, true
+	case isContainerRegistryResourceType(lower):
+		return kindContainerRegistry, true
 	case isCosmosAccountResourceType(lower):
 		return kindCosmosDB, true
 	case isLoadBalancerResourceType(lower):
@@ -222,6 +244,10 @@ func serviceNameForKind(kind string) string {
 		return postgresServiceName
 	case kindMySQLFlex:
 		return mysqlServiceName
+	case kindRedisCache, kindManagedRedis:
+		return redisServiceName
+	case kindContainerRegistry:
+		return acrServiceName
 	case kindCosmosDB:
 		return cosmosServiceName
 	case kindLoadBalancer:
@@ -271,6 +297,24 @@ func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (stri
 			return "", err
 		}
 		return spec.size, nil
+	case kindRedisCache:
+		spec, err := resolveRedisCacheSpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.fullSKU, nil
+	case kindManagedRedis:
+		spec, err := resolveManagedRedisSpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.fullSKU, nil
+	case kindContainerRegistry:
+		spec, err := resolveContainerRegistrySpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.tier, nil
 	case kindAKS:
 		return mappedAKSTier(desc)
 	case kindAppServicePlan:
@@ -342,15 +386,22 @@ func mappedAKSTier(desc *finfocusv1.ResourceDescriptor) (string, error) {
 	return label, nil
 }
 
-func missingMappedSKU(mapped mappedResource, sku string, tags map[string]string) []string {
+func missingMappedSKU(mapped mappedResource, sku string, desc *finfocusv1.ResourceDescriptor) []string {
 	if sku != "" {
 		return nil
 	}
+	tags := desc.GetTags()
 	switch mapped.kind {
 	case kindFunctionApp, kindCosmosDB, kindLoadBalancer, kindNATGateway, kindPublicIP:
 		return nil
 	case kindSQLDatabase:
 		return sqlIdentityMissing(tags)
+	case kindRedisCache:
+		spec, err := resolveRedisCacheSpec(desc)
+		if err != nil {
+			return []string{tagSKU}
+		}
+		return missingRedisCacheFields(missingFieldRegion, spec)
 	case kindAKS:
 		return []string{aksTierTag}
 	case kindFirewall:

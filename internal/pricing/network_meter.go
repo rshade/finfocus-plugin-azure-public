@@ -19,6 +19,8 @@ import (
 const (
 	globalPriceRegion  = "Global"
 	tagDataProcessedGB = "data_processed_gb"
+	tagLocation        = "location"
+	tagSizeGBCamel     = "sizeGb"
 )
 
 // fetchRegionalOrGlobal queries the resource's region first. When that page has
@@ -268,7 +270,7 @@ func refuseUnknownEstimateInputs(kind string, attributes *structpb.Struct) error
 	if kindInputs == nil {
 		return nil
 	}
-	names := append([]string{"location", missingFieldRegion}, estimateSKUNames()...)
+	names := append([]string{tagLocation, missingFieldRegion}, estimateSKUNames()...)
 	names = append(names, "sku.name")
 	for _, name := range append(names, kindInputs...) {
 		if strings.Contains(attributeText(attributes, name), pulumiUnknownValue) {
@@ -308,9 +310,19 @@ func unknownEstimateFields(kind string) []string {
 	case kindPostgreSQLFlex, kindMySQLFlex:
 		return []string{
 			flexTagSKUName, flexTagSKUDotTier,
-			"storage", "storage.storageSizeGB", "storage.sizeGb", "storage.type", "storageMb", tagSizeGB, "sizeGb",
+			"storage", "storage.storageSizeGB", "storage.sizeGb", "storage.type", "storageMb",
+			tagSizeGB, tagSizeGBCamel,
 			"highAvailability", flexTagHAMode,
 		}
+	case kindRedisCache:
+		return []string{
+			redisTagSKUName, redisTagFamily, redisTagSKUDotFamily, redisTagCapacity, skuCapacityTag,
+			redisTagShardCount, redisTagShardCountSnake, redisTagReplicasPrimary, redisTagReplicasMaster,
+		}
+	case kindManagedRedis:
+		return []string{redisTagSKUName, managedRedisTagHAEnabled, managedRedisTagHA}
+	case kindContainerRegistry:
+		return []string{tagSizeGB, tagSizeGBCamel}
 	default:
 		return nil
 	}

@@ -53,6 +53,8 @@ type pricingSpecFX struct {
 	sqlLicense   []azureclient.PriceItem
 	postgresFlex []azureclient.PriceItem
 	mysqlFlex    []azureclient.PriceItem
+	redis        []azureclient.PriceItem
+	acr          []azureclient.PriceItem
 	cosmos       []azureclient.PriceItem
 	loadBalancer []azureclient.PriceItem
 	natGateway   []azureclient.PriceItem
@@ -80,6 +82,9 @@ type pricingSpecFX struct {
 	pgFlexStorageItem azureclient.PriceItem
 	myFlexComputeItem azureclient.PriceItem
 	myFlexStorageItem azureclient.PriceItem
+	redisCacheItem    azureclient.PriceItem
+	managedRedisItem  azureclient.PriceItem
+	acrItem           azureclient.PriceItem
 	cosmosRU          azureclient.PriceItem
 	cosmosStored      azureclient.PriceItem
 	lbItem            azureclient.PriceItem
@@ -541,6 +546,37 @@ func addDataWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSpecWa
 			myFlexRate * pluginsdk.HoursPerMonth,
 		},
 	}
+	wants["cache/Redis"] = hourlySpec(fx.redisCacheItem, map[string]string{
+		"compute":            fx.redisCacheItem.UnitOfMeasure,
+		"shardCount":         "count",
+		"replicasPerPrimary": "count",
+	})
+	managedRedisHARate := managedRedisHANodes * fx.managedRedisItem.RetailPrice
+	wants["cache/ManagedRedis"] = pricingSpecWant{
+		billingMode: specBillingPerHour,
+		unit:        specUnitHour,
+		rate:        managedRedisHARate,
+		hints: map[string]string{
+			"compute":           fx.managedRedisItem.UnitOfMeasure,
+			"high_availability": fx.managedRedisItem.UnitOfMeasure,
+		},
+		reject: []float64{
+			fx.managedRedisItem.RetailPrice,
+			managedRedisHARate * pluginsdk.HoursPerMonth,
+		},
+	}
+	wants["containerregistry/Registry"] = pricingSpecWant{
+		billingMode: billingModePerDay,
+		unit:        specUnitDayName,
+		rate:        fx.acrItem.RetailPrice,
+		hints: map[string]string{
+			"registry": fx.acrItem.UnitOfMeasure,
+			"size_gb":  "GB",
+		},
+		reject: []float64{
+			fx.acrItem.RetailPrice * pluginsdk.HoursPerMonth,
+		},
+	}
 	wants["cosmosdb/Account"] = pricingSpecWant{
 		billingMode: billingModePerRU,
 		unit:        "100 RU/s per hour",
@@ -636,6 +672,29 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 	myFlexStorage, err := selectFlexStorage(mysqlFlex, mysqlFlexEngine())
 	if err != nil {
 		t.Fatalf("selectFlexStorage(mysql): %v", err)
+	}
+	redis := managedRedisEastUSFixture()
+	redisCacheItem, err := selectExactMeter(redis, exactMeterSpec{
+		service: redisServiceName, product: redisProductStandard,
+		sku: "C1", exactSKU: true, meter: "C1 Cache", unit: appServiceUnitHour,
+	})
+	if err != nil {
+		t.Fatalf("selectExactMeter(redisCache): %v", err)
+	}
+	managedRedisItem, err := selectExactMeter(redis, exactMeterSpec{
+		service: redisServiceName, product: managedRedisProductBalanced,
+		sku: "B10", exactSKU: true, meter: "B10 Cache Instance", unit: appServiceUnitHour,
+	})
+	if err != nil {
+		t.Fatalf("selectExactMeter(managedRedis): %v", err)
+	}
+	acr := containerRegistryEastUSFixture()
+	acrItem, err := selectExactMeter(acr, exactMeterSpec{
+		service: acrServiceName, product: acrProductName,
+		sku: acrTierPremium, exactSKU: true, meter: "Premium Registry Unit", unit: acrUnitPerDay,
+	})
+	if err != nil {
+		t.Fatalf("selectExactMeter(acr): %v", err)
 	}
 	cosmos := loadRetailFixture(t, cosmosTestFile)
 	loadBalancer := loadRetailFixture(t, loadBalancerFixturePath)
@@ -733,6 +792,8 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		sqlLicense:   sqlLicense.Items,
 		postgresFlex: postgresFlex,
 		mysqlFlex:    mysqlFlex,
+		redis:        redis,
+		acr:          acr,
 		cosmos:       cosmos.Items,
 		loadBalancer: loadBalancer.Items,
 		natGateway:   natGateway,
@@ -775,6 +836,9 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		pgFlexStorageItem: pgFlexStorage,
 		myFlexComputeItem: myFlexCompute.item,
 		myFlexStorageItem: myFlexStorage,
+		redisCacheItem:    redisCacheItem,
+		managedRedisItem:  managedRedisItem,
+		acrItem:           acrItem,
 		cosmosRU: requireCosmosItem(
 			t, cosmos.Items, cosmosTestProduct, cosmosTestSKURU, cosmosTestMeterRU, cosmosTestUnitHour,
 		),
@@ -833,6 +897,13 @@ func pricingSpecItems(filter string, fx pricingSpecFX) []azureclient.PriceItem {
 		return fx.app
 	case strings.Contains(filter, "serviceName eq 'Functions'"):
 		return fx.functions
+	default:
+		return pricingSpecDataAndNetworkItems(filter, fx)
+	}
+}
+
+func pricingSpecDataAndNetworkItems(filter string, fx pricingSpecFX) []azureclient.PriceItem {
+	switch {
 	case strings.Contains(filter, sqlTestComputeProduct):
 		return fx.sqlCompute
 	case strings.Contains(filter, sqlTestStorageProduct):
@@ -843,6 +914,10 @@ func pricingSpecItems(filter string, fx pricingSpecFX) []azureclient.PriceItem {
 		return fx.postgresFlex
 	case strings.Contains(filter, mysqlServiceName):
 		return fx.mysqlFlex
+	case strings.Contains(filter, redisServiceName):
+		return fx.redis
+	case strings.Contains(filter, acrServiceName):
+		return fx.acr
 	case strings.Contains(filter, "Azure Cosmos DB"):
 		return fx.cosmos
 	case strings.Contains(filter, "Load Balancer") && strings.Contains(filter, "armRegionName eq 'Global'"):

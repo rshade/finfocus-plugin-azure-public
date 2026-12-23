@@ -438,3 +438,20 @@ func TestReservationHourlyUsesTermTotal(t *testing.T) {
 		t.Fatal("reservation fixture has no Reservation rows")
 	}
 }
+
+func TestDaysPerMonth_UnroundedExactRatio(t *testing.T) {
+	t.Parallel()
+
+	want := float64(HoursPerMonth) / 24.0
+	if DaysPerMonth != want {
+		t.Fatalf("DaysPerMonth = %.17g, want %.17g", DaysPerMonth, want)
+	}
+	if math.Abs(DaysPerMonth*24.0-float64(HoursPerMonth)) > 1e-12 {
+		t.Fatalf("DaysPerMonth * 24 = %.17g, want %d", DaysPerMonth*24.0, HoursPerMonth)
+	}
+	for _, rounded := range []float64{30, 30.4, 30.42, 31} {
+		if DaysPerMonth == rounded {
+			t.Fatalf("DaysPerMonth must not be rounded to %v", rounded)
+		}
+	}
+}
