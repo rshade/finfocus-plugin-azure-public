@@ -242,6 +242,9 @@ func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (stri
 	case mapped.storageAccount:
 		return storageAccountSKU(desc)
 	case mapped.sqlDatabase:
+		if _, err := sqlLicenseIncludedValue(desc.GetTags()); err != nil {
+			return "", err
+		}
 		return sqlDatabaseSKU(desc)
 	case mapped.aks:
 		return mappedAKSTier(desc)

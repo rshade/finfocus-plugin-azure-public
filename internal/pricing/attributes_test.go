@@ -172,7 +172,10 @@ func TestGetProjectedCost_NativeSQLSkuInAttributes_PricesVCores(t *testing.T) {
 
 	compute := loadRetailFixture(t, "testdata/retail/sqldb/gp_gen5_compute_eastus.json")
 	storage := loadRetailFixture(t, "testdata/retail/sqldb/gp_storage_eastus.json")
-	calc := newPricingCalc(t, append(append([]azureclient.PriceItem{}, compute.Items...), storage.Items...))
+	license := loadSQLLicenseFixture(t)
+	allSQL := append(append([]azureclient.PriceItem{}, compute.Items...), storage.Items...)
+	allSQL = append(allSQL, license.Items...)
+	calc := newPricingCalc(t, allSQL)
 	resp, err := calc.GetProjectedCost(context.Background(), &finfocusv1.GetProjectedCostRequest{
 		Resource: &finfocusv1.ResourceDescriptor{
 			Provider:     "azure",
@@ -244,7 +247,10 @@ func TestGetPricingSpec_NativeSQLSkuInAttributes_ReturnsSpec(t *testing.T) {
 
 	compute := loadRetailFixture(t, "testdata/retail/sqldb/gp_gen5_compute_eastus.json")
 	storage := loadRetailFixture(t, "testdata/retail/sqldb/gp_storage_eastus.json")
-	calc := newPricingCalc(t, append(append([]azureclient.PriceItem{}, compute.Items...), storage.Items...))
+	license := loadSQLLicenseFixture(t)
+	allSQL := append(append([]azureclient.PriceItem{}, compute.Items...), storage.Items...)
+	allSQL = append(allSQL, license.Items...)
+	calc := newPricingCalc(t, allSQL)
 	resp, err := calc.GetPricingSpec(context.Background(), &finfocusv1.GetPricingSpecRequest{
 		Resource: &finfocusv1.ResourceDescriptor{
 			Provider:     "azure",

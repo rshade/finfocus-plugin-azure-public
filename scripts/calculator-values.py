@@ -251,10 +251,17 @@ def sql_database(parts, cache):
     region = region_slug(data, arm_region)
     local_key = f"single-vcore-general-purpose-gen5-local-{count}"
     local = flat_price(data, local_key, "perhour", region)
+    # The compute offers exclude the SQL license. The calculator adds this offer
+    # once for "SQL License (Pay as you go)", with or without zone redundancy.
+    license_key = f"single-vcore-general-purpose-software-{count}"
+    sql_license = flat_price(data, license_key, "perhour", region)
     if zone == "nozr":
         storage = flat_price(data, "single-vcore-general-purpose-local-storage", "pergb", region)
-        total = local * HOURS + storage * gigabytes
-        return total, url, f"{local_key} {local} x {HOURS} + local-storage {storage} x {gigabytes:g} GB"
+        total = (local + sql_license) * HOURS + storage * gigabytes
+        return total, url, (
+            f"({local_key} {local} + {license_key} {sql_license}) x {HOURS}"
+            f" + local-storage {storage} x {gigabytes:g} GB"
+        )
     # Calculator single database module (modules.js, read 2026-10-03):
     #   compute: offer "{type}-vcore-{tier}-{gen}-zone-{size}", then
     #            `if(te===U) _e = <...-{gen}-local-{size}>.value; ce.value += _e`,
@@ -265,9 +272,9 @@ def sql_database(parts, cache):
     zone_key = f"single-vcore-general-purpose-gen5-zone-{count}"
     surcharge = flat_price(data, zone_key, "perhour", region)
     storage = flat_price(data, "single-vcore-general-purpose-zone-storage", "pergb", region)
-    total = (local + surcharge) * HOURS + storage * gigabytes
+    total = (local + surcharge + sql_license) * HOURS + storage * gigabytes
     return total, url, (
-        f"({local_key} {local} + {zone_key} {surcharge}) x {HOURS}"
+        f"({local_key} {local} + {zone_key} {surcharge} + {license_key} {sql_license}) x {HOURS}"
         f" + zone-storage {storage} x {gigabytes:g} GB"
     )
 

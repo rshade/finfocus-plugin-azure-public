@@ -36,9 +36,9 @@ end against FinFocus core v0.4.2.
 **Goal:** Price OpenTofu and Terraform plans, and SQL licences the customer
 already owns.
 
-- [ ] [#138](https://github.com/rshade/finfocus-plugin-azure-public/issues/138)
+- [x] [#138](https://github.com/rshade/finfocus-plugin-azure-public/issues/138)
   Resolve `azurerm` types so OpenTofu and Terraform plans are priced [S]
-- [ ] [#119](https://github.com/rshade/finfocus-plugin-azure-public/issues/119)
+- [x] [#119](https://github.com/rshade/finfocus-plugin-azure-public/issues/119)
   Price Azure Hybrid Benefit for SQL Database [M]
 
 ---
