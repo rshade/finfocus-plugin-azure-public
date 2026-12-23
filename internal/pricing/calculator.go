@@ -248,7 +248,14 @@ func (c *Calculator) estimateQuotedCost(
 		Str("result_status", "success").
 		Msg("EstimateCost completed")
 
-	return newEstimateResponse(quote.currency, quote.monthly, category, quote.advisories, quote.regions)
+	return newEstimateResponse(
+		quote.currency,
+		quote.monthly,
+		category,
+		quote.advisories,
+		quote.regions,
+		quote.license,
+	)
 }
 
 func descriptorFromEstimate(
@@ -326,7 +333,11 @@ func (c *Calculator) estimateVMCost(
 		return nil, err
 	}
 
-	item, err := selectVMItem(result.Items, spot)
+	desc := descriptorFromEstimate(req, resourceType)
+	windows := vmOSWindows(desc)
+	_, hybrid := vmHybridLicense(desc)
+
+	item, err := selectVMProduct(result.Items, spot, windows && !hybrid)
 	if err != nil {
 		err = MapToGRPCStatus(err).Err()
 		log.Error().
@@ -355,6 +366,7 @@ func (c *Calculator) estimateVMCost(
 	costMonthly := unitPrice * pluginsdk.HoursPerMonth
 	category := estimateVMCategory(log, query.ArmRegionName, query.ArmSkuName, spot)
 	advisories, regions := c.vmAdvisories(ctx, query, result.Items, spot, taskEstimate)
+	license := vmLicenseCosts(result.Items, spot, windows, hybrid, 1, currency)
 
 	log.Info().
 		Str("region", query.ArmRegionName).
@@ -365,7 +377,7 @@ func (c *Calculator) estimateVMCost(
 		Str("result_status", "success").
 		Msg("EstimateCost completed")
 
-	return newEstimateResponse(currency, costMonthly, category, advisories, regions)
+	return newEstimateResponse(currency, costMonthly, category, advisories, regions, license)
 }
 
 func estimateVMCategory(log zerolog.Logger, region, sku string, spot bool) finfocusv1.FocusPricingCategory {

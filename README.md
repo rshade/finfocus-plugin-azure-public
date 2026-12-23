@@ -210,7 +210,11 @@ or `sku.capacity`. Projected cost and pricing specs read each input from
 the descriptor `attributes` first, when the host sends them, then from tags.
 `priority=Regular` is on-demand. A Windows VM with
 `licenseType` `Windows_Server` or `Windows_Client` uses the base rate and
-says so. Any other Windows VM uses the Windows meter. SQL Database General
+says so. Any other Windows VM uses the Windows meter. For Windows VMs and
+Windows scale sets, `GetProjectedCost` and `EstimateCost` report
+`license_model`, `license_included_monthly_cost`, and
+`bring_your_own_monthly_cost` from the same price page (Linux VMs leave them
+unset). SQL Database General
 Purpose Gen5 provisioned vCore resources include the per-vCore SQL licence
 meter by default and for `licenseType=LicenseIncluded`; `licenseType=BasePrice`
 applies Azure Hybrid Benefit, omits the SQL licence meter, and notes that the

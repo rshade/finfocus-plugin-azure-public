@@ -67,6 +67,8 @@ type monthlyQuote struct {
 	// advisories and regions are VM alternatives. They are not part of monthly.
 	advisories []advisoryPrice
 	regions    []advisoryRegion
+	// license holds advisory license-model pricing (for example, Windows VMs).
+	license licenseCosts
 	// aksPoolTagOverride records when AKS pools came from node_pool_N_* tags.
 	aksPoolTagOverride bool
 }
@@ -203,6 +205,9 @@ func (c *Calculator) GetProjectedCost(
 			Str("resource_type", resource.GetResourceType()).
 			Msg("spot interruption risk is unknown; score left at 0")
 	}
+	if req.GetDryRun() {
+		quote.license = licenseCosts{}
+	}
 	resp := pluginsdk.NewGetProjectedCostResponse(projectedOptions(quote, category)...)
 	if validateErr := pluginsdk.ValidateGetProjectedCostResponse(resp); validateErr != nil {
 		err = status.Errorf(codes.Internal, "invalid projected cost response: %v", validateErr)
@@ -242,6 +247,9 @@ func projectedOptions(
 	}
 	if regions := regionPriceProtos(quote.regions); len(regions) > 0 {
 		opts = append(opts, pluginsdk.WithProjectedCostRegionPrices(regions...))
+	}
+	if quote.license.hasFields() {
+		opts = append(opts, quote.license.projectedOption())
 	}
 	return opts
 }
@@ -326,6 +334,7 @@ func (c *Calculator) quoteVM(
 	if err != nil {
 		return monthlyQuote{}, err
 	}
+	windows := vmOSWindows(resource)
 	license, hybrid := vmHybridLicense(resource)
 
 	service := firstNonEmptyTag(resource.GetTags(), "service", "serviceName")
@@ -344,7 +353,7 @@ func (c *Calculator) quoteVM(
 		return monthlyQuote{}, err
 	}
 
-	item, err := selectVMProduct(result.Items, spot, vmOSWindows(resource) && !hybrid)
+	item, err := selectVMProduct(result.Items, spot, windows && !hybrid)
 	if err != nil {
 		return monthlyQuote{}, MapToGRPCStatus(err).Err()
 	}
@@ -375,6 +384,7 @@ func (c *Calculator) quoteVM(
 		spot:       spot,
 		advisories: advisories,
 		regions:    regions,
+		license:    vmLicenseCosts(result.Items, spot, windows, hybrid, count, currency),
 	}, nil
 }
 
