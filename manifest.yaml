@@ -55,9 +55,11 @@ specification:
         - cosmosdb/Account
         - managedidentity/UserAssignedIdentity
         - network/LoadBalancer
+        - network/NatGateway
         - network/NetworkInterface
         - network/NetworkSecurityGroup
         - network/NetworkSecurityRule
+        - network/PublicIPAddress
         - network/Route
         - network/RouteTable
         - network/Subnet

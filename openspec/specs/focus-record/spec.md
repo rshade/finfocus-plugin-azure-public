@@ -94,7 +94,9 @@ blob storage are `Storage Accounts` / Storage / `Storage Platforms`; Function Ap
 are `Functions` / Compute / `Serverless Compute`; AKS is `Azure Kubernetes Service` / Compute /
 `Containers`; SQL is `Azure SQL Database` / Database / `Relational Databases`; Cosmos DB is
 `Cosmos DB` / Database / `NoSQL Databases`; Load Balancer is `Load Balancer` / Network /
-`Application Networking`. A native `azure-native:web:WebApp` SHALL be a Function App only with
+`Application Networking`; NAT Gateway is `Azure NAT Gateway` / Network / `Network Connectivity`;
+Public IP is `Virtual Network` / Network / `Network Infrastructure`. A native
+`azure-native:web:WebApp` SHALL be a Function App only with
 `kind=FunctionApp`; without it, and for an unknown type, the builder SHALL return an error naming
 the type and SHALL NOT default to Other. Every billable supported type's record SHALL pass aggregate FOCUS
 validation with a non-empty subcategory. Zero-cost resource types SHALL NOT build a FOCUS record

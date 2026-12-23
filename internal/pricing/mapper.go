@@ -16,23 +16,6 @@ const defaultCurrency = "USD"
 // managedDisksService is the Azure Retail Prices service name for managed disks.
 const managedDisksService = "Managed Disks"
 
-// resourceTypeToService maps normalized (lowercased) resource type identifiers
-// to their corresponding Azure service names for the Retail Prices API.
-//
-//nolint:gochecknoglobals // Static lookup table; immutable after init.
-var resourceTypeToService = map[string]string{
-	"compute/virtualmachine":      "Virtual Machines",
-	"storage/manageddisk":         managedDisksService,
-	"storage/blobstorage":         storageServiceName,
-	storageAccountResourceSegment: storageServiceName,
-	appServicePlanSegment:         appServiceName,
-	functionAppSegment:            functionsServiceName,
-	aksResourceSegment:            aksServiceName,
-	sqlDatabaseSegment:            sqlServiceName,
-	cosmosAccountSegment:          cosmosServiceName,
-	loadBalancerSegment:           loadBalancerServiceName,
-}
-
 // canonicalResourceTypes maps normalized keys back to their display form.
 //
 //nolint:gochecknoglobals // Static lookup table; immutable after init.
@@ -47,6 +30,8 @@ var canonicalResourceTypes = map[string]string{
 	sqlDatabaseSegment:            canonicalSQLDatabase,
 	cosmosAccountSegment:          canonicalCosmosAccount,
 	loadBalancerSegment:           canonicalLoadBalancer,
+	natGatewaySegment:             canonicalNATGateway,
+	publicIPSegment:               canonicalPublicIP,
 }
 
 // MapDescriptorToQuery translates a finfocus ResourceDescriptor into an
@@ -110,8 +95,6 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 	if !ok {
 		return nil, fmt.Errorf("unsupported resource type: %s: %w", desc.GetResourceType(), ErrUnsupportedResourceType)
 	}
-	serviceName := mapped.serviceName
-	storageAccount := mapped.storageAccount
 
 	// Resolve fields with tag fallback.
 	region := resolveField(desc.GetRegion(), "region", desc.GetTags())
@@ -133,134 +116,131 @@ func MapDescriptorToQuery(desc *finfocusv1.ResourceDescriptor) (*azureclient.Pri
 	query := &azureclient.PriceQuery{
 		ArmRegionName: region,
 		ArmSkuName:    sku,
-		ServiceName:   serviceName,
+		ServiceName:   mapped.serviceName,
 		CurrencyCode:  defaultCurrency,
 	}
-	if storageAccount {
+	switch mapped.kind {
+	case kindStorageAccount:
 		query.ArmSkuName = ""
 		query.ProductName = generalBlockBlobV2Product
-	}
-	if mapped.appServicePlan || mapped.functionApp || mapped.aks ||
-		mapped.sqlDatabase || mapped.cosmos || mapped.loadBalancer {
+	case kindNATGateway:
+		query.ArmSkuName = ""
+		query.ProductName = natGatewayProductName
+	case kindPublicIP:
+		query.ArmSkuName = ""
+		query.ProductName = publicIPProductName
+	case kindAppServicePlan, kindFunctionApp, kindAKS, kindSQLDatabase, kindCosmosDB, kindLoadBalancer:
 		query.ArmSkuName = ""
 	}
 	return query, nil
 }
 
 type mappedResource struct {
-	serviceName    string
-	vm             bool
-	disk           bool
-	storageAccount bool
-	appServicePlan bool
-	functionApp    bool
-	aks            bool
-	sqlDatabase    bool
-	cosmos         bool
-	loadBalancer   bool
+	kind        string
+	serviceName string
+}
+
+func recognizePricedKind(lower string, tags map[string]string) (string, bool) {
+	switch {
+	case isPricedVMResourceType(lower):
+		return kindVM, true
+	case isManagedDiskResourceType(lower):
+		return kindDisk, true
+	case isBlobStorageResourceType(lower):
+		return kindBlob, true
+	case isStorageAccountResourceType(lower):
+		return kindStorageAccount, true
+	case isAppServicePlanResourceType(lower):
+		return kindAppServicePlan, true
+	case isFunctionAppResourceType(lower) || isNativeFunctionWebApp(lower, tags):
+		return kindFunctionApp, true
+	case isAKSResourceType(lower):
+		return kindAKS, true
+	case isSQLDatabaseResourceType(lower):
+		return kindSQLDatabase, true
+	case isCosmosAccountResourceType(lower):
+		return kindCosmosDB, true
+	case isLoadBalancerResourceType(lower):
+		return kindLoadBalancer, true
+	case isNATGatewayResourceType(lower):
+		return kindNATGateway, true
+	case isPublicIPResourceType(lower):
+		return kindPublicIP, true
+	default:
+		return "", false
+	}
+}
+
+func serviceNameForKind(kind string) string {
+	switch kind {
+	case kindVM:
+		return defaultServiceName
+	case kindDisk:
+		return managedDisksService
+	case kindBlob, kindStorageAccount:
+		return storageServiceName
+	case kindAppServicePlan:
+		return appServiceName
+	case kindFunctionApp:
+		return functionsServiceName
+	case kindAKS:
+		return aksServiceName
+	case kindSQLDatabase:
+		return sqlServiceName
+	case kindCosmosDB:
+		return cosmosServiceName
+	case kindLoadBalancer:
+		return loadBalancerServiceName
+	case kindNATGateway:
+		return natGatewayServiceName
+	case kindPublicIP:
+		return publicIPServiceName
+	default:
+		return ""
+	}
 }
 
 func resolveMappedResource(normalizedType string, tags map[string]string) (mappedResource, bool) {
-	serviceName, ok := resourceTypeToService[normalizedType]
-	mapped := mappedResource{serviceName: serviceName}
-	mapped, ok = matchDirectSegments(mapped, ok, normalizedType)
-	if isStorageAccountResourceType(normalizedType) {
-		mapped.storageAccount = true
-		if !ok {
-			mapped.serviceName = storageServiceName
-			ok = true
-		}
-	}
-	if isFunctionAppResourceType(normalizedType) || isNativeFunctionWebApp(normalizedType, tags) {
-		mapped.functionApp = true
-		if !ok {
-			mapped.serviceName = functionsServiceName
-			ok = true
-		}
-	}
-	if isAppServicePlanResourceType(normalizedType) {
-		mapped.appServicePlan = true
-		if !ok {
-			mapped.serviceName = appServiceName
-			ok = true
-		}
-	}
-	if isAKSResourceType(normalizedType) {
-		mapped.aks = true
-		if !ok {
-			mapped.serviceName = aksServiceName
-			ok = true
-		}
-	}
-	if isSQLDatabaseResourceType(normalizedType) {
-		mapped.sqlDatabase = true
-		if !ok {
-			mapped.serviceName = sqlServiceName
-			ok = true
-		}
-	}
-	if isCosmosAccountResourceType(normalizedType) {
-		mapped.cosmos = true
-		if !ok {
-			mapped.serviceName = cosmosServiceName
-			ok = true
-		}
-	}
-	return markLoadBalancer(mapped, ok, normalizedType)
-}
-
-func matchDirectSegments(mapped mappedResource, ok bool, normalizedType string) (mappedResource, bool) {
-	if isPricedVMResourceType(normalizedType) {
-		mapped.serviceName = defaultServiceName
-		mapped.vm = true
-		ok = true
-	}
-	if isManagedDiskResourceType(normalizedType) {
-		mapped.serviceName = managedDisksService
-		mapped.disk = true
-		ok = true
-	}
-	if isBlobStorageResourceType(normalizedType) {
-		mapped.serviceName = storageServiceName
-		ok = true
-	}
-	return mapped, ok
-}
-
-func markLoadBalancer(mapped mappedResource, ok bool, normalizedType string) (mappedResource, bool) {
-	if !isLoadBalancerResourceType(normalizedType) {
-		return mapped, ok
-	}
-	mapped.loadBalancer = true
+	kind, ok := recognizePricedKind(normalizedType, tags)
 	if !ok {
-		mapped.serviceName = loadBalancerServiceName
-		ok = true
+		return mappedResource{}, false
 	}
-	return mapped, ok
+	return mappedResource{
+		kind:        kind,
+		serviceName: serviceNameForKind(kind),
+	}, true
 }
 
 // mappedSKU reads the SKU from the real Pulumi property for the type, so
 // Supports and DryRun accept what GetProjectedCost prices.
 func mappedSKU(mapped mappedResource, desc *finfocusv1.ResourceDescriptor) (string, error) {
-	switch {
-	case mapped.storageAccount:
+	switch mapped.kind {
+	case kindStorageAccount:
 		return storageAccountSKU(desc)
-	case mapped.sqlDatabase:
+	case kindSQLDatabase:
 		if _, err := sqlLicenseIncludedValue(desc.GetTags()); err != nil {
 			return "", err
 		}
 		return sqlDatabaseSKU(desc)
-	case mapped.aks:
+	case kindAKS:
 		return mappedAKSTier(desc)
-	case mapped.appServicePlan:
+	case kindAppServicePlan:
 		if err := validateAppServicePlanInput(desc); err != nil {
 			return "", err
 		}
 		return appServicePlanSKU(desc), nil
-	case mapped.disk:
+	case kindDisk:
 		return diskSKU(desc), nil
-	case mapped.vm:
+	case kindVM:
 		return vmSKU(desc), nil
+	case kindNATGateway:
+		return validateNATGatewayInput(desc)
+	case kindPublicIP:
+		spec, err := resolvePublicIPSpec(desc)
+		if err != nil {
+			return "", err
+		}
+		return spec.retailSKU, nil
 	default:
 		return resolveField(desc.GetSku(), "sku", desc.GetTags()), nil
 	}
@@ -281,17 +261,19 @@ func mappedAKSTier(desc *finfocusv1.ResourceDescriptor) (string, error) {
 }
 
 func missingMappedSKU(mapped mappedResource, sku string, tags map[string]string) []string {
-	if sku != "" || mapped.functionApp || mapped.cosmos || mapped.loadBalancer {
+	if sku != "" {
 		return nil
 	}
-	if mapped.sqlDatabase {
+	switch mapped.kind {
+	case kindFunctionApp, kindCosmosDB, kindLoadBalancer, kindNATGateway, kindPublicIP:
+		return nil
+	case kindSQLDatabase:
 		return sqlIdentityMissing(tags)
+	case kindAKS:
+		return []string{aksTierTag}
+	default:
+		return []string{tagSKU}
 	}
-	name := tagSKU
-	if mapped.aks {
-		name = aksTierTag
-	}
-	return []string{name}
 }
 
 // SupportedResourceTypes returns the list of supported canonical resource type

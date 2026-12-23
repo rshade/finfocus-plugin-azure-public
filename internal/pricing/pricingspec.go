@@ -362,6 +362,12 @@ func kindAssumptions(kind string, quote monthlyQuote) []string {
 		return cosmosAssumptions(quote)
 	case kindLoadBalancer:
 		return loadBalancerAssumptions(quote)
+	case kindNATGateway:
+		return []string{"Rate is the NAT Gateway hourly charge; data processed is billed per GB"}
+	case kindPublicIP:
+		return []string{
+			"Rate is one IPv4 public IP address per hour; DDoS protection and data transfer are not included",
+		}
 	case kindZeroCost:
 		return []string{"There is no direct charge for this resource"}
 	default:
@@ -452,6 +458,8 @@ func usageInputs(kind string, quote monthlyQuote) [][2]string {
 		return cosmosInputs(quote)
 	case kindLoadBalancer:
 		return [][2]string{{"rule_count", hintUnitCount}, {"data_processed_gb", hintUnitGB}}
+	case kindNATGateway:
+		return [][2]string{{"data_processed_gb", hintUnitGB}}
 	}
 	return nil
 }

@@ -256,6 +256,8 @@ query, err := pricing.MapDescriptorToQuery(desc)
 | `sql/Database` | SQL Database |
 | `cosmosdb/Account` | Azure Cosmos DB |
 | `network/LoadBalancer` | Load Balancer |
+| `network/NatGateway` | NAT Gateway |
+| `network/PublicIPAddress` | Virtual Network |
 
 **Behavior**:
 - Provider is the cloud, `azure`. The Pulumi package (classic `azure` or
@@ -269,7 +271,7 @@ query, err := pricing.MapDescriptorToQuery(desc)
   accepts `azure-native`, and
   `TestCostRPCs_AzureNativeTokens_SameForBothProviders` checks both providers
   give the same answer. See finfocus-spec PR #614.
-- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, and `azure-native:network:LoadBalancer`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
+- Resource type matching is case-insensitive and includes type tokens such as `azure:compute/linuxVirtualMachine:LinuxVirtualMachine`, `azure:compute/managedDisk:ManagedDisk`, `azure:storage/account:Account`, `azure:storage/blob:Blob`, `azure:appservice/servicePlan:ServicePlan`, `azure:mssql/database:Database`, `azure-native:compute:VirtualMachine`, `azure-native:compute:Disk`, `azure-native:storage:StorageAccount`, `azure-native:web:AppServicePlan`, `azure-native:web:WebApp` with `kind=FunctionApp`, `azure-native:containerservice:ManagedCluster`, `azure-native:sql:Database`, `azure-native:documentdb:DatabaseAccount`, `azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`, `azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, and `azure-native:network:PublicIPAddress`. Windows virtual machines and the real scale-set tokens are quoted. `EstimateCost` sees `kind` on `azure-native:web:WebApp`. A managed disk pricing spec rate uses `per_month`
 - Tag fallback: `Tags["region"]` and `Tags["sku"]` when primary fields empty
 - Primary fields always take precedence over tags
 - Default currency: USD
@@ -730,6 +732,27 @@ uses it once, which covers up to 5 load-balancing and outbound rules.
 meter `Standard Data Processed` only when set. Inbound NAT rules are not
 counted. Gateway and cross-region meters are `InvalidArgument`.
 
+### NAT Gateway and Public IP Cost Estimation
+
+`GetProjectedCost` prices `network/NatGateway` (classic
+`azure:network/natGateway:NatGateway`, native
+`azure-native:network:NatGateway`) and `network/PublicIPAddress` (classic
+`azure:network/publicIp:PublicIp`, native
+`azure-native:network:PublicIPAddress`) using the shared regional-then-Global
+lookup (`fetchRegionalOrGlobal`) and exact Consumption meter selector
+(`selectExactMeter`). NAT Gateway queries service and product `NAT Gateway`,
+defaults SKU (`skuName`, `sku.name`) to `Standard`, bills `Standard Gateway`
+(`1 Hour`, * 730) plus optional `data_processed_gb` (`dataProcessedGb`) on
+`Standard Data Processed` (`1 GB`), and rejects `StandardV2` as
+`InvalidArgument`. Public IP queries service `Virtual Network`, product
+`IP Addresses`, assumes `Standard` when SKU is omitted (and says so in
+`billing_detail`), selects `Standard`/`Global`/`Basic` IPv4 Static or Dynamic
+meters (`Basic` defaults to `Dynamic`), ignores `- Free` and `Public IP Prefix`
+decoys, and rejects `Standard`+`Dynamic`, `Basic`+`Global`, `IPv6`, and
+`StandardV2` as `InvalidArgument`. Near-miss tokens (`publicIpPrefix`,
+`PublicIPPrefix`, `natGatewayPublicIpAssociation`, `subnetNatGatewayAssociation`)
+stay `Unimplemented`.
+
 ### Other cost RPCs
 
 `DryRun` validates a descriptor and does not call Azure. A known type with
@@ -852,7 +875,7 @@ Carbon is findings only, in `docs/findings/carbon.md`. No estimator is wired.
 ### Manifest files
 
 `manifest.json` and `manifest.yaml` are generated. Their
-`supported_resources["azure"]` lists `SupportedResourceTypes()` (the ten
+`supported_resources["azure"]` lists `SupportedResourceTypes()` (the twelve
 retail-priced types plus the ten zero-cost types) and `specBillingModes()`,
 the modes `specRate` returns (`zero_cost` is omitted from `specBillingModes()`
 because `registry.IsValidManifestBillingMode` in `finfocus-spec` v0.8.8

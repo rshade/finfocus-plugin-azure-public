@@ -14,13 +14,14 @@ reject incomplete or unsupported descriptors with the right error.
 (`compute/VirtualMachine` to `Virtual Machines`, `storage/ManagedDisk` to `Managed Disks`,
 `storage/BlobStorage` to `Storage`), SHALL pass the region and SKU through without normalization
 (`Standard_D2s_v3` stays `Standard_D2s_v3`), and SHALL default the currency to `USD`.
-`SupportedResourceTypes` SHALL list exactly the twenty canonical types, sorted:
+`SupportedResourceTypes` SHALL list exactly the twenty-two canonical types, sorted:
 `authorization/RoleAssignment`, `compute/VirtualMachine`, `containerservice/KubernetesCluster`,
 `core/ResourceGroup`, `cosmosdb/Account`, `managedidentity/UserAssignedIdentity`,
-`network/LoadBalancer`, `network/NetworkInterface`, `network/NetworkSecurityGroup`,
-`network/NetworkSecurityRule`, `network/Route`, `network/RouteTable`, `network/Subnet`,
-`network/VirtualNetwork`, `sql/Database`, `storage/BlobStorage`, `storage/ManagedDisk`,
-`storage/StorageAccount`, `web/AppServicePlan`, `web/FunctionApp`.
+`network/LoadBalancer`, `network/NatGateway`, `network/NetworkInterface`,
+`network/NetworkSecurityGroup`, `network/NetworkSecurityRule`, `network/PublicIPAddress`,
+`network/Route`, `network/RouteTable`, `network/Subnet`, `network/VirtualNetwork`,
+`sql/Database`, `storage/BlobStorage`, `storage/ManagedDisk`, `storage/StorageAccount`,
+`web/AppServicePlan`, `web/FunctionApp`.
 Zero-cost types have no Retail Prices API query, so `MapDescriptorToQuery` SHALL continue
 returning `ErrUnsupportedResourceType` for them.
 
@@ -43,8 +44,10 @@ and Azure Native (`azure-native:`) Pulumi type tokens for every supported type, 
 `azure-native:compute:Disk`, `azure:storage/account:Account`,
 `azure-native:storage:StorageAccount`, `azure:appservice/servicePlan:ServicePlan`,
 `azure-native:web:AppServicePlan`, `azure:mssql/database:Database`, `azure-native:sql:Database`,
-`azure-native:documentdb:DatabaseAccount`, `azure:lb/loadBalancer:LoadBalancer`, and
-`azure-native:network:LoadBalancer`. `azure-native:web:WebApp` SHALL be a Function App only when
+`azure-native:documentdb:DatabaseAccount`, `azure:lb/loadBalancer:LoadBalancer`,
+`azure-native:network:LoadBalancer`, `azure:network/natGateway:NatGateway`,
+`azure-native:network:NatGateway`, `azure:network/publicIp:PublicIp`, and
+`azure-native:network:PublicIPAddress`. `azure-native:web:WebApp` SHALL be a Function App only when
 tag `kind` is `FunctionApp`; without it, and for `azure-native:networkcloud:VirtualMachine`, the
 classifier SHALL return `Unimplemented`. Per-type Pulumi SKU properties (classic
 `storageAccountType`, `skuName`, `skuTier`, `accountTier` plus `accountReplicationType`, native

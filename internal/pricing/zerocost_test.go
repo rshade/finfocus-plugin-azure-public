@@ -380,12 +380,6 @@ func TestZeroCostRPCs_NearMissAndPaidTypes_ReturnUnimplemented(t *testing.T) {
 		"azure:authorization/roleAssignment:RoleAssignment",
 		"azure:managedidentity/userAssignedIdentity:UserAssignedIdentity",
 		// Paid types explicitly excluded from the zero-cost set
-		"azure:network/publicIp:PublicIp",
-		"azure-native:network:PublicIPAddress",
-		"network/PublicIPAddress",
-		"azure:network/natGateway:NatGateway",
-		"azure-native:network:NatGateway",
-		"network/NatGateway",
 		"azure:privatelink/endpoint:Endpoint",
 		"azure-native:network:PrivateEndpoint",
 		"network/PrivateEndpoint",

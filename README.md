@@ -192,6 +192,8 @@ kill -SIGTERM $PID  # Graceful shutdown, exit code 0
 | `sql/Database` | SQL Database | `GP_Gen5_2` |
 | `cosmosdb/Account` | Azure Cosmos DB | `400 RU` |
 | `network/LoadBalancer` | Load Balancer | `Standard` |
+| `network/NatGateway` | NAT Gateway | `Standard` |
+| `network/PublicIPAddress` | Virtual Network | `Standard` |
 
 Resource type matching is case-insensitive. Spot is a Virtual Machine with
 tag `priority=Spot`, or the same `priority` attribute on `EstimateCost`.
@@ -203,9 +205,13 @@ account accepts `capacity_gb` as an alias of `size_gb`. The quote is
 capacity only. Transaction meters are not included.
 Standard Load Balancer bills the included rules meter. A regional page with
 no rows is read again at price region `Global`. Omitted `rule_count` uses
-that meter once. Gateway and cross-region meters are not quoted. NAT
-Gateway, Cache for Redis, and database servers for PostgreSQL and MySQL are
-not priced. Virtual machine scale sets use the VM meter times `instances`
+that meter once. Gateway and cross-region meters are not quoted. NAT Gateway
+bills the `Standard` hourly gateway meter (with `Global` fallback) and optional
+`data_processed_gb`; `StandardV2` is rejected. Public IP addresses bill IPv4
+`Standard` (`Regional` or `Global` tier) and `Basic` (`Static` or `Dynamic`)
+hourly meters; `IPv6` and `StandardV2` are rejected. Cache for Redis, and
+database servers for PostgreSQL and MySQL are not priced. Virtual machine
+scale sets use the VM meter times `instances`
 or `sku.capacity`. Projected cost and pricing specs read each input from
 the descriptor `attributes` first, when the host sends them, then from tags.
 `priority=Regular` is on-demand. A Windows VM with
@@ -254,9 +260,9 @@ A `network/NetworkInterface` with `auxiliarySku` or `auxiliaryMode` set to
 anything other than empty or `None` (Accelerated Connections) is billed
 separately and returns `Unimplemented`, and so does a subnet or virtual
 network with a standard service endpoint
-(`serviceEndpoints[].networkIdentifier`). Paid networking types (public IPs,
-NAT gateways, private endpoints, virtual network gateways, peerings, public IP
-prefixes, DDoS protection plans, `azure-native:cdn:Route`, and
+(`serviceEndpoints[].networkIdentifier`). Unpriced paid networking types
+(private endpoints, virtual network gateways, peerings, public IP prefixes,
+DDoS protection plans, `azure-native:cdn:Route`, and
 `azure-native:azurestackhci:NetworkInterface`) remain `Unimplemented`.
 `GetPricingSpec` reports `billing_mode` `zero_cost` at rate 0, and
 `GetActualCost` reports `HIGH` confidence with no FOCUS record.

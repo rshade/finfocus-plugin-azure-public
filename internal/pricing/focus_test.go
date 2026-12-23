@@ -419,6 +419,8 @@ func focusCategoryCases() map[string]finfocusv1.FocusServiceCategory {
 		"containerservice/KubernetesCluster": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"cosmosdb/Account":                   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"network/LoadBalancer":               finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"network/NatGateway":                 finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"network/PublicIPAddress":            finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"sql/Database":                       finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"storage/BlobStorage":                finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_STORAGE,
 		"storage/ManagedDisk":                finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
@@ -834,6 +836,22 @@ func TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping(t *testing
 			resourceType: "network/LoadBalancer",
 			want:         focusService{name: "Load Balancer", category: network, subcategory: "Application Networking"},
 		},
+		{
+			resourceType: "network/NatGateway",
+			want: focusService{
+				name:        "Azure NAT Gateway",
+				category:    network,
+				subcategory: "Network Connectivity",
+			},
+		},
+		{
+			resourceType: "network/PublicIPAddress",
+			want: focusService{
+				name:        "Virtual Network",
+				category:    network,
+				subcategory: "Network Infrastructure",
+			},
+		},
 	}
 
 	covered := map[string]bool{}
@@ -975,6 +993,8 @@ func focus13SubcategoryParents() map[string]finfocusv1.FocusServiceCategory {
 		"Relational Databases":   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"NoSQL Databases":        finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"Application Networking": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"Network Connectivity":   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"Network Infrastructure": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 	}
 }
 
