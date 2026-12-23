@@ -286,9 +286,15 @@ func descriptorFromEstimate(
 		Provider:     providerAzure,
 		ResourceType: resourceType,
 		Region:       firstNonEmptyTag(tags, "location", "region"),
-		Sku:          firstNonEmptyTag(tags, "sku", "vmSize", "armSkuName", "disk_type", "diskType"),
+		Sku:          firstNonEmptyTag(tags, estimateSKUNames()...),
 		Tags:         tags,
 	}
+}
+
+// estimateSKUNames lists the attributes an estimate reads the descriptor Sku
+// from, in order.
+func estimateSKUNames() []string {
+	return []string{tagSKU, "vmSize", "armSkuName", "disk_type", "diskType"}
 }
 
 // estimateTags flattens attributes as attributeTags does, but keeps the full

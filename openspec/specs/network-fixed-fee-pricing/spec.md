@@ -141,6 +141,8 @@ use it (0 is valid: fixed cost only); otherwise it SHALL use `sku.capacity`; `ma
 never affect the price. Each reserved instance SHALL bill 10 capacity units per hour times 730 as
 component `capacity_units` alongside `fixed` (`fixed * 730`). When neither count is set, the quote
 SHALL bill fixed cost only and state in `billing_detail` that capacity units were not provided.
+`EstimateCost` returns the same amount without that note, because its response has no
+`billing_detail`.
 A count that is not an integer from 0 to 125 SHALL return `InvalidArgument`, mixed currencies SHALL return
 `InvalidArgument`, and `billing_detail` SHALL state that capacity units used above the reserved
 ones are not included and name `Global` when the Global page was used.
@@ -214,7 +216,8 @@ page was used.
 
 #### Scenario: Developer SKU quotes zero without HTTP
 
-- **WHEN** `azure-native:network:BastionHost` in `eastus` sets `sku.name=Developer`
+- **WHEN** `azure-native:network:BastionHost` in `eastus` sets `sku.name=Developer`, with a billing
+  account ID from the request or the process
 - **THEN** `GetProjectedCost`, `EstimateCost`, and `GetActualCost` return 0 with zero HTTP requests
 - **AND** `GetPricingSpec` returns `per_hour` at rate 0 and `GetActualCost` builds a valid FOCUS
   record for `Azure Bastion` / Network / `Network Security`
@@ -269,8 +272,9 @@ SHALL agree on all valid and refused inputs across descriptor `Sku`, flat tags, 
 structured `attributes` objects for NAT Gateway, Public IP, Application Gateway, Azure Firewall,
 Azure Bastion, and VPN Gateway, except that `EstimateCost` SHALL return
 `InvalidArgument` naming the field when a region, SKU, type or usage input these types read is a
-Pulumi unknown, even when another input would take precedence. Unknown values elsewhere SHALL be
-ignored. `GetPricingSpec` SHALL return `per_hour` with unit
+Pulumi unknown, even when another input would take precedence. The SKU covers every
+name an estimate reads it from: `sku`, `vmSize`, `armSkuName`, `disk_type`, and `diskType`. Unknown
+values that the resource type does not read SHALL be ignored. `GetPricingSpec` SHALL return `per_hour` with unit
 `hour`, assumptions naming `730 hours` and exclusions, and usage metric hints (`data_processed_gb`
 for NAT Gateway and Azure Firewall; `sku.capacity` and `autoscaleConfiguration.minCapacity` for
 Application Gateway; `scaleUnits` for Azure Bastion). `GetActualCost` FOCUS records SHALL classify
@@ -286,4 +290,4 @@ Network / `Network Security`, and Azure Bastion as `Azure Bastion` / Network / `
 - **AND** `GetPricingSpec` returns `per_hour` with unit `hour`
 - **AND** the FOCUS record carries the documented service name, category, and subcategory
 
-Tested by: TestEstimateCost_NetworkUnknownInput_ReturnsInvalidArgument, TestEstimateCost_NetworkUnpricedUnknown_StillPrices, TestNATGateway_AllRPCs_AgreeOnValidAndRefusedInputs, TestPublicIP_AllRPCs_AgreeOnValidAndRefusedInputs, TestAppGateway_AllRPCs_AgreeOnValidAndRefusedInputs, TestFirewall_AllRPCs_AgreeOnValidAndRefusedInputs, TestBastion_AllRPCs_AgreeOnValidAndRefusedInputs, TestVPNGateway_AllRPCs_AgreeOnValidAndRefusedInputs, TestGetPricingSpecEverySupportedType, TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping, TestHandleDryRunEverySupportedType
+Tested by: TestEstimateCost_NetworkUnknownInput_ReturnsInvalidArgument, TestEstimateCost_NetworkUnknownSKUAlias_ReturnsInvalidArgument, TestEstimateCost_NetworkUnknown_RefusedOnlyWhenKindReadsIt, TestEstimateCost_NetworkUnpricedUnknown_StillPrices, TestNATGateway_AllRPCs_AgreeOnValidAndRefusedInputs, TestPublicIP_AllRPCs_AgreeOnValidAndRefusedInputs, TestAppGateway_AllRPCs_AgreeOnValidAndRefusedInputs, TestFirewall_AllRPCs_AgreeOnValidAndRefusedInputs, TestBastion_AllRPCs_AgreeOnValidAndRefusedInputs, TestVPNGateway_AllRPCs_AgreeOnValidAndRefusedInputs, TestGetPricingSpecEverySupportedType, TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping, TestHandleDryRunEverySupportedType

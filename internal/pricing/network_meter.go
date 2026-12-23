@@ -262,24 +262,52 @@ func parseBoundedInt(name, raw string, limit int) (int, error) {
 
 // refuseUnknownNetworkInputs rejects an EstimateCost request whose price depends
 // on a value Pulumi does not know yet. The shared resolvers read such a value as
-// not set and would price a default.
+// not set and would price a default. Inputs the kind does not read are ignored.
 func refuseUnknownNetworkInputs(kind string, attributes *structpb.Struct) error {
-	switch kind {
-	case kindNATGateway, kindPublicIP, kindAppGateway, kindFirewall, kindBastion, kindVPNGateway:
-	default:
+	kindInputs := networkKindInputs(kind)
+	if kindInputs == nil {
 		return nil
 	}
-	for _, name := range []string{
-		"location", "region", tagSKU, "sku.name", "sku.tier", skuCapacityTag, "skuName", "skuTier",
-		firewallFieldTier, "type", "gatewayType", "allocationMethod", "publicIPAllocationMethod",
-		"ipVersion", "publicIPAddressVersion", appGatewayTagMinCapacity, bastionTagScaleUnits, "scale_units",
-		tagDataProcessedGB, "dataProcessedGb",
-	} {
+	names := append([]string{"location", missingFieldRegion}, estimateSKUNames()...)
+	names = append(names, "sku.name")
+	for _, name := range append(names, kindInputs...) {
 		if strings.Contains(attributeText(attributes, name), pulumiUnknownValue) {
 			return status.Errorf(codes.InvalidArgument, "%s is not known yet, so the cost cannot be estimated", name)
 		}
 	}
 	return nil
+}
+
+const (
+	networkTagSKUTier     = "sku.tier"
+	networkTagSKUTierFlat = "skuTier"
+)
+
+// networkKindInputs lists the inputs, beyond region and SKU, that the quote of a
+// fixed-fee networking kind reads. It is nil for every other kind.
+func networkKindInputs(kind string) []string {
+	switch kind {
+	case kindNATGateway:
+		return []string{"skuName", tagDataProcessedGB, "dataProcessedGb"}
+	case kindPublicIP:
+		return []string{
+			networkTagSKUTier, networkTagSKUTierFlat, "publicIPAllocationMethod",
+			"allocationMethod", "publicIPAddressVersion", "ipVersion",
+		}
+	case kindAppGateway:
+		return []string{networkTagSKUTier, skuCapacityTag, appGatewayTagMinCapacity}
+	case kindFirewall:
+		return []string{
+			"skuName", networkTagSKUTierFlat, networkTagSKUTier, firewallFieldTier,
+			tagDataProcessedGB, "dataProcessedGb",
+		}
+	case kindBastion:
+		return []string{bastionTagScaleUnits, "scale_units"}
+	case kindVPNGateway:
+		return []string{"gatewayType", "type"}
+	default:
+		return nil
+	}
 }
 
 func attributeText(attributes *structpb.Struct, name string) string {

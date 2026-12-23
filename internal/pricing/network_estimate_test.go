@@ -110,3 +110,119 @@ func TestEstimateCost_NetworkUnpricedUnknown_StillPrices(t *testing.T) {
 		t.Fatalf("cost = %v, want %v", resp.GetCostMonthly(), want)
 	}
 }
+
+func TestEstimateCost_NetworkUnknownSKUAlias_ReturnsInvalidArgument(t *testing.T) {
+	t.Parallel()
+
+	for _, resourceType := range []string{
+		"azure:network/natGateway:NatGateway",
+		"azure:network/publicIp:PublicIp",
+		"azure:network/applicationGateway:ApplicationGateway",
+		"azure:network/firewall:Firewall",
+		"azure:compute/bastionHost:BastionHost",
+		"azure:network/virtualNetworkGateway:VirtualNetworkGateway",
+	} {
+		for _, alias := range []string{"sku", "vmSize", "armSkuName", "disk_type", "diskType"} {
+			t.Run(resourceType+" "+alias, func(t *testing.T) {
+				t.Parallel()
+
+				_, err := newAllNetworkCalc(t).EstimateCost(
+					context.Background(),
+					newEstimateCostRequest(t, resourceType, map[string]any{
+						"location": "eastus",
+						alias:      pulumiUnknownValue,
+					}),
+				)
+				if status.Code(err) != codes.InvalidArgument ||
+					!strings.Contains(err.Error(), alias+" is not known yet") {
+					t.Fatalf("EstimateCost() error = %v, want InvalidArgument naming %s", err, alias)
+				}
+			})
+		}
+	}
+}
+
+func TestEstimateCost_NetworkUnknown_RefusedOnlyWhenKindReadsIt(t *testing.T) {
+	t.Parallel()
+
+	const (
+		skuName   = "skuName"
+		skuTier   = "skuTier"
+		tier      = "tier"
+		typeField = "type"
+		capacity  = "sku.capacity"
+		data      = "data_processed_gb"
+	)
+	for _, tc := range []struct {
+		resourceType string
+		sku          string
+		read         []string
+		unread       []string
+	}{
+		{
+			"azure:network/natGateway:NatGateway", "Standard",
+			[]string{"location", "region", "sku.name", skuName, data, "dataProcessedGb"},
+			[]string{skuTier, tier, typeField, "gatewayType", "allocationMethod", "ipVersion", "scaleUnits", capacity},
+		},
+		{
+			"azure:network/publicIp:PublicIp", "Standard",
+			[]string{"location", "region", "sku.name", "sku.tier", skuTier, "publicIPAllocationMethod", "allocationMethod", "publicIPAddressVersion", "ipVersion"},
+			[]string{skuName, tier, typeField, "gatewayType", "scaleUnits", data, capacity},
+		},
+		{
+			"azure:network/applicationGateway:ApplicationGateway", "WAF_v2",
+			[]string{"location", "region", "sku.name", "sku.tier", capacity, "autoscaleConfiguration.minCapacity"},
+			[]string{skuName, skuTier, tier, typeField, "gatewayType", "allocationMethod", "ipVersion", "scaleUnits", data},
+		},
+		{
+			"azure:network/firewall:Firewall", "Standard",
+			[]string{"location", "region", "sku.name", skuName, skuTier, "sku.tier", tier, data, "dataProcessedGb"},
+			[]string{typeField, "gatewayType", "allocationMethod", "ipVersion", "scaleUnits", capacity},
+		},
+		{
+			"azure:compute/bastionHost:BastionHost", "Standard",
+			[]string{"location", "region", "sku.name", "scaleUnits", "scale_units"},
+			[]string{skuName, skuTier, tier, typeField, "gatewayType", "allocationMethod", "ipVersion", data, capacity},
+		},
+		{
+			"azure:network/virtualNetworkGateway:VirtualNetworkGateway", "VpnGw1",
+			[]string{"location", "region", "sku.name", "gatewayType", typeField},
+			[]string{skuName, skuTier, tier, "allocationMethod", "ipVersion", "scaleUnits", data, capacity},
+		},
+	} {
+		t.Run(tc.resourceType, func(t *testing.T) {
+			t.Parallel()
+
+			calc := newAllNetworkCalc(t)
+			estimate := func(unknown string) (float64, error) {
+				attributes := map[string]any{"location": "eastus", "sku": tc.sku}
+				if unknown != "" {
+					attributes[unknown] = pulumiUnknownValue
+				}
+				resp, err := calc.EstimateCost(
+					context.Background(),
+					newEstimateCostRequest(t, tc.resourceType, attributes),
+				)
+				return resp.GetCostMonthly(), err
+			}
+
+			want, err := estimate("")
+			if err != nil {
+				t.Fatalf("EstimateCost() error = %v", err)
+			}
+			for _, name := range tc.read {
+				_, err = estimate(name)
+				if status.Code(err) != codes.InvalidArgument ||
+					!strings.Contains(err.Error(), name+" is not known yet") {
+					t.Errorf("error with unknown %s = %v, want InvalidArgument naming it", name, err)
+				}
+			}
+			for _, name := range tc.unread {
+				got, unreadErr := estimate(name)
+				if unreadErr != nil || got != want {
+					t.Errorf("cost with unknown %s = %v, %v, want %v", name, got, unreadErr, want)
+				}
+			}
+		})
+	}
+}
