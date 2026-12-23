@@ -296,6 +296,7 @@ func newFocusActualCalc(t *testing.T) *Calculator {
 	vm := loadRetailFixture(t, vmFixturePath).Items
 	aks := loadRetailFixture(t, aksFixturePath).Items
 	sqlCompute, sqlStorage := loadSQLFixtures(t)
+	sqlLicense := loadSQLLicenseFixture(t)
 	functions := loadRetailFixture(t, "testdata/retail/functions/eastus_consumption.json").Items
 	loadBalancer := loadRetailFixture(t, "testdata/retail/loadbalancer/global_standard.json").Items
 	disk := []azureclient.PriceItem{{
@@ -316,7 +317,7 @@ func newFocusActualCalc(t *testing.T) *Calculator {
 		case strings.Contains(filter, "Managed Disks"):
 			items = disk
 		case strings.Contains(filter, "SQL Database"):
-			items = sqlItemsForFilter(filter, sqlCompute.Items, sqlStorage.Items)
+			items = sqlItemsForFilterWithLicense(filter, sqlCompute.Items, sqlStorage.Items, sqlLicense.Items)
 		case strings.Contains(filter, "Functions"):
 			items = functions
 		case strings.Contains(filter, "Load Balancer") && strings.Contains(filter, "Global"):
