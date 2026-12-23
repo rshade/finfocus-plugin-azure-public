@@ -76,7 +76,7 @@ Pulumi `tier` property SHALL NOT be read as the disk type. The size SHALL also b
 `azure:storage/manageddisk:ManagedDisk` token in any case and SHALL NOT match a longer type such as
 `storage/manageddiskset`.
 
-#### Scenario: Descriptor Sku wins
+#### Scenario: Descriptor SKU wins
 
 - **WHEN** `Sku` is `Standard_LRS` and tag `storageAccountType` is `Premium_LRS`
 - **THEN** the disk type is `Standard_LRS`

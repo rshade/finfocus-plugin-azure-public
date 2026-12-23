@@ -100,7 +100,7 @@ SHALL call Azure.
 
 #### Scenario: Empty reservation page
 
-- **WHEN** Azure answers the eastus `Standard_B1s` Reservation query with `"Items":[]` and the
+- **WHEN** Azure answers the `eastus` `Standard_B1s` Reservation query with `"Items":[]` and the
   query is sent twice
 - **THEN** both calls return `ErrNotFound` containing `region=eastus`
 - **AND** Azure receives one request and stats show 1 hit and 1 miss

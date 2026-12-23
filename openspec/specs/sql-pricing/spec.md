@@ -31,7 +31,7 @@ Tested by: TestMapDescriptorToQuerySQLDatabase, TestSQLQueryUsesProductNotArmSKU
 
 ### Requirement: GP Gen5 compute and storage
 
-Compute SHALL use sku `{n} vCore`, meter `vCore`, unit `1 Hour`, and monthly `retailPrice * 730`
+Compute SHALL use SKU `{n} vCore`, meter `vCore`, unit `1 Hour`, and monthly `retailPrice * 730`
 without multiplying by n. Storage SHALL use meter `General Purpose Data Stored`, unit
 `1 GB/Month`, and monthly `retailPrice * size_gb` without multiplying by 730. Components SHALL be
 `compute`, `storage`, and `sql_license` (unless `licenseType` is `BasePrice`), `unit_price` SHALL
@@ -46,7 +46,7 @@ in any case, or tags `tier` (`GeneralPurpose` or `GP`), `hardware` (`Gen5`), and
 - **THEN** `compute` is the `2 vCore` price times 730, `storage` is the stored price times 100, and
   `sql_license` is the licence price times 2 times 730
 
-#### Scenario: SKU beats vcores tag
+#### Scenario: SKU beats `vcores` tag
 
 - **WHEN** SKU `GP_Gen5_2` has tag `vcores=8`
 - **THEN** `compute` is the `2 vCore` price times 730 and `sql_license` is billed for 2 vCores
@@ -57,7 +57,7 @@ Tested by: TestGetProjectedCostSQLGPGen5FromFixture, TestGetProjectedCostSQLSKUB
 
 `licenseType` empty, `LicenseIncluded` (any case), or the Pulumi unknown placeholder SHALL add
 component `sql_license` equal to `retailPrice * vcores * 730` from product
-`SQL Database Single/Elastic Pool General Purpose - SQL License` (sku `vCore`, meter `vCore`, unit
+`SQL Database Single/Elastic Pool General Purpose - SQL License` (SKU `vCore`, meter `vCore`, unit
 `1 Hour`, type `Consumption`), queried at region `Global` or `US Gov` when the resource region
 starts with `usgov` (case-insensitive) in the resource's currency. `unit_price` SHALL equal the
 hourly compute price plus the hourly SQL licence for all vCores, `meters` SHALL list compute,
@@ -71,7 +71,7 @@ other `licenseType` value SHALL return `InvalidArgument` naming `licenseType` ac
 `GetProjectedCost`, `GetPricingSpec`, `Supports`, and `DryRun`. Both `azure-native:sql:Database`
 and `azure:mssql/database:Database` SHALL read `licenseType` from dotted tags and `attributes`.
 
-#### Scenario: Included versus BasePrice in eastus
+#### Scenario: Included versus BasePrice in `eastus`
 
 - **WHEN** `GP_Gen5_2` with `size_gb=100` is priced in `eastus`
 - **THEN** `cost_per_month` is 379.69 with `sql_license` included and `unit_price` is compute plus
@@ -86,7 +86,7 @@ and `azure:mssql/database:Database` SHALL read `licenseType` from dotted tags an
 - **THEN** the licence query filters `armRegionName eq 'US Gov'` and bills the US Gov per-vCore
   licence rate
 
-#### Scenario: Invalid licenseType
+#### Scenario: Invalid `licenseType`
 
 - **WHEN** `licenseType=BYOL` is passed for `GP_Gen5_2`
 - **THEN** `GetProjectedCost` and `GetPricingSpec` return `InvalidArgument` naming `licenseType`
@@ -98,13 +98,13 @@ Tested by: TestGetProjectedCost_SQLLicenseIncludedAndBasePrice_MatchesExactEastU
 ### Requirement: Zone redundancy replaces storage
 
 Tag `zone_redundant=true`, or Pulumi `zoneRedundant=true`, SHALL add component
-`zone_redundancy_compute` from meter `Zone Redundancy vCore` (sku `{n} vCore Zone Redundancy`)
+`zone_redundancy_compute` from meter `Zone Redundancy vCore` (SKU `{n} vCore Zone Redundancy`)
 times 730, and SHALL bill storage on meter `General Purpose Zone Redundancy Data Stored` instead
 of `General Purpose Data Stored`. The SQL licence SHALL be billed once when included and NOT
 duplicated for zone redundancy. `zone_redundant=false` SHALL omit the zone components. The pricing
 spec for a zone-redundant database SHALL list one storage meter.
 
-#### Scenario: Zone-redundant eastus totals
+#### Scenario: Zone-redundant `eastus` totals
 
 - **WHEN** `GP_Gen5_2` with `zone_redundant=true` is priced in `eastus`
 - **THEN** `cost_per_month` is 524.53 for 100 GB and 731.53 for 1000 GB with the licence included

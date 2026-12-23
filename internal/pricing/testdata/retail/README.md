@@ -56,7 +56,7 @@ plan SKU, such as `P1v3`, is not an ARM SKU and returns no rows when used as
 `armSkuName`.
 
 Plan rows are selected locally. Spaces in the SKU are ignored, so `P1v3`
-matches skuName `P1 v3`. The meter name is the skuName, or the skuName
+matches `skuName` `P1 v3`. The meter name is the `skuName`, or the `skuName`
 followed by a space and `App`. Unit is `1 Hour` and type is `Consumption`.
 Stamp, SSL, Domain, and ASIP rows are not
 plan prices. The default product contains `Linux`. Tag `os=Windows` selects
@@ -153,14 +153,14 @@ The query does not filter `armSkuName`. `GP_Gen5_2` is not an ARM SKU. Compute
 rows use ARM SKUs such as `SQLDB_GP_Compute_Gen5_2`. Tests read `retailPrice`
 from these files.
 
-Compute selection is local. skuName `{n} vCore`, meter `vCore`, unit `1 Hour`
-is the compute price for n vCores without the SQL licence. skuName `vCore` is
+Compute selection is local. `skuName` `{n} vCore`, meter `vCore`, unit `1 Hour`
+is the compute price for n vCores without the SQL licence. `skuName` `vCore` is
 the one-vCore unit row and is not used. If `{n} vCore` is missing, the result
-is `NotFound`. Zone redundancy is skuName `{n} vCore Zone Redundancy`, meter
+is `NotFound`. Zone redundancy is `skuName` `{n} vCore Zone Redundancy`, meter
 `Zone Redundancy vCore`, and is added only when `zone_redundant=true`.
 
 SQL licence selection is local from product
-`SQL Database Single/Elastic Pool General Purpose - SQL License`, skuName
+`SQL Database Single/Elastic Pool General Purpose - SQL License`, `skuName`
 `vCore`, meter `vCore`, unit `1 Hour`, priced per vCore at region `Global` (or
 `US Gov` when the resource region starts with `usgov`). Monthly licence is
 `retailPrice * vcores * 730` unless `licenseType=BasePrice` (Azure Hybrid
@@ -191,23 +191,23 @@ single response (111 items). The query does not filter `armSkuName` or
 `productName`.
 
 Rows are selected locally. Manual throughput is product `Azure Cosmos DB`,
-sku `RUs`, meter `100 RU/s`, unit `1/Hour`. The leading integer in the meter
+SKU `RUs`, meter `100 RU/s`, unit `1/Hour`. The leading integer in the meter
 name is the RU block. Monthly RU cost is `ru_per_second / that integer`,
 times `retailPrice`, times 730. Storage is meter `Data Stored`, unit
 `1 GB/Month`, and only when `size_gb` is set. Monthly storage is
 `retailPrice` times size in GB, not times 730. An omitted `size_gb` has no
-storage component. `multi_master=true` uses sku `mRUs`, meter `100 Multi-master RU/s`, and
-that sku's `Data Stored` row.
+storage component. `multi_master=true` uses SKU `mRUs`, meter `100 Multi-master RU/s`, and
+that SKU's `Data Stored` row.
 
-sku `Free`, sku `Free Tier`, sku `RUm`, and meter `1000 RU/m` are not
-selected. Serverless is product `Azure Cosmos DB serverless`, sku `RUs`,
+SKU `Free`, SKU `Free Tier`, SKU `RUm`, and meter `1000 RU/m` are not
+selected. Serverless is product `Azure Cosmos DB serverless`, SKU `RUs`,
 meter `1M RUs`, unit `1M`. Monthly cost is `request_units / 1000000` times
 `retailPrice`, not times 730, and has no storage component. The saved page
 has no serverless storage meter. Autoscale is product
 `Azure Cosmos DB autoscale`. Meters ending in `100 RUs` share one retail
 price. The block is the `100` in that suffix. Do not also multiply by 1.5.
 The saved page has no autoscale storage meter, so storage stays the
-provisioned `Data Stored` row on sku `RUs`.
+provisioned `Data Stored` row on SKU `RUs`.
 
 ```bash
 mkdir -p internal/pricing/testdata/retail/cosmosdb
@@ -469,10 +469,10 @@ number. A changed stored cost fails the test.
 The live meter names are `P4 LRS Disk` and `P10 LRS Disk` on product
 `Premium SSD Managed Disks`. `blob/hot_lrs_eastus.json` copies the Hot LRS
 write `0.0001` and the base data-stored `0.0208` row (100 GB is `2.08`).
-The live product is `General Block Blob v2`, skuName `Hot LRS`, and higher
+The live product is `General Block Blob v2`, `skuName` `Hot LRS`, and higher
 `tierMinimumUnits` bands are not the list price. Both files carry
 `productName` and `skuName`, because the golden server applies the query's
-product and SKU conditions. In eastus the legacy `Blob Storage` product has
+product and SKU conditions. In `eastus` the legacy `Blob Storage` product has
 the same LRS, GRS, and RA-GRS prices but no ZRS, GZRS, or RA-GZRS rows. Other
 regions differ; see the blob section of `CLAUDE.md`. Those two files are not a
 full live API page.

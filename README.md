@@ -288,7 +288,7 @@ exact token match only):
 
 <!-- markdownlint-disable MD013 -->
 
-| Canonical Type | Classic Pulumi Token | Azure Native Token |
+| Canonical type | Classic Pulumi token | Azure Native token |
 | --- | --- | --- |
 | `core/ResourceGroup` | `azure:core/resourceGroup:ResourceGroup` | `azure-native:resources:ResourceGroup` |
 | `network/VirtualNetwork` | `azure:network/virtualNetwork:VirtualNetwork` | `azure-native:network:VirtualNetwork` |
