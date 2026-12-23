@@ -525,18 +525,21 @@ func newCapturingPricingCalc(t *testing.T, items []azureclient.PriceItem) (*Calc
 var (
 	productNameFilter = regexp.MustCompile(`\bproductName eq '((?:[^']|'')*)'`)
 	skuNameFilter     = regexp.MustCompile(`\bskuName eq '((?:[^']|'')*)'`)
+	serviceNameFilter = regexp.MustCompile(`\bserviceName eq '((?:[^']|'')*)'`)
+	armSKUNameFilter  = regexp.MustCompile(`\barmSkuName eq '((?:[^']|'')*)'`)
 )
 
-// retailFakeItems keeps the rows that match the productName and skuName
-// conditions of an OData filter, comparing exactly (the live API is
-// case-sensitive). Only those two fields are applied, only the first
-// condition for each field is read, and an or between conditions is not
-// understood. Every other field is left to the selectors under test. The
-// result is never nil, so a fake page always carries an Items array.
+// retailFakeItems keeps the rows that match the productName, skuName,
+// serviceName, and armSkuName conditions of an OData filter, comparing exactly
+// (the live API is case-sensitive). Empty serviceName or armSkuName fields on
+// synthetic unit-test rows are not filtered out. The result is never nil, so a
+// fake page always carries an Items array.
 func retailFakeItems(filter string, items []azureclient.PriceItem) []azureclient.PriceItem {
 	product, hasProduct := filterEquals(filter, productNameFilter)
 	sku, hasSKU := filterEquals(filter, skuNameFilter)
-	if !hasProduct && !hasSKU {
+	service, hasService := filterEquals(filter, serviceNameFilter)
+	armSKU, hasArmSKU := filterEquals(filter, armSKUNameFilter)
+	if !hasProduct && !hasSKU && !hasService && !hasArmSKU {
 		return append([]azureclient.PriceItem{}, items...)
 	}
 
@@ -546,6 +549,12 @@ func retailFakeItems(filter string, items []azureclient.PriceItem) []azureclient
 			continue
 		}
 		if hasSKU && item.SkuName != sku {
+			continue
+		}
+		if hasService && item.ServiceName != "" && item.ServiceName != service {
+			continue
+		}
+		if hasArmSKU && item.ArmSkuName != "" && item.ArmSkuName != armSKU {
 			continue
 		}
 		kept = append(kept, item)

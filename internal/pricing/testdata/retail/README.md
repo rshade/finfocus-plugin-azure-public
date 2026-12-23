@@ -119,6 +119,11 @@ Control-plane rows are selected locally from product
 - Tier `Automatic` is rejected. `Azure Kubernetes Service - Automatic` meters
   are not control-plane prices.
 
+`aks/standard_d4s_v3_eastus.json` and `aks/standard_nd96isr_h100_v5_eastus.json`
+are the `eastus` Consumption VM rows for `Standard_D4s_v3` and
+`Standard_ND96isr_H100_v5`, queried from the live Retail Prices API on
+2026-12-22 for the AKS `agentPoolProfiles` tests (issue #118).
+
 Node pools are on-demand Virtual Machines in the cluster region. Each pool is
 priced with the VM estimator, then multiplied by the pool count.
 

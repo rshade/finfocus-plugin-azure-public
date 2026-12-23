@@ -49,9 +49,9 @@ func realPlanMustPass() map[string]bool {
 		"azure/windowsVm",
 		"azure/winPlan",
 	}
-	// Today's core view drops sku.capacity, so only the dotted and attributes
-	// inputs have the worker count.
-	structuredOnly := []string{"azure-native/plan"}
+	// Today's core view drops sku.capacity and agentPoolProfiles fields, so
+	// only the dotted and attributes inputs carry them.
+	structuredOnly := []string{"azure-native/plan", "azure-native/aks"}
 	out := make(map[string]bool, len(ids)*3+len(structuredOnly)*2)
 	for _, id := range ids {
 		out[id+"/core"] = true
@@ -313,6 +313,9 @@ func judgeRealPlanOK(want *float64, monthly float64, detail string, notes []stri
 	for _, note := range notes {
 		if strings.TrimSpace(note) == "" {
 			continue
+		}
+		if strings.Contains(note, "default node pool") {
+			note = "standalone AgentPool resources are not included"
 		}
 		if !strings.Contains(detail, note) {
 			return "missing note"

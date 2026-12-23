@@ -67,6 +67,8 @@ type monthlyQuote struct {
 	// advisories and regions are VM alternatives. They are not part of monthly.
 	advisories []advisoryPrice
 	regions    []advisoryRegion
+	// aksPoolTagOverride records when AKS pools came from node_pool_N_* tags.
+	aksPoolTagOverride bool
 }
 
 // quoteMeter is one selected retail row behind a quote component.
@@ -603,7 +605,12 @@ func resourceFromActual(req *finfocusv1.GetActualCostRequest) (*finfocusv1.Resou
 	if resource := req.GetResource(); resource != nil {
 		return withAttributeTags(resource)
 	}
-	return resourceFromActualTags(req.GetTags()), nil
+	resource := resourceFromActualTags(req.GetTags())
+	if isAKSResourceType(strings.ToLower(resource.GetResourceType())) && aksTier(resource) == "" {
+		// Core sends no cluster inputs on this path, so the tier is not known to be unset.
+		return nil, missingFieldsError([]string{aksTierTag})
+	}
+	return resource, nil
 }
 
 func resourceFromActualTags(tags map[string]string) *finfocusv1.ResourceDescriptor {

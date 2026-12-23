@@ -14,10 +14,10 @@ See [CONTEXT.md](./CONTEXT.md) for architectural boundaries.
 ## Immediate Focus (v0.1.x - Correct AKS Estimates)
 
 **Goal:** v0.1.0 and v0.1.1 are published with platform archives, and the
-FinFocus registry lists the plugin. The next fix is the largest known
-pricing gap: a native AKS cluster with inline node pools prices at 0 USD.
+FinFocus registry lists the plugin. Native AKS clusters now default an omitted
+tier to Free and price inline `agentPoolProfiles` node pools.
 
-- [ ] [#118](https://github.com/rshade/finfocus-plugin-azure-public/issues/118)
+- [x] [#118](https://github.com/rshade/finfocus-plugin-azure-public/issues/118)
   Default the AKS tier to Free and price `agentPoolProfiles` node pools [M]
 
 **What v0.1.0 prices:** virtual machines (including Spot and scale sets),
