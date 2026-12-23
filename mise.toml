@@ -23,7 +23,7 @@ node = "24"
 "npm:markdownlint-cli2" = "0.23.3"
 
 # Commit message linting.
-"npm:@commitlint/cli" = "20.5.2"
+"npm:@commitlint/cli" = "20.5.3"
 "npm:@commitlint/config-conventional" = "20.5.3"
 
 # Lints GitHub workflow YAML files.
