@@ -5,6 +5,7 @@
 package azureclient
 
 import (
+	"strings"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -140,8 +141,9 @@ type PriceItem struct {
 	// Example: "2020-08-01T00:00:00Z"
 	EffectiveStartDate string `json:"effectiveStartDate"`
 
-	// EffectiveEndDate is when this price stopped being effective (ISO 8601 format).
-	// An empty value means the price row is still open.
+	// EffectiveEndDate is when this price stops being effective (ISO 8601 format).
+	// Azure also publishes future dates on prices that still apply. An empty
+	// value means no end is published.
 	EffectiveEndDate string `json:"effectiveEndDate,omitempty"`
 
 	// IsPrimaryMeterRegion indicates whether this is the primary region for the meter.
@@ -259,4 +261,18 @@ type PriceResponse struct {
 
 	// Count is the number of items in this page of results.
 	Count int `json:"Count"`
+}
+
+// InForce reports whether the price applies at now. An end date that cannot be
+// read counts as ended, and a start date that cannot be read counts as started.
+func (p PriceItem) InForce(now time.Time) bool {
+	if start, err := time.Parse(time.RFC3339, strings.TrimSpace(p.EffectiveStartDate)); err == nil && start.After(now) {
+		return false
+	}
+	end := strings.TrimSpace(p.EffectiveEndDate)
+	if end == "" {
+		return true
+	}
+	endsAt, err := time.Parse(time.RFC3339, end)
+	return err == nil && now.Before(endsAt)
 }

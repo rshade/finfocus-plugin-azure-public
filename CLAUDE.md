@@ -215,6 +215,10 @@ filter = azureclient.NewFilterBuilder().
 //   and meterName eq 'B1s' and priceType eq 'Reservation'
 ```
 
+**Price dates**: Azure publishes future `effectiveEndDate` values on prices that
+still apply, so an end date does not mean the price has ended. Selectors that check
+dates call `PriceItem.InForce(time.Now())`; never test the field for empty.
+
 **Retry Policy**:
 - Retries on HTTP 429 (rate limit), 503 (service unavailable), network errors
 - Does NOT retry on 4xx (except 429) or 5xx (except 503)

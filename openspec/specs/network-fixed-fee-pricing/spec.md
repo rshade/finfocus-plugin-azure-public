@@ -15,7 +15,7 @@ Fixed-fee networking types and Load Balancer SHALL share one regional-then-Globa
 (`fetchRegionalOrGlobal`) that queries the resource region first and queries price region `Global`
 only when the regional page returns `NotFound` or lacks a matching open row, returning any other
 error immediately and reporting which price region was used. Meter selection SHALL share one exact
-selector (`selectExactMeter`) that requires an open row (`EffectiveEndDate` empty) of type
+selector (`selectExactMeter`) that requires an open row (one in force now) of type
 `Consumption` matching the exact service, product (when specified), SKU, meter name, and unit, and
 SHALL return `InvalidArgument` naming ambiguity when two matching rows disagree in price or
 currency. A regional Load Balancer page with such a conflict SHALL fall back to `Global`, as before.

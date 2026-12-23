@@ -268,10 +268,9 @@ func aksControlPlane(resource *finfocusv1.ResourceDescriptor) (string, string, b
 	}
 }
 
-// selectAKSControlPlane keeps the open Consumption row for meter.
-// Product is Azure Kubernetes Service, unit 1 Hour. An empty EffectiveEndDate
-// is open. Closed rows are dropped. Differing open prices are an error that
-// names the meter. Prices are not averaged.
+// selectAKSControlPlane keeps the Consumption row in force now for meter.
+// Product is Azure Kubernetes Service, unit 1 Hour. Differing prices in force
+// are an error that names the meter. Prices are not averaged.
 func selectAKSControlPlane(items []azureclient.PriceItem, meter string) (azureclient.PriceItem, error) {
 	matched := aksMeterRows(items, meter)
 	if len(matched) == 0 {
@@ -308,9 +307,10 @@ func aksMeterRows(items []azureclient.PriceItem, meter string) []azureclient.Pri
 }
 
 func aksOpenRows(items []azureclient.PriceItem) []azureclient.PriceItem {
+	now := time.Now()
 	open := make([]azureclient.PriceItem, 0, len(items))
 	for _, item := range items {
-		if strings.TrimSpace(item.EffectiveEndDate) == "" {
+		if item.InForce(now) {
 			open = append(open, item)
 		}
 	}

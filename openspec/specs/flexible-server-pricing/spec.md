@@ -81,7 +81,7 @@ Tested by: TestFlexServer_InputShapes_AllFormsAccepted, TestFlexServer_Errors_Am
 
 The plugin SHALL query the Azure Retail Prices API once per region and service
 (`Azure Database for PostgreSQL` or `Azure Database for MySQL`) and SHALL select only open
-(`EffectiveEndDate` empty) `Consumption` rows whose `productName` starts with
+(in force now) `Consumption` rows whose `productName` starts with
 `Azure Database for PostgreSQL Flex` or `Azure Database for MySQL Flex`. Single Server, Cosmos DB
 for PostgreSQL, HorizonDB, Extended Support, Backup Storage, Tuning Service, and `Compute - Free`
 rows SHALL never be selected.
