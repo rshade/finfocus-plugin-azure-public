@@ -41,7 +41,7 @@
       "package_name": "finfocus.v1",
       "service_name": "CostSourceService"
     },
-    "spec_version": "0.7.5",
+    "spec_version": "0.8.8",
     "supported_providers": [
       "azure"
     ],
