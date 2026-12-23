@@ -67,8 +67,8 @@ func hasBlockTag(tags map[string]string, key string) bool {
 	if value := strings.TrimSpace(tags[key]); value != "" && value != formattedNil {
 		return true
 	}
-	for tag := range tags {
-		if strings.HasPrefix(tag, key+".") {
+	for tag, value := range tags {
+		if strings.HasPrefix(tag, key+".") && value != formattedNil {
 			return true
 		}
 	}

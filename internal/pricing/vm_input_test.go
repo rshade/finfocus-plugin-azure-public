@@ -272,6 +272,11 @@ func TestVMOSWindows_WindowsBlock_DetectedOnlyWhenPresent(t *testing.T) {
 			want: false,
 		},
 		{
+			name: "formatted nil child",
+			tags: map[string]string{"osProfile.windowsConfiguration.provisionVMAgent": formattedNil},
+			want: false,
+		},
+		{
 			name: "null in collapsed profile",
 			tags: map[string]string{"osProfile": "map[linuxConfiguration:map[a:b] windowsConfiguration:<nil>]"},
 			want: false,
