@@ -40,8 +40,10 @@ Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFuncti
 The spec SHALL use these billing modes and units:
 
 - Virtual machine, App Service plan, AKS control plane, SQL compute, PostgreSQL and MySQL
-  Flexible Server compute, Load Balancer included-rules meter, NAT Gateway, Public IP,
-  Application Gateway, Azure Firewall, Azure Bastion, and VPN Gateway: `per_hour`, unit `hour`.
+  Flexible Server compute, Azure Cache for Redis, Azure Managed Redis, Load Balancer included-rules
+  meter, NAT Gateway, Public IP, Application Gateway, Azure Firewall, Azure Bastion, and VPN
+  Gateway: `per_hour`, unit `hour`.
+- Azure Container Registry: `per_day`, unit `day` (wins over the storage meter).
 - Managed disk: `per_month`, unit `Month`.
 - Blob storage and storage account: `per_gb_month`, unit `GB-month`.
 - Functions Consumption: `per_second`, unit `GB-second`, rate from `Standard Execution Time`.
@@ -80,7 +82,8 @@ Tested by: TestGetPricingSpec_EverySupportedType_ModeIsValidAndReadableOrSkipped
 
 `metric_hints` SHALL list each selected meter by its breakdown key with the meter's unit of
 measure, then the usage inputs the quote reads, each once: `size_gb` (`GB`) for disks, storage,
-SQL, PostgreSQL and MySQL Flexible Server, and Cosmos; `workerCount` (`count`) for App Service plans; `rule_count` (`count`) and
+SQL, PostgreSQL and MySQL Flexible Server, Container Registry, and Cosmos; `shardCount` (`count`)
+and `replicasPerPrimary` (`count`) for Azure Cache for Redis; `workerCount` (`count`) for App Service plans; `rule_count` (`count`) and
 `data_processed_gb` (`GB`) for Load Balancer, NAT Gateway, and Azure Firewall; `sku.capacity`
 (`count`) and `autoscaleConfiguration.minCapacity` (`count`) for Application Gateway; `scaleUnits`
 (`count`) for Azure Bastion; `ru_per_second` (`RU/s`) for Cosmos;

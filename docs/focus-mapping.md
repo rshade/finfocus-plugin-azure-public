@@ -43,7 +43,7 @@ billing account id is set, because Azure bills no charge line for them, and
 | ServiceCategory, ServiceSubcategory | see the table below | Services.csv |
 | ListCost, BilledCost, EffectiveCost | monthly quote × hours / 730 | Retail API `retailPrice` |
 | ContractedCost | same as ListCost | no negotiated discounts |
-| PricingUnit, ConsumedUnit | `Hours`, `Units/Month`, or `Months` | PricingUnits.csv; see the pricing basis below |
+| PricingUnit, ConsumedUnit | `Hours`, `Units/Day`, `Units/Month`, or `Months` | PricingUnits.csv; see the pricing basis below |
 | PricingQuantity, ConsumedQuantity | basis quantity | see the pricing basis below |
 | ListUnitPrice, ContractedUnitPrice | meter retail price, or unset | Retail API `retailPrice`; unset when several meters priced the resource |
 | SkuId | quoted SKU | descriptor or Pulumi property |
@@ -60,6 +60,7 @@ follow microsoft/finops-toolkit `src/open-data/PricingUnits.csv` (read
 | Retail `unitOfMeasure` | PricingUnit | Quantity |
 | --- | --- | --- |
 | `1 Hour`, `1 Hours` (any case) | `Hours` | window hours × instance count |
+| `1/Day` | `Units/Day` | window hours / 24 × count |
 | `1/Month` | `Units/Month` | window hours / 730 × count |
 | `1 Month` | `Months` | window hours / 730 × count |
 
@@ -70,7 +71,9 @@ within float noise.
 
 Every other quote uses window hours with ListUnitPrice and ContractedUnitPrice
 unset (0). That includes several meters (AKS with node pools, SQL Database,
-PostgreSQL and MySQL Flexible Server, Functions, Cosmos DB, Load Balancer with
+PostgreSQL and MySQL Flexible Server, Azure Cache for Redis with additional
+replicas, Azure Managed Redis with high availability, Azure Container Registry
+with storage overage, Functions, Cosmos DB, Load Balancer with
 overage or data, NAT Gateway or Azure Firewall with data processed, Application
 Gateway, Azure Bastion with additional scale units), GB-month storage bands,
 request-unit meters, and zero prices (AKS Free control plane, Azure Bastion
@@ -103,6 +106,9 @@ queried, not the FOCUS service.
 | SQL Database | Azure SQL Database | Databases | Relational Databases |
 | PostgreSQL Flexible Server | Azure DB for PostgreSQL | Databases | Relational Databases |
 | MySQL Flexible Server | Azure DB for MySQL | Databases | Relational Databases |
+| Azure Cache for Redis | Azure Cache for Redis | Databases | Caching |
+| Azure Managed Redis | Azure Cache for Redis | Databases | Caching |
+| Azure Container Registry | Azure Container Registry | Compute | Containers |
 | Cosmos DB | Cosmos DB | Databases | NoSQL Databases |
 | Load Balancer | Load Balancer | Networking | Application Networking |
 | NAT Gateway | Azure NAT Gateway | Networking | Network Connectivity |

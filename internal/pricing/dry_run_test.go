@@ -474,6 +474,24 @@ func dryRunDescriptors() map[string]*finfocusv1.ResourceDescriptor {
 			Sku:          "GP_Standard_D4ds_v5",
 			Tags:         map[string]string{"size_gb": "128"},
 		},
+		"cache/Redis": {
+			Provider:     "azure",
+			ResourceType: "cache/Redis",
+			Region:       "eastus",
+			Sku:          "Standard_C1",
+		},
+		"cache/ManagedRedis": {
+			Provider:     "azure",
+			ResourceType: "cache/ManagedRedis",
+			Region:       "eastus",
+			Sku:          "Balanced_B10",
+		},
+		"containerregistry/Registry": {
+			Provider:     "azure",
+			ResourceType: "containerregistry/Registry",
+			Region:       "eastus",
+			Sku:          "Premium",
+		},
 		"cosmosdb/Account": {
 			Provider:     "azure",
 			ResourceType: "cosmosdb/Account",

@@ -52,7 +52,7 @@ already owns.
   Gateway, Firewall, Bastion, and VPN Gateway [L]
 - [x] [#131](https://github.com/rshade/finfocus-plugin-azure-public/issues/131)
   Price PostgreSQL and MySQL Flexible Server [L]
-- [ ] [#132](https://github.com/rshade/finfocus-plugin-azure-public/issues/132)
+- [x] [#132](https://github.com/rshade/finfocus-plugin-azure-public/issues/132)
   Price Azure Redis and Container Registry [M]
 - [x] [#133](https://github.com/rshade/finfocus-plugin-azure-public/issues/133)
   Return zero cost for resources with no direct charge [S]

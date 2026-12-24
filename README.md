@@ -190,6 +190,9 @@ kill -SIGTERM $PID  # Graceful shutdown, exit code 0
 | `sql/Database` | SQL Database | `GP_Gen5_2` |
 | `database/PostgreSQLFlexibleServer` | Azure Database for PostgreSQL | `GP_Standard_D4ds_v5` |
 | `database/MySQLFlexibleServer` | Azure Database for MySQL | `GP_Standard_D4ds_v5` |
+| `cache/Redis` | Redis Cache | `Standard_C1` |
+| `cache/ManagedRedis` | Redis Cache | `Balanced_B10` |
+| `containerregistry/Registry` | Container Registry | `Premium` |
 | `cosmosdb/Account` | Azure Cosmos DB | `400 RU` |
 | `network/LoadBalancer` | Load Balancer | `Standard` |
 | `network/NatGateway` | NAT Gateway | `Standard` |
@@ -230,7 +233,16 @@ Compute rows) plus `Premium_LRS` storage (`size_gb`, `storageMb`,
 `storage.sizeGb`, or `storage.storageSizeGB`), doubling compute and storage
 when `highAvailability.mode` is `SameZone` or `ZoneRedundant` (Burstable with
 HA, `PremiumV2_LRS`, and `UltraSSD_LRS` are rejected; Single Server and child
-database resources stay `Unimplemented`). Cache for Redis is not priced.
+database resources stay `Unimplemented`). Azure Cache for Redis bills Basic,
+Standard, and Premium caches (`{size} Cache`, with Premium `shardCount` up to
+30 and `replicasPerPrimary`/`replicasPerMaster` above 1 adding `{size} Cache
+Instance` nodes). Azure Managed Redis bills `Balanced`, `MemoryOptimized`,
+`ComputeOptimized`, and `FlashOptimized` nodes (default 2 nodes for high
+availability, or 1 node when disabled; Enterprise and Enterprise Flash tiers
+are rejected). Azure Container Registry bills Basic, Standard, and Premium
+daily registry units (`730/24` days per month) plus optional `size_gb` storage
+above each tier's included amount (10 GB, 100 GB, 500 GB); build tasks,
+geo-replication, and data transfer are not included.
 Virtual machine scale sets use the VM meter times `instances`
 or `sku.capacity`. Projected cost and pricing specs read each input from
 the descriptor `attributes` first, when the host sends them, then from tags.

@@ -49,6 +49,7 @@
       "azure": {
         "billing_modes": [
           "per_data_transfer_gb",
+          "per_day",
           "per_gb_month",
           "per_hour",
           "per_month",
@@ -58,7 +59,10 @@
         ],
         "resource_types": [
           "authorization/RoleAssignment",
+          "cache/ManagedRedis",
+          "cache/Redis",
           "compute/VirtualMachine",
+          "containerregistry/Registry",
           "containerservice/KubernetesCluster",
           "core/ResourceGroup",
           "cosmosdb/Account",

@@ -52,3 +52,16 @@ Tested by: TestSavingsFraction, TestSavingsFractionD2sV3Fixture, TestPriceItemPa
   3 Years
 
 Tested by: TestReservationHourlyUsesTermTotal
+
+### Requirement: Unrounded days per month constant
+
+`DaysPerMonth` SHALL equal `HoursPerMonth / 24.0` (`730 / 24`) without rounding, so daily retail
+rates scale consistently with the 730-hour month.
+
+#### Scenario: Exact ratio preserved
+
+- **WHEN** `DaysPerMonth` is multiplied by `24.0`
+- **THEN** the product equals `HoursPerMonth` (`730`) and `DaysPerMonth` is not rounded to `30`,
+  `30.4`, or `30.42`
+
+Tested by: TestDaysPerMonth_UnroundedExactRatio

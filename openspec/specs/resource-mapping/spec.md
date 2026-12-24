@@ -14,12 +14,12 @@ reject incomplete or unsupported descriptors with the right error.
 (`compute/VirtualMachine` to `Virtual Machines`, `storage/ManagedDisk` to `Managed Disks`,
 `storage/BlobStorage` to `Storage`), SHALL pass the region and SKU through without normalization
 (`Standard_D2s_v3` stays `Standard_D2s_v3`), and SHALL default the currency to `USD`.
-`SupportedResourceTypes` SHALL list exactly the twenty-eight canonical types, sorted:
-`authorization/RoleAssignment`, `compute/VirtualMachine`, `containerservice/KubernetesCluster`,
-`core/ResourceGroup`, `cosmosdb/Account`, `database/MySQLFlexibleServer`,
-`database/PostgreSQLFlexibleServer`, `managedidentity/UserAssignedIdentity`,
-`network/ApplicationGateway`, `network/AzureFirewall`, `network/BastionHost`,
-`network/LoadBalancer`, `network/NatGateway`, `network/NetworkInterface`,
+`SupportedResourceTypes` SHALL list exactly the thirty-one canonical types, sorted:
+`authorization/RoleAssignment`, `cache/ManagedRedis`, `cache/Redis`, `compute/VirtualMachine`,
+`containerregistry/Registry`, `containerservice/KubernetesCluster`, `core/ResourceGroup`,
+`cosmosdb/Account`, `database/MySQLFlexibleServer`, `database/PostgreSQLFlexibleServer`,
+`managedidentity/UserAssignedIdentity`, `network/ApplicationGateway`, `network/AzureFirewall`,
+`network/BastionHost`, `network/LoadBalancer`, `network/NatGateway`, `network/NetworkInterface`,
 `network/NetworkSecurityGroup`, `network/NetworkSecurityRule`, `network/PublicIPAddress`,
 `network/Route`, `network/RouteTable`, `network/Subnet`, `network/VirtualNetwork`,
 `network/VirtualNetworkGateway`, `sql/Database`, `storage/BlobStorage`, `storage/ManagedDisk`,
@@ -55,8 +55,11 @@ and Azure Native (`azure-native:`) Pulumi type tokens for every supported type, 
 `azure-native:network:BastionHost`,
 `azure:network/virtualNetworkGateway:VirtualNetworkGateway`,
 `azure-native:network:VirtualNetworkGateway`, `azure:postgresql/flexibleServer:FlexibleServer`,
-`azure-native:dbforpostgresql:Server`, `azure:mysql/flexibleServer:FlexibleServer`, and
-`azure-native:dbformysql:Server`. `azure-native:web:WebApp` SHALL be a Function App only when
+`azure-native:dbforpostgresql:Server`, `azure:mysql/flexibleServer:FlexibleServer`,
+`azure-native:dbformysql:Server`, `azure:redis/cache:Cache`, `azure-native:cache:Redis`,
+`azure-native:redis:Redis`, `azure:managedredis/managedRedis:ManagedRedis`,
+`azure-native:cache:RedisEnterprise`, `azure-native:redisenterprise:RedisEnterprise`,
+`azure:containerservice/registry:Registry`, and `azure-native:containerregistry:Registry`. `azure-native:web:WebApp` SHALL be a Function App only when
 tag `kind` is `FunctionApp`; without it, and for `azure-native:networkcloud:VirtualMachine`, the
 classifier SHALL return `Unimplemented`. Per-type Pulumi SKU properties (classic
 `storageAccountType`, `skuName`, `skuTier`, `accountTier` plus `accountReplicationType`, native

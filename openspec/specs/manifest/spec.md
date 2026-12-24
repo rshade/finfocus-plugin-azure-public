@@ -52,8 +52,8 @@ Tested by: TestExpectedManifest_CommittedFiles_MatchExpected, TestExpectedManife
 ### Requirement: Billing modes are exactly the modes specRate returns
 
 `specBillingModes()` SHALL be sorted and SHALL list every mode a `specRate` branch returns
-(`per_data_transfer_gb`, `per_gb_month`, `per_hour`, `per_month`, `per_ru`, `per_second`,
-`per_vcpu_hour`), and SHALL NOT list the `not_implemented` fallback or `zero_cost` (which
+(`per_data_transfer_gb`, `per_day`, `per_gb_month`, `per_hour`, `per_month`, `per_ru`,
+`per_second`, `per_vcpu_hour`), and SHALL NOT list the `not_implemented` fallback or `zero_cost` (which
 `registry.IsValidManifestBillingMode` in `finfocus-spec` v0.8.8 rejects during manifest
 validation).
 
