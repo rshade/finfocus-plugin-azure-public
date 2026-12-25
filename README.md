@@ -193,6 +193,7 @@ kill -SIGTERM $PID  # Graceful shutdown, exit code 0
 | `cache/Redis` | Redis Cache | `Standard_C1` |
 | `cache/ManagedRedis` | Redis Cache | `Balanced_B10` |
 | `containerregistry/Registry` | Container Registry | `Premium` |
+| `cognitiveservices/Deployment` | Foundry Models | `GlobalProvisionedManaged` |
 | `cosmosdb/Account` | Azure Cosmos DB | `400 RU` |
 | `network/LoadBalancer` | Load Balancer | `Standard` |
 | `network/NatGateway` | NAT Gateway | `Standard` |
@@ -242,7 +243,19 @@ availability, or 1 node when disabled; Enterprise and Enterprise Flash tiers
 are rejected). Azure Container Registry bills Basic, Standard, and Premium
 daily registry units (`730/24` days per month) plus optional `size_gb` storage
 above each tier's included amount (10 GB, 100 GB, 500 GB); build tasks,
-geo-replication, and data transfer are not included.
+geo-replication, and data transfer are not included. Provisioned Azure AI model
+deployments (`cognitiveservices/Deployment`, classic
+`azure:cognitive/deployment:Deployment`, native
+`azure-native:cognitiveservices:Deployment`) bill `GlobalProvisionedManaged`,
+`DataZoneProvisionedManaged`, and `ProvisionedManaged` units (`sku.capacity`)
+for `OpenAI`, `DeepSeek`, `Meta`, `Mistral AI`, `xAI`, and `Microsoft` `MAI-*`
+models under service `Foundry Models` (`units * rate * 730`). Because a
+deployment has no Pulumi `location` property, `GlobalProvisionedManaged` prices
+without a region when Azure publishes the same rate in every region, while data
+zone and regional deployments need the account's region set in the request;
+pay-per-token tiers
+(`Standard`, `GlobalStandard`, `DataZoneStandard`, `GlobalBatch`,
+`DataZoneBatch`, `DeveloperTier`) are rejected as `InvalidArgument`.
 Virtual machine scale sets use the VM meter times `instances`
 or `sku.capacity`. Projected cost and pricing specs read each input from
 the descriptor `attributes` first, when the host sends them, then from tags.

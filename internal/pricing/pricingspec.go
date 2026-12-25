@@ -392,6 +392,11 @@ func kindAssumptions(kind string, quote monthlyQuote) []string {
 				"storage above the tier's included GB bills per GB-month; " +
 				"build tasks, geo-replication, and data transfer are not included",
 		}
+	case kindAIDeployment:
+		return []string{
+			"Rate is the hourly cost covering all deployed provisioned units; " +
+				"billed for every hour the deployment exists, even when idle, and reservations are not applied",
+		}
 	case kindCosmosDB:
 		return cosmosAssumptions(quote)
 	case kindLoadBalancer:
@@ -534,6 +539,8 @@ func usageInputs(kind string, quote monthlyQuote) [][2]string {
 		}
 	case kindBastion:
 		return [][2]string{{bastionTagScaleUnits, hintUnitCount}}
+	case kindAIDeployment:
+		return [][2]string{{skuCapacityTag, hintUnitCount}}
 	}
 	return nil
 }

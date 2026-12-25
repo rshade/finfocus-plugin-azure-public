@@ -43,7 +43,7 @@ billing account id is set, because Azure bills no charge line for them, and
 | ServiceCategory, ServiceSubcategory | see the table below | Services.csv |
 | ListCost, BilledCost, EffectiveCost | monthly quote × hours / 730 | Retail API `retailPrice` |
 | ContractedCost | same as ListCost | no negotiated discounts |
-| PricingUnit, ConsumedUnit | `Hours`, `Units/Day`, `Units/Month`, or `Months` | PricingUnits.csv; see the pricing basis below |
+| PricingUnit, ConsumedUnit | `Hours`, `Units/Hour`, `Units/Day`, `Units/Month`, or `Months` | PricingUnits.csv; see the pricing basis below |
 | PricingQuantity, ConsumedQuantity | basis quantity | see the pricing basis below |
 | ListUnitPrice, ContractedUnitPrice | meter retail price, or unset | Retail API `retailPrice`; unset when several meters priced the resource |
 | SkuId | quoted SKU | descriptor or Pulumi property |
@@ -60,6 +60,7 @@ follow microsoft/finops-toolkit `src/open-data/PricingUnits.csv` (read
 | Retail `unitOfMeasure` | PricingUnit | Quantity |
 | --- | --- | --- |
 | `1 Hour`, `1 Hours` (any case) | `Hours` | window hours × instance count |
+| `1/Hour` (provisioned AI deployments only) | `Units/Hour` | window hours × deployed units |
 | `1/Day` | `Units/Day` | window hours / 24 × count |
 | `1/Month` | `Units/Month` | window hours / 730 × count |
 | `1 Month` | `Months` | window hours / 730 × count |
@@ -109,6 +110,7 @@ queried, not the FOCUS service.
 | Azure Cache for Redis | Azure Cache for Redis | Databases | Caching |
 | Azure Managed Redis | Azure Cache for Redis | Databases | Caching |
 | Azure Container Registry | Azure Container Registry | Compute | Containers |
+| Provisioned AI model deployment | Azure AI Services | AI and Machine Learning | AI Platforms |
 | Cosmos DB | Cosmos DB | Databases | NoSQL Databases |
 | Load Balancer | Load Balancer | Networking | Application Networking |
 | NAT Gateway | Azure NAT Gateway | Networking | Network Connectivity |

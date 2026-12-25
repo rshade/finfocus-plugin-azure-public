@@ -55,6 +55,7 @@ type pricingSpecFX struct {
 	mysqlFlex    []azureclient.PriceItem
 	redis        []azureclient.PriceItem
 	acr          []azureclient.PriceItem
+	aiDeployment []azureclient.PriceItem
 	cosmos       []azureclient.PriceItem
 	loadBalancer []azureclient.PriceItem
 	natGateway   []azureclient.PriceItem
@@ -85,6 +86,7 @@ type pricingSpecFX struct {
 	redisCacheItem    azureclient.PriceItem
 	managedRedisItem  azureclient.PriceItem
 	acrItem           azureclient.PriceItem
+	aiDeploymentItem  azureclient.PriceItem
 	cosmosRU          azureclient.PriceItem
 	cosmosStored      azureclient.PriceItem
 	lbItem            azureclient.PriceItem
@@ -577,6 +579,20 @@ func addDataWants(t *testing.T, fx pricingSpecFX, wants map[string]pricingSpecWa
 			fx.acrItem.RetailPrice * pluginsdk.HoursPerMonth,
 		},
 	}
+	aiDeploymentRate := 10 * fx.aiDeploymentItem.RetailPrice
+	wants["cognitiveservices/Deployment"] = pricingSpecWant{
+		billingMode: specBillingPerHour,
+		unit:        specUnitHour,
+		rate:        aiDeploymentRate,
+		hints: map[string]string{
+			aiDeploymentComponentUnits: fx.aiDeploymentItem.UnitOfMeasure,
+			skuCapacityTag:             "count",
+		},
+		reject: []float64{
+			fx.aiDeploymentItem.RetailPrice,
+			aiDeploymentRate * pluginsdk.HoursPerMonth,
+		},
+	}
 	wants["cosmosdb/Account"] = pricingSpecWant{
 		billingMode: billingModePerRU,
 		unit:        "100 RU/s per hour",
@@ -696,6 +712,14 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 	if err != nil {
 		t.Fatalf("selectExactMeter(acr): %v", err)
 	}
+	aiDeployment := aiDeploymentEastUSFixture()
+	aiDeploymentItem, err := selectExactMeter(aiDeployment, exactMeterSpec{
+		service: aiDeploymentServiceName, product: aiDeploymentProductOpenAI,
+		sku: aiDeploymentRetailRegional, exactSKU: true, meter: aiDeploymentMeterRegional, unit: cosmosUnitPerHour,
+	})
+	if err != nil {
+		t.Fatalf("selectExactMeter(aiDeployment): %v", err)
+	}
 	cosmos := loadRetailFixture(t, cosmosTestFile)
 	loadBalancer := loadRetailFixture(t, loadBalancerFixturePath)
 	natGateway := natGatewayGlobalFixture()
@@ -794,6 +818,7 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		mysqlFlex:    mysqlFlex,
 		redis:        redis,
 		acr:          acr,
+		aiDeployment: aiDeployment,
 		cosmos:       cosmos.Items,
 		loadBalancer: loadBalancer.Items,
 		natGateway:   natGateway,
@@ -839,6 +864,7 @@ func loadPricingSpecFX(t *testing.T) pricingSpecFX {
 		redisCacheItem:    redisCacheItem,
 		managedRedisItem:  managedRedisItem,
 		acrItem:           acrItem,
+		aiDeploymentItem:  aiDeploymentItem,
 		cosmosRU: requireCosmosItem(
 			t, cosmos.Items, cosmosTestProduct, cosmosTestSKURU, cosmosTestMeterRU, cosmosTestUnitHour,
 		),
@@ -918,6 +944,8 @@ func pricingSpecDataAndNetworkItems(filter string, fx pricingSpecFX) []azureclie
 		return fx.redis
 	case strings.Contains(filter, acrServiceName):
 		return fx.acr
+	case strings.Contains(filter, aiDeploymentServiceName):
+		return fx.aiDeployment
 	case strings.Contains(filter, "Azure Cosmos DB"):
 		return fx.cosmos
 	case strings.Contains(filter, "Load Balancer") && strings.Contains(filter, "armRegionName eq 'Global'"):

@@ -418,6 +418,7 @@ func focusCategoryCases() map[string]finfocusv1.FocusServiceCategory {
 	return map[string]finfocusv1.FocusServiceCategory{
 		"cache/ManagedRedis":                 finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
 		"cache/Redis":                        finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_DATABASE,
+		"cognitiveservices/Deployment":       finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_MACHINE_LEARNING,
 		"compute/VirtualMachine":             finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"containerregistry/Registry":         finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
 		"containerservice/KubernetesCluster": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_COMPUTE,
@@ -664,6 +665,14 @@ func TestFocusPricingBasis_Quotes_ReturnMeterOrWindowBasis(t *testing.T) {
 			wantPrice: 1.6666,
 		},
 		{
+			name:      "provisioned ai deployment bills units per hour",
+			meters:    []quoteMeter{{key: aiDeploymentComponentUnits, price: 1.0, unit: "1/Hour", count: 50}},
+			monthly:   1.0 * 50 * pluginsdk.HoursPerMonth,
+			wantQty:   hours * 50,
+			wantUnit:  focusUnitUnitsPerHour,
+			wantPrice: 1.0,
+		},
+		{
 			name:      "per month meter bills units per month",
 			meters:    []quoteMeter{{key: breakdownStorage, price: diskMonthly, unit: "1/Month"}},
 			monthly:   diskMonthly,
@@ -713,6 +722,20 @@ func TestFocusPricingBasis_Quotes_ReturnMeterOrWindowBasis(t *testing.T) {
 			name:     "per hour request unit meter uses the window",
 			meters:   []quoteMeter{{key: "ru", price: 0.008, unit: "1/Hour"}},
 			monthly:  0.008 * 4 * pluginsdk.HoursPerMonth,
+			wantQty:  hours,
+			wantUnit: focusUnitHours,
+		},
+		{
+			name:     "cosmos 100 RU/s 1/Hour meter still uses the window",
+			meters:   []quoteMeter{{key: cosmosComponentRU, price: 0.008, unit: "1/Hour"}},
+			monthly:  0.008 * pluginsdk.HoursPerMonth,
+			wantQty:  hours,
+			wantUnit: focusUnitHours,
+		},
+		{
+			name:     "app gateway 1/Hour meter still uses the window",
+			meters:   []quoteMeter{{key: appGatewayComponentFixed, price: 0.246, unit: "1/Hour"}},
+			monthly:  0.246 * pluginsdk.HoursPerMonth,
 			wantQty:  hours,
 			wantUnit: focusUnitHours,
 		},
@@ -942,6 +965,14 @@ func TestFocusServiceClass_EverySupportedType_MatchesMicrosoftMapping(t *testing
 				subcategory: "Containers",
 			},
 		},
+		{
+			resourceType: "cognitiveservices/Deployment",
+			want: focusService{
+				name:        "Azure AI Services",
+				category:    finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_MACHINE_LEARNING,
+				subcategory: "AI Platforms",
+			},
+		},
 	}
 
 	covered := map[string]bool{}
@@ -1087,6 +1118,7 @@ func focus13SubcategoryParents() map[string]finfocusv1.FocusServiceCategory {
 		"Network Connectivity":   finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"Network Infrastructure": finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
 		"Network Security":       finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_NETWORK,
+		"AI Platforms":           finfocusv1.FocusServiceCategory_FOCUS_SERVICE_CATEGORY_MACHINE_LEARNING,
 	}
 }
 

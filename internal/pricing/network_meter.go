@@ -323,6 +323,11 @@ func unknownEstimateFields(kind string) []string {
 		return []string{redisTagSKUName, managedRedisTagHAEnabled, managedRedisTagHA}
 	case kindContainerRegistry:
 		return []string{tagSizeGB, tagSizeGBCamel}
+	case kindAIDeployment:
+		return []string{
+			skuCapacityTag, aiDeploymentTagCapacity, aiDeploymentTagModel, aiDeploymentTagModelFormat,
+			aiDeploymentTagProperties, aiDeploymentTagPropertiesModel, aiDeploymentTagPropertiesModelFormat,
+		}
 	default:
 		return nil
 	}
@@ -333,9 +338,22 @@ func attributeText(attributes *structpb.Struct, name string) string {
 	if value, ok := fields[name]; ok {
 		return value.GetStringValue()
 	}
-	parent, child, _ := strings.Cut(name, ".")
-	if text := fields[parent].GetStringValue(); text != "" {
-		return text
+	if !strings.Contains(name, ".") {
+		return ""
 	}
-	return fields[parent].GetStructValue().GetFields()[child].GetStringValue()
+	current := attributes
+	for segment := range strings.SplitSeq(name, ".") {
+		value := current.GetFields()[segment]
+		if value == nil {
+			return ""
+		}
+		if text := value.GetStringValue(); text != "" {
+			return text
+		}
+		current = value.GetStructValue()
+		if current == nil {
+			return ""
+		}
+	}
+	return ""
 }

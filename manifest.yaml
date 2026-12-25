@@ -52,6 +52,7 @@ specification:
         - authorization/RoleAssignment
         - cache/ManagedRedis
         - cache/Redis
+        - cognitiveservices/Deployment
         - compute/VirtualMachine
         - containerregistry/Registry
         - containerservice/KubernetesCluster

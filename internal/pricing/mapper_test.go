@@ -381,6 +381,7 @@ func TestSupportedResourceTypes(t *testing.T) {
 		"authorization/RoleAssignment",
 		"cache/ManagedRedis",
 		"cache/Redis",
+		"cognitiveservices/Deployment",
 		"compute/VirtualMachine",
 		"containerregistry/Registry",
 		"containerservice/KubernetesCluster",
