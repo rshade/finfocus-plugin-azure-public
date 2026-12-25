@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Sample JSON from Azure Retail Prices API for testing.
@@ -545,5 +546,34 @@ func TestPriceResponse_RoundTrip(t *testing.T) {
 	}
 	if original.Items[1].ReservationTerm != roundTripped.Items[1].ReservationTerm {
 		t.Errorf("Nested ReservationTerm mismatch")
+	}
+}
+
+func TestPriceItem_InForce_FollowsDates(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name, start, end string
+		want             bool
+	}{
+		{"no dates", "", "", true},
+		{"started, no end", "2025-10-01T00:00:00Z", "", true},
+		{"scheduled end", "2025-10-01T00:00:00Z", "2027-01-31T23:59:00Z", true},
+		{"ended", "2020-01-01T00:00:00Z", "2024-01-01T00:00:00Z", false},
+		{"ends now", "", "2026-12-23T09:00:00Z", false},
+		{"not started", "2027-02-01T00:00:00Z", "", false},
+		{"starts now", "2026-12-23T09:00:00Z", "", true},
+		{"unreadable end", "", "soon", false},
+		{"unreadable start", "soon", "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			item := PriceItem{EffectiveStartDate: tc.start, EffectiveEndDate: tc.end}
+			if got := item.InForce(now); got != tc.want {
+				t.Fatalf("InForce() = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

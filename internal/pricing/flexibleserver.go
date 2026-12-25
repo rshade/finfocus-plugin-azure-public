@@ -643,12 +643,12 @@ func selectFlexCompute(
 	return selectFlexSeriesCompute(items, engine, spec, region)
 }
 
-func isFlexComputeCandidate(item azureclient.PriceItem, engine flexEngine) bool {
+func isFlexComputeCandidate(item azureclient.PriceItem, engine flexEngine, now time.Time) bool {
 	if item.ServiceName != engine.serviceName ||
 		!strings.HasPrefix(item.ProductName, engine.productPrefix) ||
 		item.Type != storagePriceTypeConsumption ||
 		item.UnitOfMeasure != appServiceUnitHour ||
-		strings.TrimSpace(item.EffectiveEndDate) != "" {
+		!item.InForce(now) {
 		return false
 	}
 	if item.ProductName == engine.storageProduct {
@@ -673,9 +673,10 @@ func selectFlexBurstableBS(
 	region string,
 ) (flexComputeSelection, error) {
 	var matched []azureclient.PriceItem
+	now := time.Now()
 	for i := range items {
 		item := items[i]
-		if !isFlexComputeCandidate(item, engine) || item.ProductName != engine.burstableBSProduct {
+		if !isFlexComputeCandidate(item, engine, now) || item.ProductName != engine.burstableBSProduct {
 			continue
 		}
 		if flexBurstableRowMatches(item, spec.shortSize) {
@@ -724,9 +725,10 @@ func selectFlexSeriesCompute(
 	var wholeSize []azureclient.PriceItem
 	var perVCore []azureclient.PriceItem
 
+	now := time.Now()
 	for i := range items {
 		item := items[i]
-		if !isFlexComputeCandidate(item, engine) || !flexProductMatchesSeries(item.ProductName, engine, spec) {
+		if !isFlexComputeCandidate(item, engine, now) || !flexProductMatchesSeries(item.ProductName, engine, spec) {
 			continue
 		}
 		switch {

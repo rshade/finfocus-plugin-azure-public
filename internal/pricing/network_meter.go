@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rshade/finfocus-spec/sdk/go/pluginsdk"
 	finfocusv1 "github.com/rshade/finfocus-spec/sdk/go/proto/finfocus/v1"
@@ -65,10 +66,11 @@ type exactMeterSpec struct {
 }
 
 func selectExactMeter(items []azureclient.PriceItem, spec exactMeterSpec) (azureclient.PriceItem, error) {
+	now := time.Now()
 	var chosen *azureclient.PriceItem
 	for i := range items {
 		item := items[i]
-		if !exactMeterRowMatches(item, spec) || strings.TrimSpace(item.EffectiveEndDate) != "" {
+		if !exactMeterRowMatches(item, spec) || !item.InForce(now) {
 			continue
 		}
 		if chosen != nil && (item.RetailPrice != chosen.RetailPrice || itemCurrency(item) != itemCurrency(*chosen)) {
