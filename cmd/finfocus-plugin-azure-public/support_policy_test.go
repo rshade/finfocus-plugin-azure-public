@@ -233,6 +233,23 @@ func TestProcessSupportPolicy_InvalidSettings_FailsBeforePort(t *testing.T) {
 			},
 			wantSubstrs: []string{envSupportUpgradeHorizonDays},
 		},
+		{
+			name: "invalid policy mode at fatal log level",
+			env: []string{
+				"FINFOCUS_LOG_LEVEL=fatal",
+				envSupportPolicy + "=invalid",
+			},
+			wantSubstrs: []string{envSupportPolicy, "off", "advisory", "mandatory"},
+		},
+		{
+			name: "invalid horizon with logging disabled",
+			env: []string{
+				"FINFOCUS_LOG_LEVEL=disabled",
+				envSupportPolicy + "=advisory",
+				envSupportUpgradeHorizonDays + "=-1",
+			},
+			wantSubstrs: []string{envSupportUpgradeHorizonDays},
+		},
 	}
 
 	for _, tt := range tests {
@@ -356,7 +373,7 @@ func TestProcessSupportPolicy_PolicyEnabled_ServesPolicyServiceOverGRPC(t *testi
 	conn := startPluginBinaryAndDial(
 		t,
 		envSupportPolicy+"=mandatory",
-		envSupportUpgradeHorizonDays+"=0",
+		envSupportUpgradeHorizonDays+"=36500",
 	)
 	ctx := context.Background()
 
@@ -368,7 +385,9 @@ func TestProcessSupportPolicy_PolicyEnabled_ServesPolicyServiceOverGRPC(t *testi
 		t.Fatalf("capabilities %v missing POLICY_SOURCE", info.GetCapabilities())
 	}
 
-	attrs, err := structpb.NewStruct(map[string]any{"kubernetesVersion": "1.29"})
+	// 1.37 is supported until 2027-10-31, so it fails at the longest horizon on
+	// any date, but passes at the default one until 2027-08-03.
+	attrs, err := structpb.NewStruct(map[string]any{"kubernetesVersion": "1.37"})
 	if err != nil {
 		t.Fatalf("NewStruct: %v", err)
 	}

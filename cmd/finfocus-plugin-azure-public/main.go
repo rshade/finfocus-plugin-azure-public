@@ -65,7 +65,9 @@ func run() error {
 	// Validate optional support policy settings before starting the server.
 	policyCfg, err := loadSupportPolicyConfig(os.Getenv)
 	if err != nil {
-		logger.Error().Err(err).Msg("invalid support policy configuration")
+		// Name the bad setting even when the configured level hides errors.
+		startupLogger := logger.Level(zerolog.ErrorLevel)
+		startupLogger.Error().Err(err).Msg("invalid support policy configuration")
 		return err
 	}
 
