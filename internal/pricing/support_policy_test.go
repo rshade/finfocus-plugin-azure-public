@@ -602,7 +602,7 @@ func TestSupportPolicy_MessagesAndSupportPlan_ReportsPlanStatesAndSeverity(t *te
 				"kubernetesVersion": "1.32.3",
 				"supportPlan":       "AKSLongTermSupport",
 			},
-			wantSubstrs: []string{"1.32.3", "left", "2026-03-31", "on the Long Term Support plan"},
+			wantSubstrs: []string{"1.32.3", "left", "2026-03-31", "cluster is on the Long Term Support plan"},
 		},
 		{
 			name:     "left and on LTS plan via tag stays FAIL",
@@ -611,7 +611,7 @@ func TestSupportPolicy_MessagesAndSupportPlan_ReportsPlanStatesAndSeverity(t *te
 				"kubernetesVersion": "1.32",
 				"supportPlan":       "akslongtermsupport",
 			},
-			wantSubstrs: []string{"1.32", "left", "2026-03-31", "on the Long Term Support plan"},
+			wantSubstrs: []string{"1.32", "left", "2026-03-31", "cluster is on the Long Term Support plan"},
 		},
 		{
 			name:     "leaves and not on LTS plan when omitted",
