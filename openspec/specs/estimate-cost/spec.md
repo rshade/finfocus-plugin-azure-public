@@ -27,7 +27,7 @@ Low Priority rows first, the on-demand Linux row SHALL be selected.
 
 #### Scenario: On-demand Linux row
 
-- **WHEN** the eastus `Standard_D2s_v3` page starts with a Windows Low Priority row at 0.075
+- **WHEN** the `eastus` `Standard_D2s_v3` page starts with a Windows Low Priority row at 0.075
 - **THEN** `cost_monthly` is 0.096 times 730
 
 Tested by: TestEstimateCost_ValidRequest_ReturnsCostMonthlyEqualToHourlyTimes730, TestEstimateCost_ValidRequest_SetsPricingCategoryStandard, TestEstimateCost_EmptyResourceType_Succeeds, TestEstimateCost_Disk_ResourceTypeRouting, TestEstimateCostUsesCachedClient, TestEstimateCostD2sV3UsesOnDemandLinux
@@ -197,7 +197,7 @@ the same object is unknown.
   placeholder
 - **THEN** the status is `InvalidArgument`
 
-#### Scenario: Native AKS cluster with nested attributes and kubernetesVersion
+#### Scenario: Native AKS cluster with nested attributes and `kubernetesVersion`
 
 - **WHEN** `EstimateCost` receives `azure-native:containerservice:ManagedCluster` with `location`,
   `sku: {name: "Base", tier: "Standard"}`, `agentPoolProfiles`, and `kubernetesVersion: "1.30"`

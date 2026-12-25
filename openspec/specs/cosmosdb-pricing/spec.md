@@ -27,7 +27,7 @@ Tested by: TestMapDescriptorToQueryCosmosAccount, TestCosmosQueryOmitsArmSKU, Te
 
 ### Requirement: Manual provisioned throughput
 
-The default model SHALL use sku `RUs`, meter `100 RU/s`, unit `1/Hour`, on product
+The default model SHALL use SKU `RUs`, meter `100 RU/s`, unit `1/Hour`, on product
 `Azure Cosmos DB`. Monthly `ru` SHALL be `(ru_per_second / N) * retailPrice * 730`, where N is the
 leading integer of the meter name. `rus` SHALL alias `ru_per_second`, with `ru_per_second`
 winning. Zero-priced `Free Tier` rows SHALL NOT be selected. `unit_price` SHALL be the RU retail
@@ -62,8 +62,8 @@ Tested by: TestGetProjectedCostCosmosProvisionedFromFixture, TestGetProjectedCos
 
 ### Requirement: Multi-region writes
 
-Tag `multi_master=true` SHALL use sku `mRUs` for both the RU meter (`100 Multi-master RU/s`) and
-`Data Stored`. `multi_master=false` SHALL stay on sku `RUs`.
+Tag `multi_master=true` SHALL use SKU `mRUs` for both the RU meter (`100 Multi-master RU/s`) and
+`Data Stored`. `multi_master=false` SHALL stay on SKU `RUs`.
 
 #### Scenario: Multi-master account
 

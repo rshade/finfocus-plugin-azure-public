@@ -23,7 +23,7 @@ alias of `size_gb`.
 - **THEN** `cost_per_month` is the `Hot LRS Data Stored` retail price times 100
 - **AND** it is not that amount times 730
 
-#### Scenario: Tags instead of Sku
+#### Scenario: Tags instead of SKU
 
 - **WHEN** `Sku` is empty and the tags are `access_tier=hot`, `redundancy=lrs`, `size_gb=100`
 - **THEN** the quote equals the `Hot LRS` quote

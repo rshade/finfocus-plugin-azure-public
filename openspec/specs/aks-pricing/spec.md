@@ -168,7 +168,7 @@ cluster SHALL still be priced. Currency SHALL be `USD` by default.
 - **WHEN** SKU `Free` has two node pool tag sets and no `kubernetesVersion`
 - **THEN** the pools are priced, `control_plane` is 0, and no AKS price query is made
 
-#### Scenario: No sku defaults to Free
+#### Scenario: No SKU defaults to Free
 
 - **WHEN** an AKS cluster omits `sku`, tier tags, and `kubernetesVersion`
 - **THEN** `control_plane` is 0, no AKS price query is made, `Supports` and `DryRun` accept it,
@@ -188,12 +188,12 @@ with no tier SHALL be `InvalidArgument`. Tier `Automatic`, in `Sku` or a tag, SH
 SHALL NOT default the tier: its tags carry no cluster inputs, so a missing tier SHALL be
 `InvalidArgument` naming `tier`.
 
-#### Scenario: Sku beats tier tag
+#### Scenario: SKU beats tier tag
 
 - **WHEN** `Sku` is `Standard` and tag `tier=Free`
 - **THEN** the Standard control plane is billed
 
-#### Scenario: Native Base with sku.tier
+#### Scenario: Native Base with `sku.tier`
 
 - **WHEN** `Sku` is `Base` and tag `sku.tier=Standard`
 - **THEN** the meter is `Standard Uptime SLA`
@@ -242,7 +242,7 @@ tell callers to set `node_pool_N_sku` or `node_pool_N_count`.
 
 Tested by: TestGetProjectedCostAKSRejectsNodePools, TestGetProjectedCostAKSMissingMeterIsNotFound, TestGetProjectedCostAKSNodeNotFound, TestGetProjectedCost_AKSWithoutNodePools_SaysPoolsNotIncluded, TestGetProjectedCost_AKSDefaultTier_PricesAsFreeWithNote
 
-### Requirement: AKS support lifecycle from kubernetesVersion
+### Requirement: AKS support lifecycle from `kubernetesVersion`
 
 For an AKS cluster (`containerservice/KubernetesCluster`,
 `azure:containerservice/kubernetesCluster:KubernetesCluster`,
@@ -279,7 +279,7 @@ emitted `support_lifecycle` SHALL pass SDK validators and merge cleanly via
   `current_phase` `UNSPECIFIED`, unset `as_of`, `STANDARD` `monthly_cost` 73.0, and `EXTENDED`
   `monthly_cost` 438.0 with no dates
 
-#### Scenario: Free cluster with version fetches LTS advisably without changing expires_at
+#### Scenario: Free cluster with version fetches LTS advisably without changing `expires_at`
 
 - **WHEN** a declared or defaulted `Free` AKS cluster sets `kubernetesVersion=1.30`
 - **THEN** `control_plane` stays 0, `expires_at` is unchanged, `STANDARD` `monthly_cost` equals the

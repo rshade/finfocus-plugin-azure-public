@@ -124,7 +124,7 @@ are not included.
 - **WHEN** `Basic` has `size_gb=10`, no storage overage is billed
 - **AND** when `Basic` has `size_gb=10.5`, `0.5 GB` is billed on `Data Stored`
 
-#### Scenario: Empty georeplications block does not emit replication note
+#### Scenario: Empty `georeplications` block does not emit replication note
 
 - **WHEN** `georeplications` is absent, `""`, or `"[]"`
 - **THEN** `billing_detail` omits the replicated regions note while still noting build tasks and

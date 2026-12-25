@@ -18,7 +18,7 @@ that amount under the `compute` breakdown key, SHALL use pricing category
 (`azure:compute/virtualMachine:VirtualMachine`) and native (`azure-native:compute:VirtualMachine`)
 tokens SHALL produce the same quote. A row with an empty product name SHALL still be priceable.
 
-#### Scenario: Standard_B1s in eastus
+#### Scenario: `Standard_B1s` in `eastus`
 
 - **WHEN** `GetProjectedCost` is called for `Standard_B1s` in `eastus` and the row costs 0.0104
 - **THEN** `cost_per_month` is `0.0104 * 730`
@@ -243,13 +243,13 @@ and price 0.
 
 #### Scenario: Other regions
 
-- **WHEN** `Standard_B1s` is quoted in `eastus` and the regionless page holds eastus, westus2,
+- **WHEN** `Standard_B1s` is quoted in `eastus` and the regionless page holds `eastus`, `westus2`,
   northeurope, and a Windows-only switzerlandnorth row
-- **THEN** `region_prices` is westus2 at 0.0104 then northeurope at 0.0113
+- **THEN** `region_prices` is `westus2` at 0.0104 then `northeurope` at 0.0113
 
 #### Scenario: Equal prices
 
-- **WHEN** westus2 and eastus have the same price
-- **THEN** `SortRegionPrices` returns eastus before westus2
+- **WHEN** `westus2` and `eastus` have the same price
+- **THEN** `SortRegionPrices` returns `eastus` before `westus2`
 
 Tested by: TestGetProjectedCostVMRegionPricesFromFixtures, TestSortRegionPrices

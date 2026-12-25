@@ -663,10 +663,10 @@ the product name. `ArmSkuName` stays empty. SKU `GP_Gen5_{n}` wins over tags.
 Compute uses sku `{n} vCore`, meter `vCore`, unit `1 Hour`, on product
 `SQL Database Single/Elastic Pool General Purpose - Compute Gen5`. That
 retail price already covers n vCores without the SQL licence. Monthly compute
-is `retailPrice * 730`. The sku named `vCore` is the 1-vCore unit row and is
+is `retailPrice * 730`. The SKU named `vCore` is the 1-vCore unit row and is
 not the match.
 
-SQL licence (`internal/pricing/sqldb_license.go`) uses sku `vCore`, meter
+SQL licence (`internal/pricing/sqldb_license.go`) uses SKU `vCore`, meter
 `vCore`, unit `1 Hour`, on product
 `SQL Database Single/Elastic Pool General Purpose - SQL License`, priced per
 vCore at region `Global` (0.099966 USD, verified 2026-12-22) or `US Gov`

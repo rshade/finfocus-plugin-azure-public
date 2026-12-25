@@ -33,7 +33,7 @@ An `other` above `onDemand` SHALL give a negative fraction.
 
 #### Scenario: Savings plan terms from the preview body
 
-- **WHEN** the eastus `Standard_D2s_v3` Linux row (0.096 per hour) is decoded with its nested
+- **WHEN** the `eastus` `Standard_D2s_v3` Linux row (0.096 per hour) is decoded with its nested
   `savingsPlan` array (1 Year 0.06624, 3 Years 0.04512)
 - **THEN** `PriceItem.SavingsPlan` holds both terms
 - **AND** the fractions are 0.31 and 0.53
@@ -47,7 +47,7 @@ Tested by: TestSavingsFraction, TestSavingsFractionD2sV3Fixture, TestPriceItemPa
 
 #### Scenario: Reservation fixture
 
-- **WHEN** each Reservation row of the eastus `Standard_D2als_v7` fixture is converted
+- **WHEN** each Reservation row of the `eastus` `Standard_D2als_v7` fixture is converted
 - **THEN** the hourly rate equals `retailPrice / 8760` for 1 Year and `retailPrice / 26280` for
   3 Years
 
