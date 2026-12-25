@@ -388,6 +388,24 @@ Live meter checks are opt-in and are not part of CI:
 ./scripts/live-check.sh
 ```
 
+## Meter Drift Check
+
+`cmd/meter-drift` queries the public Azure Retail Prices API sequentially
+through the plugin's cache to check that every meter selected by the plugin
+still exists as an open `Consumption` row, is unambiguous, and quotes cleanly
+through `pricing.Calculator`. It never compares prices against stored values.
+
+Run it locally:
+
+```bash
+go run ./cmd/meter-drift
+```
+
+Use `-report <path>` to write the Markdown report to a file instead of stdout
+and `-timeout <duration>` to adjust the overall deadline. A weekly GitHub
+Actions workflow (`.github/workflows/meter-drift.yml`) runs this check and
+tracks drift in one open `meter-drift` issue.
+
 `TestCalculatorAccuracy` checks the plugin against Azure Pricing Calculator
 values, within 5 percent. The values come from the calculator's own backend,
 not from the Retail Prices API. To refresh them, see "Updating calculator

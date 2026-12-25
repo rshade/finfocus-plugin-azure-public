@@ -1,0 +1,68 @@
+name: Meter Drift
+
+on:
+  schedule:
+    # Weekly on Monday at 07:23 UTC (off-peak, non-:00 minute).
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: meter-drift
+  cancel-in-progress: false
+
+jobs:
+  meter-drift:
+    name: Check Azure Retail Price Meters
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Mise
+        uses: jdx/mise-action@v2
+        with:
+          install_args: go
+
+      - name: Build meter-drift binary
+        run: go build -o "${RUNNER_TEMP}/meter-drift" ./cmd/meter-drift
+
+      - name: Run meter drift check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          report="${RUNNER_TEMP}/meter-drift-report.md"
+          rc=0
+          "${RUNNER_TEMP}/meter-drift" -report "$report" -timeout 15m || rc=$?
+          if [ -s "$report" ]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          case "$rc" in
+            0)
+              echo "All Azure retail price meters match."
+              ;;
+            1)
+              bash scripts/report-meter-drift.sh "$report"
+              exit 1
+              ;;
+            2)
+              echo "::warning::Azure Retail Prices API check was inconclusive; skipping issue update."
+              exit 0
+              ;;
+            3)
+              echo "::error::meter-drift failed with usage or internal error (exit 3)."
+              exit 3
+              ;;
+            *)
+              echo "::error::meter-drift exited with unexpected code ${rc}."
+              exit "$rc"
+              ;;
+          esac

@@ -1144,6 +1144,24 @@ Cache behavior:
   price pages
 - Stats: `cachedClient.Stats().Hits.Load()` / `cachedClient.Stats().Misses.Load()`
 
+## Meter Drift Check (`internal/meterdrift`, `cmd/meter-drift`)
+
+Every new priced estimator (or branch selecting a different meter) needs a case
+in `internal/meterdrift/cases.go`. `TestCases_SupportedResourceTypes_AllCoveredOrZeroCost`
+fails if a non-zero-cost type in `pricing.SupportedResourceTypes()` has no case,
+and `TestCases_ExactMeters_QuoteSucceedsAndEveryMeterIsNecessary` verifies every
+listed meter is necessary for its quote.
+
+`cmd/meter-drift` logs JSON to stderr with zerolog, writes a deterministic
+Markdown report to stdout or `-report`, and uses these exit codes:
+
+- `0`: all checks `ok`
+- `1`: drift detected (`missing` or `duplicate`, even if some checks were also `inconclusive`)
+- `2`: only `inconclusive` (rate limit, outage, invalid response after retries, or timeout)
+- `3`: usage or internal error
+
+`cmd/meter-drift` is not built by `make build` or `.goreleaser.yaml`.
+
 ## Zerolog
 
  The constant already exists in finfocus-spec at sdk/go/pluginsdk/logging.go:24-25:

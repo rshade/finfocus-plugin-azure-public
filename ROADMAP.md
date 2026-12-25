@@ -71,7 +71,7 @@ fields and the service these need):
 
 **Pricing data trust:**
 
-- [ ] [#136](https://github.com/rshade/finfocus-plugin-azure-public/issues/136)
+- [x] [#136](https://github.com/rshade/finfocus-plugin-azure-public/issues/136)
   Check on a schedule that Azure price meters still match [M]
 
 **Needs a boundary decision:** both are recommendations, which Boundary
