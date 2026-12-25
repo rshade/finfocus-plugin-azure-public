@@ -82,3 +82,8 @@ camelCase
 (?i)validators?
 (?i)variadic
 (?i)worktrees?
+(?i)deduplicated
+(?i)deduplication
+(?i)deallocation
+(?i)injectable
+(?i)configs

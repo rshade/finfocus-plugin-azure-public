@@ -14,7 +14,7 @@ This document defines the technical guardrails and architectural scope of the `f
 1.  **No Authenticated Azure APIs**: This plugin MUST NOT require an Azure Subscription, Tenant ID, Client Secret, or `az login`. It strictly consumes the *unauthenticated* `https://prices.azure.com/api/retail/prices` endpoint.
 2.  **No Persistent Storage**: The plugin is stateless. While it employs an in-memory TTL cache for performance, it MUST NOT write to a local database (SQLite, BoltDB) or filesystem for long-term storage.
 3.  **No Infrastructure Mutation**: The plugin is read-only. It calculates costs based on `ResourceDescriptor` inputs; it never validates if resources actually exist in Azure.
-4.  **No Bulk Data Embedding**: We do NOT embed the Azure pricing catalog (which is massive). We fetch data dynamically based on the requested resources. The AKS support calendar (`internal/pricing/aks_calendar.go`) is a small table of Kubernetes minor-version end dates, not a price catalog.
+4.  **No Bulk Data Embedding**: We do NOT embed the Azure pricing catalog (which is massive). We fetch data dynamically based on the requested resources. The AKS support calendar (`internal/pricing/aks_calendar.go`) and the VM size spec and retirement tables (`internal/pricing/vm_recommendations_data.go`) are small lookup tables, not a price catalog.
 
 ## Data Source of Truth
 *   **Financial Data**: [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices).

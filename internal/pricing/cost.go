@@ -429,43 +429,73 @@ func (c *Calculator) quoteVM(
 		CurrencyCode:  descriptorCurrency(resource),
 	}
 
-	result, err := c.fetchPrices(ctx, query, taskID)
+	quoted, err := c.fetchVMPrice(ctx, query, spot, windows && !hybrid, taskID)
 	if err != nil {
 		return monthlyQuote{}, err
 	}
 
-	item, err := selectVMProduct(result.Items, spot, windows && !hybrid)
-	if err != nil {
-		return monthlyQuote{}, MapToGRPCStatus(err).Err()
-	}
-
-	unit, currency, err := unitPriceAndCurrency([]azureclient.PriceItem{item})
-	if err != nil {
-		return monthlyQuote{}, MapToGRPCStatus(err).Err()
-	}
-
-	monthly := unit * pluginsdk.HoursPerMonth * float64(count)
-	advisories, regions := c.vmAdvisories(ctx, query, result.Items, spot, taskID)
+	monthly := quoted.unitPrice * pluginsdk.HoursPerMonth * float64(count)
+	advisories, regions := c.vmAdvisories(ctx, query, quoted.items, spot, taskID)
 	return monthlyQuote{
-		unitPrice:     unit,
+		unitPrice:     quoted.unitPrice,
 		monthly:       monthly,
-		currency:      currency,
+		currency:      quoted.currency,
 		billingDetail: vmQuoteDetail(spot, service, sku, region, license, count),
 		breakdownKey:  breakdownCompute,
-		expiresAt:     result.ExpiresAt,
+		expiresAt:     quoted.expiresAt,
 		region:        region,
 		sku:           sku,
 		resourceType:  resource.GetResourceType(),
 		meters: []quoteMeter{{
 			key:   breakdownCompute,
-			price: unit,
-			unit:  item.UnitOfMeasure,
+			price: quoted.unitPrice,
+			unit:  quoted.item.UnitOfMeasure,
 			count: float64(count),
 		}},
 		spot:       spot,
 		advisories: advisories,
 		regions:    regions,
-		license:    vmLicenseCosts(result.Items, spot, windows, hybrid, count, currency),
+		license:    vmLicenseCosts(quoted.items, spot, windows, hybrid, count, quoted.currency),
+	}, nil
+}
+
+type vmPriceQuote struct {
+	unitPrice float64
+	currency  string
+	item      azureclient.PriceItem
+	items     []azureclient.PriceItem
+	expiresAt time.Time
+}
+
+// fetchVMPrice retrieves the Azure retail price page for query through the
+// cache and selects the matching VM meter without triggering advisory lookups.
+func (c *Calculator) fetchVMPrice(
+	ctx context.Context,
+	query azureclient.PriceQuery,
+	spot, windowsMeter bool,
+	taskID string,
+) (vmPriceQuote, error) {
+	result, err := c.fetchPrices(ctx, query, taskID)
+	if err != nil {
+		return vmPriceQuote{}, err
+	}
+
+	item, err := selectVMProduct(result.Items, spot, windowsMeter)
+	if err != nil {
+		return vmPriceQuote{}, MapToGRPCStatus(err).Err()
+	}
+
+	unit, currency, err := unitPriceAndCurrency([]azureclient.PriceItem{item})
+	if err != nil {
+		return vmPriceQuote{}, MapToGRPCStatus(err).Err()
+	}
+
+	return vmPriceQuote{
+		unitPrice: unit,
+		currency:  currency,
+		item:      item,
+		items:     result.Items,
+		expiresAt: result.ExpiresAt,
 	}, nil
 }
 
