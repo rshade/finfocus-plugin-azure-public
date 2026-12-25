@@ -1406,6 +1406,72 @@ func TestEstimateCost_AIDeployment_UnknownInputsRefusedByName(t *testing.T) {
 	})
 }
 
+func TestAIDeployment_RegionAndLocationDiffer_EveryCostRPCQueriesRegion(t *testing.T) {
+	t.Parallel()
+
+	const resourceType = "azure:cognitive/deployment:Deployment"
+	attributes, err := structpb.NewStruct(map[string]any{
+		"region":   "eastus",
+		"location": "swedencentral",
+		"sku":      map[string]any{"name": "ProvisionedManaged", "capacity": 10},
+		"model":    map[string]any{"format": "OpenAI"},
+	})
+	if err != nil {
+		t.Fatalf("NewStruct() error = %v", err)
+	}
+	resource := &finfocusv1.ResourceDescriptor{
+		Provider: "azure", ResourceType: resourceType, Attributes: attributes,
+	}
+
+	for name, call := range map[string]func(*Calculator) error{
+		"GetProjectedCost": func(calc *Calculator) error {
+			_, callErr := calc.GetProjectedCost(
+				context.Background(), &finfocusv1.GetProjectedCostRequest{Resource: resource})
+			return callErr
+		},
+		"GetActualCost": func(calc *Calculator) error {
+			_, callErr := calc.GetActualCost(
+				context.Background(), &finfocusv1.GetActualCostRequest{Resource: resource})
+			return callErr
+		},
+		"GetPricingSpec": func(calc *Calculator) error {
+			_, callErr := calc.GetPricingSpec(
+				context.Background(), &finfocusv1.GetPricingSpecRequest{Resource: resource})
+			return callErr
+		},
+		"EstimateCost": func(calc *Calculator) error {
+			_, callErr := calc.EstimateCost(
+				context.Background(),
+				&finfocusv1.EstimateCostRequest{ResourceType: resourceType, Attributes: attributes},
+			)
+			return callErr
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			filters := make(chan string, 8)
+			calc, _ := newAIDeploymentFixtureCalc(t, aiDeploymentEastUSFixture(), func(filter string) {
+				filters <- filter
+			})
+			if callErr := call(calc); callErr != nil {
+				t.Fatalf("%s() error = %v", name, callErr)
+			}
+			close(filters)
+			queried := 0
+			for filter := range filters {
+				queried++
+				if !strings.Contains(filter, "armRegionName eq 'eastus'") {
+					t.Errorf("filter = %q, want region eastus", filter)
+				}
+			}
+			if queried == 0 {
+				t.Error("no price query was sent")
+			}
+		})
+	}
+}
+
 func TestMapDescriptorToQuery_AIDeployment_FiltersByServiceProductAndSkuName(t *testing.T) {
 	t.Parallel()
 

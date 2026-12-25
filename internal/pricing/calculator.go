@@ -285,7 +285,7 @@ func descriptorFromEstimate(
 	return &finfocusv1.ResourceDescriptor{
 		Provider:     providerAzure,
 		ResourceType: resourceType,
-		Region:       firstNonEmptyTag(tags, "location", "region"),
+		Region:       firstNonEmptyTag(tags, missingFieldRegion, tagLocation),
 		Sku:          firstNonEmptyTag(tags, estimateSKUNames()...),
 		Tags:         tags,
 	}

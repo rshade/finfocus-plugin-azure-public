@@ -97,7 +97,7 @@ Tested by: TestGetProjectedCost_AIDeployment_OpenAIAndDeepSeekAllTypesWithDecoys
 
 With a region (descriptor `Region` or tags `region`/`location`), the plugin SHALL query that region
 and return `NotFound` naming the model provider, deployment type, and region when no matching row
-exists.
+exists. When `region` and `location` differ, every cost RPC SHALL use `region`.
 
 Without a region, `GlobalProvisionedManaged` SHALL be accepted by `Supports` and `DryRun` and SHALL
 query without an `armRegionName` filter. When every matching row has the same price and currency,
@@ -126,7 +126,7 @@ region must be set to the account's location. The same message SHALL appear as t
   `missing required fields: region`, `Supports` and `DryRun` report the same message, and no HTTP
   request is made
 
-Tested by: TestAIDeployment_RegionlessGlobal_EqualDifferentAndNotFound, TestAIDeployment_RegionlessDataZoneAndRegional_RefusedOnAllSixRPCsWithoutHTTP, TestAIDeployment_RegionalNotFoundAndDecoysOnly_NamesProviderTypeAndRegion
+Tested by: TestAIDeployment_RegionlessGlobal_EqualDifferentAndNotFound, TestAIDeployment_RegionAndLocationDiffer_EveryCostRPCQueriesRegion, TestAIDeployment_RegionlessDataZoneAndRegional_RefusedOnAllSixRPCsWithoutHTTP, TestAIDeployment_RegionalNotFoundAndDecoysOnly_NamesProviderTypeAndRegion
 
 ### Requirement: Cross-RPC agreement, EstimateCost unknowns, PricingSpec, and FOCUS
 

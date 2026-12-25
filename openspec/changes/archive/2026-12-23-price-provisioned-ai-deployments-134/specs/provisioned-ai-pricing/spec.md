@@ -40,6 +40,7 @@ matching rows share price and currency, and return `InvalidArgument` asking for 
 differ. `DataZoneProvisionedManaged` and `ProvisionedManaged` without a region SHALL fail with no
 HTTP call starting with `missing required fields: region`. Quotes SHALL filter by service
 `Foundry Models`, product, and `SkuName`, selecting exact open Consumption `1/Hour` meters.
+When `region` and `location` differ, every cost RPC SHALL use `region`.
 
 #### Scenario: Regionless Global deployment with uniform prices
 
@@ -47,7 +48,7 @@ HTTP call starting with `missing required fields: region`. Quotes SHALL filter b
 - **THEN** all six RPCs succeed and `billing_detail` notes no region was given and Azure publishes
   the same price in every region
 
-Tested by: TestGetProjectedCost_AIDeployment_OpenAIAndDeepSeekAllTypesWithDecoys, TestAIDeployment_RegionlessGlobal_EqualDifferentAndNotFound, TestAIDeployment_RegionlessDataZoneAndRegional_RefusedOnAllSixRPCsWithoutHTTP, TestAIDeployment_RegionalNotFoundAndDecoysOnly_NamesProviderTypeAndRegion, TestMapDescriptorToQuery_AIDeployment_FiltersByServiceProductAndSkuName
+Tested by: TestGetProjectedCost_AIDeployment_OpenAIAndDeepSeekAllTypesWithDecoys, TestAIDeployment_RegionlessGlobal_EqualDifferentAndNotFound, TestAIDeployment_RegionAndLocationDiffer_EveryCostRPCQueriesRegion, TestAIDeployment_RegionlessDataZoneAndRegional_RefusedOnAllSixRPCsWithoutHTTP, TestAIDeployment_RegionalNotFoundAndDecoysOnly_NamesProviderTypeAndRegion, TestMapDescriptorToQuery_AIDeployment_FiltersByServiceProductAndSkuName
 
 ### Requirement: Cross-RPC agreement, EstimateCost unknowns, PricingSpec, and FOCUS
 
