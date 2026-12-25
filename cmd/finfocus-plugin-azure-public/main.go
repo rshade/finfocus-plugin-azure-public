@@ -56,25 +56,19 @@ func run() error {
 	// Log startup
 	logger.Info().Msg("plugin started")
 
-	// Validate and determine port
-	// Explicit validation ensures invalid (non-numeric) values fail with clear error
-	// rather than silently falling back to ephemeral port
-	var port int
-	if portStr := os.Getenv("FINFOCUS_PLUGIN_PORT"); portStr != "" {
-		var err error
-		port, err = strconv.Atoi(portStr)
-		if err != nil {
-			logger.Error().Str("value", portStr).Msg("FINFOCUS_PLUGIN_PORT must be numeric")
-			return fmt.Errorf("invalid FINFOCUS_PLUGIN_PORT: %q is not numeric: %w", portStr, err)
-		}
-		logger.Debug().Int("port", port).Msg("using configured port")
-	} else {
-		port = pluginsdk.GetPort() // Check fallback env var or return 0 for ephemeral
-		if port > 0 {
-			logger.Debug().Int("port", port).Msg("using configured port from fallback env")
-		} else {
-			logger.Debug().Msg("using ephemeral port")
-		}
+	// Validate and determine port.
+	port, err := resolveListenPort(logger)
+	if err != nil {
+		return err
+	}
+
+	// Validate optional support policy settings before starting the server.
+	policyCfg, err := loadSupportPolicyConfig(os.Getenv)
+	if err != nil {
+		// Name the bad setting even when the configured level hides errors.
+		startupLogger := logger.Level(zerolog.ErrorLevel)
+		startupLogger.Error().Err(err).Msg("invalid support policy configuration")
+		return err
 	}
 
 	// Build Azure pricing client.
@@ -105,6 +99,11 @@ func run() error {
 	// Optional. The RPC request cannot carry a billing account id.
 	azurePlugin.SetBillingAccountID(os.Getenv("FINFOCUS_BILLING_ACCOUNT_ID"))
 
+	var served pluginsdk.Plugin = azurePlugin
+	if policyCfg.enabled {
+		served = pricing.NewSupportPolicyPlugin(azurePlugin, policyCfg.severity, policyCfg.horizonDays, nil)
+	}
+
 	// Setup context for graceful shutdown
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -118,7 +117,7 @@ func run() error {
 		cancel()
 	}()
 
-	err = pluginsdk.Serve(ctx, serveConfig(azurePlugin, port))
+	err = pluginsdk.Serve(ctx, serveConfig(served, port))
 	if err != nil {
 		logger.Error().Err(err).Msg("server error")
 		return err
@@ -127,13 +126,38 @@ func run() error {
 	return nil
 }
 
+// resolveListenPort reads and validates FINFOCUS_PLUGIN_PORT, falling back to
+// pluginsdk.GetPort() (or 0 for an ephemeral port) when unset.
+func resolveListenPort(logger zerolog.Logger) (int, error) {
+	if portStr := os.Getenv("FINFOCUS_PLUGIN_PORT"); portStr != "" {
+		port, err := strconv.Atoi(portStr)
+		if err != nil {
+			logger.Error().Str("value", portStr).Msg("FINFOCUS_PLUGIN_PORT must be numeric")
+			return 0, fmt.Errorf("invalid FINFOCUS_PLUGIN_PORT: %q is not numeric: %w", portStr, err)
+		}
+		logger.Debug().Int("port", port).Msg("using configured port")
+		return port, nil
+	}
+	port := pluginsdk.GetPort()
+	if port > 0 {
+		logger.Debug().Int("port", port).Msg("using configured port from fallback env")
+	} else {
+		logger.Debug().Msg("using ephemeral port")
+	}
+	return port, nil
+}
+
 // serveConfig is the SDK server configuration. Its PluginInfo is the same
 // value GetPluginInfo returns, so the name, version, and capabilities agree.
-func serveConfig(plugin *pricing.Calculator, port int) pluginsdk.ServeConfig {
+func serveConfig(plugin pluginsdk.Plugin, port int) pluginsdk.ServeConfig {
+	info := pricing.PluginInfo()
+	if _, ok := plugin.(pluginsdk.PolicySourceProvider); ok {
+		info = pricing.SupportPolicyPluginInfo()
+	}
 	return pluginsdk.ServeConfig{
 		Plugin:     plugin,
 		Port:       port,
-		PluginInfo: pricing.PluginInfo(),
+		PluginInfo: info,
 	}
 }
 

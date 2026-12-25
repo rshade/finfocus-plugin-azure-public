@@ -1094,6 +1094,8 @@ new one.
 | `FINFOCUS_CACHE_TTL` | 24h | Cache TTL duration (e.g., "10s", "1h", "0s" to disable). Empty price pages are cached for at most one hour, or this TTL when shorter |
 | `SKIP_INTEGRATION` | (unset) | Set to "true" to skip integration tests |
 | `FINFOCUS_BILLING_ACCOUNT_ID` | (unset) | FOCUS billing account id used when the request id is empty. Empty leaves the actual-cost record unset |
+| `FINFOCUS_PLUGIN_AZURE_PUBLIC_SUPPORT_POLICY` | off | Optional AKS support policy rule (`off`, `advisory`, or `mandatory`; trimmed, any case). Invalid values fail startup before `PORT=` |
+| `FINFOCUS_SUPPORT_UPGRADE_HORIZON_DAYS` | 90 | Upgrade horizon in whole UTC days (`0`–`36500`) for `azure-aks-support`. Read and validated only when the support policy is enabled |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -1143,6 +1145,30 @@ Cache behavior:
   or the process restarts. Negative entries share the LRU slots with real
   price pages
 - Stats: `cachedClient.Stats().Hits.Load()` / `cachedClient.Stats().Misses.Load()`
+
+## AKS Support Policy Calendar
+
+When `FINFOCUS_PLUGIN_AZURE_PUBLIC_SUPPORT_POLICY` is `advisory` or `mandatory`,
+`cmd/finfocus-plugin-azure-public/main.go` wraps `Calculator` in
+`pricing.SupportPolicyPlugin` (`internal/pricing/support_policy.go`) so
+`pluginsdk.Serve` registers `PolicySourceService` and advertises
+`PLUGIN_CAPABILITY_POLICY_SOURCE`. When `off` (default), `Calculator` is served
+directly so `PolicySourceService` stays `Unimplemented` and manifests and
+`PluginCapabilities()` stay unchanged.
+
+Updating the calendar (`internal/pricing/aks_calendar.go`) when Microsoft
+publishes a new AKS minor version end date:
+
+1. Check Microsoft's Supported Kubernetes versions in AKS page
+   (`https://learn.microsoft.com/azure/aks/supported-kubernetes-versions`).
+2. Add the minor version row to `aksSupportCalendar` in
+   `internal/pricing/aks_calendar.go` using the last calendar day of a
+   published month (or the exact day when given) in UTC, and update the read
+   date in the doc comment. Leave TBD versions without a published date out of
+   the table.
+3. Update the expected table in
+   `TestAKSCalendar_RowsAndBoundaries_MatchPublishedDates` in
+   `internal/pricing/support_policy_test.go` and run `go test -race ./...`.
 
 ## Meter Drift Check (`internal/meterdrift`, `cmd/meter-drift`)
 
