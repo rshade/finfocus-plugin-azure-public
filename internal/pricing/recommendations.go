@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"math"
 	"strings"
 	"time"
@@ -161,55 +162,75 @@ func resolveProjectionPeriod(raw string) (recommendationPeriod, error) {
 	}
 }
 
+// recommendationTarget is one VM to evaluate. tags are the tags as sent, before
+// the merge with attributes, and are what a tag filter matches.
+type recommendationTarget struct {
+	resource *finfocusv1.ResourceDescriptor
+	tags     map[string]string
+}
+
+// collectRecommendations lists every retirement warning before any upgrade.
+// Price lookups can stop early, so the upgrades may be cut short. Being last,
+// a shorter list keeps the position of every other item, and page offsets stay
+// valid when the next page's call prices more VMs.
 func (c *Calculator) collectRecommendations(
 	ctx context.Context,
 	log zerolog.Logger,
-	targets []*finfocusv1.ResourceDescriptor,
+	resources []*finfocusv1.ResourceDescriptor,
 	period recommendationPeriod,
 ) ([]*finfocusv1.Recommendation, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, MapToGRPCStatus(err).Err()
+	}
 	nowUTC := c.currentTimeUTC()
+	targets := recommendationTargets(log, resources)
 	seen := make(map[string]struct{}, len(targets))
 	recs := make([]*finfocusv1.Recommendation, 0, len(targets))
+
+	for _, target := range targets {
+		recs = appendUniqueRecommendation(recs, seen, c.recommendSeriesRetirement(target, period, nowUTC))
+	}
+
 	pricer := &upgradePricer{calc: c, log: log}
 	priceCtx, cancel := context.WithTimeout(ctx, c.priceBudget())
 	defer cancel()
-
-	for _, rawTarget := range targets {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, MapToGRPCStatus(ctxErr).Err()
+	for _, target := range targets {
+		upgrade := pricer.recommendGenerationUpgrade(priceCtx, target, period)
+		if err := ctx.Err(); err != nil {
+			return nil, MapToGRPCStatus(err).Err()
 		}
-		if rawTarget == nil {
+		recs = appendUniqueRecommendation(recs, seen, upgrade)
+	}
+	return recs, nil
+}
+
+func recommendationTargets(
+	log zerolog.Logger,
+	resources []*finfocusv1.ResourceDescriptor,
+) []recommendationTarget {
+	targets := make([]recommendationTarget, 0, len(resources))
+	for _, raw := range resources {
+		if raw == nil {
 			log.Debug().Msg("skipping nil target resource")
 			continue
 		}
-
-		target, err := withAttributeTags(rawTarget)
+		resource, err := withAttributeTags(raw)
 		if err != nil {
 			log.Warn().Err(err).Msg("skipping target resource over descriptor limits")
 			continue
 		}
-
-		kind, err := classifyResource(target)
+		kind, err := classifyResource(resource)
 		if err != nil || kind != kindVM {
 			log.Debug().
-				Str("provider", target.GetProvider()).
-				Str("resource_type", target.GetResourceType()).
+				Str("provider", resource.GetProvider()).
+				Str("resource_type", resource.GetResourceType()).
 				Err(err).
 				Msg("skipping non-VM target resource")
 			continue
 		}
-
-		upgradeRec := pricer.recommendGenerationUpgrade(priceCtx, target, period)
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, MapToGRPCStatus(ctxErr).Err()
-		}
-		recs = appendUniqueRecommendation(recs, seen, upgradeRec)
-
-		retirementRec := c.recommendSeriesRetirement(target, period, nowUTC)
-		recs = appendUniqueRecommendation(recs, seen, retirementRec)
+		targets = append(targets, recommendationTarget{resource: resource, tags: raw.GetTags()})
 	}
-
-	return recs, nil
+	return targets
 }
 
 func appendUniqueRecommendation(
@@ -230,34 +251,34 @@ func appendUniqueRecommendation(
 
 func (p *upgradePricer) recommendGenerationUpgrade(
 	ctx context.Context,
-	target *finfocusv1.ResourceDescriptor,
+	target recommendationTarget,
 	period recommendationPeriod,
 ) *finfocusv1.Recommendation {
 	if p.stopped || p.calc.cachedClient == nil {
 		return nil
 	}
-	pair, ok := lookupVMGenerationUpgrade(vmSKU(target))
+	pair, ok := lookupVMGenerationUpgrade(vmSKU(target.resource))
 	if !ok {
 		return nil
 	}
-	region := vmRecommendationRegion(target)
+	region := vmRecommendationRegion(target.resource)
 	if region == "" {
 		return nil
 	}
-	count, eligible := vmUpgradeEligibility(target)
+	count, eligible := vmUpgradeEligibility(target.resource)
 	if !eligible {
 		return nil
 	}
 
-	windows := vmOSWindows(target)
-	_, hybrid := vmHybridLicense(target)
+	windows := vmOSWindows(target.resource)
+	_, hybrid := vmHybridLicense(target.resource)
 	windowsMeter := windows && !hybrid
 
-	service := firstNonEmptyTag(target.GetTags(), "service", "serviceName")
+	service := firstNonEmptyTag(target.resource.GetTags(), "service", "serviceName")
 	if service == "" {
 		service = defaultServiceName
 	}
-	reqCurrency := descriptorCurrency(target)
+	reqCurrency := descriptorCurrency(target.resource)
 
 	currentPrice, ok := p.lookup(ctx, azureclient.PriceQuery{
 		ArmRegionName: region,
@@ -338,7 +359,7 @@ func (c *Calculator) priceBudget() time.Duration {
 }
 
 func buildGenerationUpgradeRecommendation(
-	target *finfocusv1.ResourceDescriptor,
+	target recommendationTarget,
 	region string,
 	pair vmGenerationPair,
 	currentPrice, targetPrice vmPriceQuote,
@@ -446,18 +467,21 @@ func generationUpgradeReasoning(pair vmGenerationPair) []string {
 }
 
 func (c *Calculator) recommendSeriesRetirement(
-	target *finfocusv1.ResourceDescriptor,
+	target recommendationTarget,
 	period recommendationPeriod,
 	nowUTC time.Time,
 ) *finfocusv1.Recommendation {
-	rawSKU := vmSKU(target)
+	rawSKU := vmSKU(target.resource)
 	ret, ok := lookupVMRetirement(rawSKU)
 	if !ok {
 		return nil
 	}
 
+	region := vmRecommendationRegion(target.resource)
+	if ret.commercialOnly && !isCommercialRegion(region) {
+		return nil
+	}
 	canonicalSize := canonicalVMSize(rawSKU)
-	region := vmRecommendationRegion(target)
 	resInfo := buildResourceRecommendationInfo(target, region, canonicalSize)
 
 	retired := !nowUTC.Before(ret.date)
@@ -500,7 +524,7 @@ func (c *Calculator) recommendSeriesRetirement(
 		},
 		Impact: &finfocusv1.RecommendationImpact{
 			EstimatedSavings: 0,
-			Currency:         validRecommendationCurrency(descriptorCurrency(target)),
+			Currency:         validRecommendationCurrency(descriptorCurrency(target.resource)),
 			ProjectionPeriod: period.name,
 		},
 		Priority:        priority,
@@ -558,13 +582,13 @@ func seriesRetirementReasoning(ret vmSeriesRetirement, retired bool) []string {
 }
 
 func buildResourceRecommendationInfo(
-	target *finfocusv1.ResourceDescriptor,
+	target recommendationTarget,
 	region, size string,
 ) *finfocusv1.ResourceRecommendationInfo {
-	resourceType := strings.TrimSpace(target.GetResourceType())
-	id := strings.TrimSpace(target.GetId())
+	resourceType := strings.TrimSpace(target.resource.GetResourceType())
+	id := strings.TrimSpace(target.resource.GetId())
 	if id == "" {
-		id = fmt.Sprintf("%s/%s/%s", resourceType, region, size)
+		id = fmt.Sprintf("%s/%s/%s", resourceType, strings.ToLower(region), size)
 	}
 	return &finfocusv1.ResourceRecommendationInfo{
 		Id:           id,
@@ -572,6 +596,7 @@ func buildResourceRecommendationInfo(
 		ResourceType: resourceType,
 		Region:       region,
 		Sku:          size,
+		Tags:         maps.Clone(target.tags),
 	}
 }
 

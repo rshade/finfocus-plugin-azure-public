@@ -2,6 +2,7 @@ package pricing
 
 import (
 	"context"
+	"encoding/json"
 	"math"
 	"net/http"
 	"net/http/httptest"
@@ -505,10 +506,10 @@ func TestGetRecommendations_GenerationUpgrade_RecommendsWhenCheaper(t *testing.T
 				t.Fatalf("got %d recs, want %d", len(resp.GetRecommendations()), wantRecs)
 			}
 
-			// A must appear before B when both are present.
-			upgrade := resp.GetRecommendations()[0]
+			// The warning comes first, the upgrade last.
+			upgrade := resp.GetRecommendations()[wantRecs-1]
 			if upgrade.GetModify().GetModificationType() != modTypeGenerationUpgrade {
-				t.Fatalf("first rec modification_type = %q, want %q",
+				t.Fatalf("last rec modification_type = %q, want %q",
 					upgrade.GetModify().GetModificationType(), modTypeGenerationUpgrade)
 			}
 			if upgrade.GetCategory() != finfocusv1.RecommendationCategory_RECOMMENDATION_CATEGORY_COST {
@@ -563,9 +564,9 @@ func TestGetRecommendations_GenerationUpgrade_RecommendsWhenCheaper(t *testing.T
 			}
 
 			if tc.wantRetirement {
-				ret := resp.GetRecommendations()[1]
+				ret := resp.GetRecommendations()[0]
 				if ret.GetModify().GetModificationType() != modTypeSeriesRetirement {
-					t.Fatalf("second rec modification_type = %q, want %q",
+					t.Fatalf("first rec modification_type = %q, want %q",
 						ret.GetModify().GetModificationType(), modTypeSeriesRetirement)
 				}
 				if ret.GetId() == upgrade.GetId() {
@@ -760,10 +761,27 @@ func TestGetRecommendations_NoUpgradeGuardsAndRequestCount_SkipsCleanly(t *testi
 		}
 	})
 
-	t.Run("missing region, count zero, invalid priority, and nil client skip A and keep B", func(t *testing.T) {
+	t.Run("nil client skips A and keeps B", func(t *testing.T) {
 		t.Parallel()
-		calc := NewCalculator(zerolog.Nop()) // nil cachedClient.
-		calc.now = clock
+		resp, err := NewCalculator(zerolog.Nop()).GetRecommendations(
+			context.Background(),
+			&finfocusv1.GetRecommendationsRequest{TargetResources: []*finfocusv1.ResourceDescriptor{{
+				Id: "vm", Provider: "azure", ResourceType: "compute/VirtualMachine",
+				Region: "eastus", Sku: "Standard_DS3_v2",
+			}}},
+		)
+		if err != nil {
+			t.Fatalf("GetRecommendations() error = %v", err)
+		}
+		if got := resp.GetRecommendations(); len(got) != 1 ||
+			got[0].GetModify().GetModificationType() != modTypeSeriesRetirement {
+			t.Fatalf("got %v, want one retirement warning", got)
+		}
+	})
+
+	t.Run("missing region, count zero, and invalid priority skip A and keep B", func(t *testing.T) {
+		t.Parallel()
+		calc, requests := newRecTestCalc(t, realEastUSVMPrices(), clock)
 		resp, err := calc.GetRecommendations(context.Background(), &finfocusv1.GetRecommendationsRequest{
 			TargetResources: []*finfocusv1.ResourceDescriptor{
 				{
@@ -796,6 +814,9 @@ func TestGetRecommendations_NoUpgradeGuardsAndRequestCount_SkipsCleanly(t *testi
 		assertValidRecommendations(t, resp)
 		if len(resp.GetRecommendations()) != 3 {
 			t.Fatalf("got %d recs, want 3 retirement warnings", len(resp.GetRecommendations()))
+		}
+		if got := requests.Load(); got != 0 {
+			t.Fatalf("price requests = %d, want 0", got)
 		}
 		for _, rec := range resp.GetRecommendations() {
 			if rec.GetModify().GetModificationType() != modTypeSeriesRetirement {
@@ -1570,6 +1591,203 @@ func TestRecommendationID_EachField_ChangesID(t *testing.T) {
 		changed[i] += "x"
 		if id(changed) == id(base) {
 			t.Errorf("changing field %d kept the same id", i)
+		}
+	}
+}
+
+func recVM(id, region, sku string, tags map[string]string) *finfocusv1.ResourceDescriptor {
+	return &finfocusv1.ResourceDescriptor{
+		Id: id, Provider: "azure", ResourceType: "compute/VirtualMachine", Region: region, Sku: sku, Tags: tags,
+	}
+}
+
+func TestGetRecommendations_TagFilter_MatchesResourceTags(t *testing.T) {
+	t.Parallel()
+
+	calc, _ := newRecTestCalc(t, realEastUSVMPrices(), nil)
+	resp, err := calc.GetRecommendations(context.Background(), &finfocusv1.GetRecommendationsRequest{
+		Filter: &finfocusv1.RecommendationFilter{Tags: map[string]string{"env": "prod"}},
+		TargetResources: []*finfocusv1.ResourceDescriptor{
+			recVM("prod", "eastus", "Standard_DS3_v2", map[string]string{"env": "prod"}),
+			recVM("dev", "eastus", "Standard_DS3_v2", map[string]string{"env": "dev"}),
+		},
+	})
+	if err != nil {
+		t.Fatalf("GetRecommendations() error = %v", err)
+	}
+	if got := len(resp.GetRecommendations()); got != 2 {
+		t.Fatalf("recommendations = %d, want the upgrade and warning of the prod VM", got)
+	}
+	for _, rec := range resp.GetRecommendations() {
+		if rec.GetResource().GetId() != "prod" {
+			t.Errorf("resource = %q, want prod", rec.GetResource().GetId())
+		}
+	}
+}
+
+func TestGetRecommendations_CommercialOnlyRetirement_SkipsOtherClouds(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		size, region string
+		want         int
+	}{
+		{"Standard_D2s_v3", "usgovvirginia", 0},
+		{"Standard_D2_v3", "US Gov Virginia", 0},
+		{"Standard_E2s_v3", "chinanorth3", 0},
+		{"Standard_E2_v3", "usdodeast", 0},
+		{"Standard_D2s_v3", "eastus", 1},
+		{"Standard_D2s_v3", "germanywestcentral", 1},
+		{"Standard_D2s_v3", "", 1},
+		{"Standard_DS2_v2", "usgovvirginia", 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.size+" "+tt.region, func(t *testing.T) {
+			t.Parallel()
+			resp, err := NewCalculator(zerolog.Nop()).GetRecommendations(
+				context.Background(),
+				&finfocusv1.GetRecommendationsRequest{
+					TargetResources: []*finfocusv1.ResourceDescriptor{recVM("vm", tt.region, tt.size, nil)},
+				},
+			)
+			if err != nil {
+				t.Fatalf("GetRecommendations() error = %v", err)
+			}
+			if got := len(resp.GetRecommendations()); got != tt.want {
+				t.Fatalf("warnings = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGetRecommendations_SizeCasing_KeepsID(t *testing.T) {
+	t.Parallel()
+
+	for _, id := range []string{"vm", ""} {
+		resp, err := NewCalculator(zerolog.Nop()).GetRecommendations(
+			context.Background(),
+			&finfocusv1.GetRecommendationsRequest{TargetResources: []*finfocusv1.ResourceDescriptor{
+				recVM(id, "eastus", "Standard_NC24rs_v3", nil),
+				recVM(id, "EastUS", "STANDARD_nc24RS_V3", nil),
+			}},
+		)
+		if err != nil {
+			t.Fatalf("GetRecommendations() error = %v", err)
+		}
+		recs := resp.GetRecommendations()
+		if len(recs) != 1 {
+			t.Fatalf("id %q: warnings = %d, want 1 for one size in two casings", id, len(recs))
+		}
+		if got := recs[0].GetResource().GetSku(); got != "Standard_NC24rs_v3" {
+			t.Errorf("sku = %q, want Standard_NC24rs_v3", got)
+		}
+	}
+	for in, want := range map[string]string{
+		"ds2_v2_promo": "Standard_DS2_v2_Promo", "E8-4S_V3": "Standard_E8-4s_v3",
+		"b2MS": "Standard_B2ms", "dc4AS_CC_v5": "Standard_DC4as_cc_v5", "gs5-16": "Standard_GS5-16",
+	} {
+		if got := canonicalVMSize(in); got != want {
+			t.Errorf("canonicalVMSize(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// The first call loses the price API after one VM; the second page then sees
+// every price. No item may be missing or repeated across the pages.
+func TestGetRecommendations_PricesRecoverBetweenPages_KeepsPagePositions(t *testing.T) {
+	t.Parallel()
+
+	var failing atomic.Bool
+	failing.Store(true)
+	prices := realEastUSVMPrices()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		filter := strings.ToLower(r.URL.Query().Get("$filter"))
+		if failing.Load() && strings.Contains(filter, "'standard_d2_v2'") {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		for sku, items := range prices {
+			if strings.Contains(filter, "'"+sku+"'") {
+				_ = json.NewEncoder(w).Encode(azureclient.PriceResponse{Items: items})
+				return
+			}
+		}
+		_ = json.NewEncoder(w).Encode(azureclient.PriceResponse{Items: []azureclient.PriceItem{}})
+	}))
+	t.Cleanup(server.Close)
+	cached := newCalculatorTestCachedClient(t, server.URL)
+	t.Cleanup(func() { cached.Close() })
+	calc := NewCalculator(zerolog.Nop(), cached)
+
+	req := &finfocusv1.GetRecommendationsRequest{
+		PageSize: 3,
+		TargetResources: []*finfocusv1.ResourceDescriptor{
+			recVM("a", "eastus", "Standard_DS3_v2", nil),
+			recVM("b", "eastus", "Standard_D2_v2", nil),
+			recVM("c", "eastus", "Standard_DS3_v2", nil),
+		},
+	}
+	seen := map[string]int{}
+	for {
+		resp, err := calc.GetRecommendations(context.Background(), req)
+		if err != nil {
+			t.Fatalf("GetRecommendations() error = %v", err)
+		}
+		for _, rec := range resp.GetRecommendations() {
+			seen[rec.GetId()]++
+		}
+		failing.Store(false)
+		if resp.GetNextPageToken() == "" {
+			break
+		}
+		req.PageToken = resp.GetNextPageToken()
+	}
+	if len(seen) != 6 {
+		t.Errorf("distinct recommendations = %d, want 3 warnings and 3 upgrades", len(seen))
+	}
+	for id, n := range seen {
+		if n != 1 {
+			t.Errorf("%s returned %d times, want once", id, n)
+		}
+	}
+}
+
+func TestGetRecommendations_CanceledWithOnlySkippedTargets_ReturnsCanceled(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := NewCalculator(zerolog.Nop()).GetRecommendations(ctx, &finfocusv1.GetRecommendationsRequest{
+		TargetResources: []*finfocusv1.ResourceDescriptor{nil},
+	})
+	if status.Code(err) != codes.Canceled {
+		t.Fatalf("code = %v, want Canceled", status.Code(err))
+	}
+}
+
+func TestGetRecommendations_ResourceTags_ExcludeAttributes(t *testing.T) {
+	t.Parallel()
+
+	attrs, err := structpb.NewStruct(map[string]any{"env": "from-attributes", "adminUsername": "someone"})
+	if err != nil {
+		t.Fatalf("NewStruct() error = %v", err)
+	}
+	vm := recVM("vm", "eastus", "Standard_DS3_v2", map[string]string{"env": "prod"})
+	vm.Attributes = attrs
+
+	calc, _ := newRecTestCalc(t, realEastUSVMPrices(), nil)
+	resp, err := calc.GetRecommendations(context.Background(), &finfocusv1.GetRecommendationsRequest{
+		TargetResources: []*finfocusv1.ResourceDescriptor{vm},
+	})
+	if err != nil {
+		t.Fatalf("GetRecommendations() error = %v", err)
+	}
+	if got := len(resp.GetRecommendations()); got != 2 {
+		t.Fatalf("recommendations = %d, want a warning and an upgrade", got)
+	}
+	for _, rec := range resp.GetRecommendations() {
+		if tags := rec.GetResource().GetTags(); len(tags) != 1 || tags["env"] != "prod" {
+			t.Errorf("tags = %v, want only env=prod as sent", tags)
 		}
 	}
 }

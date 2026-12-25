@@ -256,6 +256,24 @@ type vmSeriesRetirement struct {
 	date         time.Time
 	restricted   bool
 	replacements string
+	// commercialOnly marks a retirement that Microsoft says does not apply to
+	// Azure Government, Azure operated by 21Vianet, or sovereign clouds.
+	commercialOnly bool
+}
+
+// nonCommercialRegionPrefixes start the region names of Azure Government,
+// Azure operated by 21Vianet, and the sovereign clouds.
+//
+//nolint:gochecknoglobals // Static lookup table; immutable after init.
+var nonCommercialRegionPrefixes = []string{"usgov", "usdod", "usnat", "ussec", "china", "bleu", "delos"}
+
+// isCommercialRegion accepts "usgovvirginia" and "US Gov Virginia" alike. An
+// empty region counts as commercial, the common case.
+func isCommercialRegion(region string) bool {
+	name := strings.ToLower(strings.ReplaceAll(region, " ", ""))
+	return !slices.ContainsFunc(nonCommercialRegionPrefixes, func(prefix string) bool {
+		return strings.HasPrefix(name, prefix)
+	})
 }
 
 // vmRetirementCalendar maps an Azure VM series name to its retirement date
@@ -346,24 +364,28 @@ var vmRetirementCalendar = map[string]vmSeriesRetirement{
 
 	// 2029-11-15.
 	vmSeriesDv3: {
-		date:         time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
-		restricted:   true,
-		replacements: vmReplacementsDv3,
+		date:           time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
+		restricted:     true,
+		replacements:   vmReplacementsDv3,
+		commercialOnly: true,
 	},
 	vmSeriesDsv3: {
-		date:         time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
-		restricted:   true,
-		replacements: vmReplacementsDv3,
+		date:           time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
+		restricted:     true,
+		replacements:   vmReplacementsDv3,
+		commercialOnly: true,
 	},
 	vmSeriesEv3: {
-		date:         time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
-		restricted:   true,
-		replacements: vmReplacementsEv3,
+		date:           time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
+		restricted:     true,
+		replacements:   vmReplacementsEv3,
+		commercialOnly: true,
 	},
 	vmSeriesEsv3: {
-		date:         time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
-		restricted:   true,
-		replacements: vmReplacementsEv3,
+		date:           time.Date(2029, time.November, 15, 0, 0, 0, 0, time.UTC),
+		restricted:     true,
+		replacements:   vmReplacementsEv3,
+		commercialOnly: true,
 	},
 
 	// 2029-10-31.
@@ -442,30 +464,15 @@ var vmSeriesPatternTable = map[vmSeriesKey]string{
 	{family: "ec", features: "ads", qualifier: "cc", version: "v5"}: "ECads_cc_v5",
 }
 
-// exactRetiredVMSizes maps lowercased bodies (without Standard_) to their
-// canonical Standard_ name for exact-size retirements (M192 v2).
+// exactRetiredVMSizes lists the sizes, lowercase and without Standard_, that
+// retire on their own rather than with a series (M192 v2).
 //
 //nolint:gochecknoglobals // Static lookup table; immutable after init.
-var exactRetiredVMSizes = map[string]string{
-	"m192idms_v2": "Standard_M192idms_v2",
-	"m192ids_v2":  "Standard_M192ids_v2",
-	"m192ims_v2":  "Standard_M192ims_v2",
-	"m192is_v2":   "Standard_M192is_v2",
-}
-
-// canonicalSpecByLower maps lowercased bodies (without Standard_) to canonical
-// Standard_ names for sizes in vmSizeSpecs.
-//
-//nolint:gochecknoglobals // Static lookup table; immutable after init.
-var canonicalSpecByLower = buildCanonicalSpecIndex()
-
-func buildCanonicalSpecIndex() map[string]string {
-	idx := make(map[string]string, len(vmSizeSpecs))
-	for name := range vmSizeSpecs {
-		body := strings.ToLower(strings.TrimPrefix(name, vmStandardPrefix))
-		idx[body] = name
-	}
-	return idx
+var exactRetiredVMSizes = []string{
+	"m192idms_v2",
+	"m192ids_v2",
+	"m192ims_v2",
+	"m192is_v2",
 }
 
 func stripStandardPrefix(raw string) (string, bool) {
@@ -489,23 +496,23 @@ func lookupVMGenerationUpgrade(rawSize string) (vmGenerationPair, bool) {
 	return pair, found
 }
 
+// canonicalVMSize writes a size the way Azure does, whatever casing it came in:
+// the family in capitals and the rest in lower case, such as Standard_NC24rs_v3.
+// Recommendation ids depend on it.
 func canonicalVMSize(rawSize string) string {
-	trimmed := strings.TrimSpace(rawSize)
-	if trimmed == "" || trimmed == pulumiUnknownValue {
+	body, ok := stripStandardPrefix(rawSize)
+	if !ok {
 		return ""
 	}
-	lower := strings.ToLower(trimmed)
-	body := strings.TrimPrefix(lower, strings.ToLower(vmStandardPrefix))
-	if canonical, ok := canonicalSpecByLower[body]; ok {
-		return canonical
+	digits := strings.IndexAny(body, "0123456789")
+	if digits < 0 {
+		return vmStandardPrefix + body
 	}
-	if canonical, ok := exactRetiredVMSizes[body]; ok {
-		return canonical
+	name := vmStandardPrefix + strings.ToUpper(body[:digits]) + body[digits:]
+	if base, promo := strings.CutSuffix(name, vmPromoSuffix); promo {
+		return base + "_Promo"
 	}
-	if strings.HasPrefix(lower, strings.ToLower(vmStandardPrefix)) {
-		return vmStandardPrefix + trimmed[len(vmStandardPrefix):]
-	}
-	return vmStandardPrefix + trimmed
+	return name
 }
 
 func lookupVMRetirement(rawSize string) (vmSeriesRetirement, bool) {
@@ -529,7 +536,7 @@ func parseVMSeries(rawSize string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	if _, exact := exactRetiredVMSizes[body]; exact {
+	if slices.Contains(exactRetiredVMSizes, body) {
 		return vmSeriesM192v2, true
 	}
 	body = strings.TrimSuffix(body, vmPromoSuffix)

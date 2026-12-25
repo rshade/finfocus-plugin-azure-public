@@ -56,7 +56,8 @@ a series retired at or after `00:00 UTC` on its retirement date (`CRITICAL`), an
 
 IDs are `"azure-public-" + hex(sha256(...))[:32]` over length-prefixed `(kind, resource_id,
 region, current_size, target)` without price or run date. Duplicates are dropped first-wins in
-target order (`generation_upgrade` before `series_retirement`). After collection, the handler
+target order, warnings before upgrades: price lookups can stop early, and a list that is only cut
+short at its end keeps page offsets valid. After collection, the handler
 applies `ValidateRecommendationFilter` (upfront), `ApplyRecommendationFilter`,
 `ApplyRecommendationVisibility`, `SortRecommendations` (only when `sort_by` is set),
 `PaginateRecommendations`, and `CalculateRecommendationSummary` for the page. `created_at` is

@@ -1174,6 +1174,11 @@ through `withAttributeTags` without logging `attributes`):
   (read 2026-12-25) and size-to-series parser (`parseVMSeries`), making zero
   HTTP calls and assigning UTC priority from `Calculator.now` (`CRITICAL`
   retired, `HIGH` <= 365 days, `MEDIUM` <= 730 days, else `LOW`).
+  `commercialOnly` series give no warning in Government, 21Vianet, or sovereign
+  regions (`isCommercialRegion`).
+- All warnings come before all upgrades. Lookups can stop early, and page tokens
+  are offsets, so a list cut short anywhere but its end would repeat or drop
+  items on the next page.
 - Deterministic IDs (`azure-public-` + 32 hex chars of SHA-256 over kind,
   resource ID, region, current size, and target) are deduplicated first-wins
   before `ApplyRecommendationFilter`, `ApplyRecommendationVisibility`,

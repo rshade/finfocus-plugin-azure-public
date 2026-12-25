@@ -80,7 +80,8 @@ excluding non-retiring generations, `Basic_A*`, `NC4as_T4_v3`, unknown placehold
 inputs. Retirement warnings SHALL make no HTTP requests and SHALL work when the cache client is
 nil, the Price API is failing, region is missing, or the VM is Spot. Priority SHALL be computed
 in UTC from an injectable clock: `CRITICAL` on or after `00:00 UTC` of the retirement date,
-`HIGH` within 365 days, `MEDIUM` within 730 days, and `LOW` beyond 730 days. Descriptions and
+`HIGH` within 365 days, `MEDIUM` within 730 days, and `LOW` beyond 730 days. The Dv3, Dsv3, Ev3, and Esv3 retirement SHALL NOT be reported for
+Azure Government, Azure operated by 21Vianet, or sovereign cloud regions. Descriptions and
 reasoning SHALL use past tense once retired, include capacity-restriction text only for
 restricted series, include replacement `vm_series` in `recommended_config` when defined (or point
 to Microsoft's retirement page when omitted), cite the source URL and read date, and state that
@@ -96,7 +97,7 @@ no saving is claimed.
 - **WHEN** a retiring VM is evaluated at 731, 730, 366, 365, and 1 day before retirement, on the retirement date at `00:00 UTC`, and with non-UTC clocks straddling UTC midnight
 - **THEN** priorities transition `LOW` -> `MEDIUM` -> `HIGH` -> `CRITICAL` in UTC and retired warnings use past tense without future-tense deallocation wording
 
-Tested by: TestParseVMSeries_AllCases_MatchExpectedSeries, TestGetRecommendations_RetirementPriorityAndUTC_FollowsBoundaries, TestVMRetirementCalendar_RestrictedSeries_MatchMicrosoftList
+Tested by: TestParseVMSeries_AllCases_MatchExpectedSeries, TestGetRecommendations_RetirementPriorityAndUTC_FollowsBoundaries, TestVMRetirementCalendar_RestrictedSeries_MatchMicrosoftList, TestGetRecommendations_CommercialOnlyRetirement_SkipsOtherClouds
 
 ### Requirement: GetRecommendations RPC contract and SDK pipeline
 
@@ -109,7 +110,9 @@ without logging attributes; nil, over-limit, non-Azure, and non-VM targets SHALL
 without failing the batch. Recommendation IDs SHALL be `"azure-public-"` plus the first 32 hex
 characters of SHA-256 over kind, resource ID (`id` or `<resource_type>/<region>/<size>`), region,
 current size, and target without price or run date; duplicate IDs SHALL be dropped first-wins in
-target order (`generation_upgrade` before `series_retirement`). Results SHALL pass through
+target order, with every `series_retirement` before any `generation_upgrade`, so upgrades left out
+when price lookups stop early do not move other items between pages. IDs SHALL NOT depend on the
+casing of the size, and `resource.tags` SHALL be the tags as sent. Results SHALL pass through
 `ApplyRecommendationFilter`, `ApplyRecommendationVisibility`, `SortRecommendations` (only when
 `sort_by` is set), `PaginateRecommendations`, and `CalculateRecommendationSummary` for the page,
 with `created_at` unset. Every emitted recommendation SHALL pass
@@ -126,4 +129,4 @@ with `created_at` unset. Every emitted recommendation SHALL pass
 - **WHEN** `GetRecommendations` is invoked over gRPC through `pluginsdk.NewServer` on `Calculator` and on `SupportPolicyPlugin`
 - **THEN** valid recommendations are returned and SDK conformance checks pass at Basic, Standard, and Advanced
 
-Tested by: TestRecommendationID_EachField_ChangesID, TestGetRecommendations_RPCContract_ValidatesFiltersPagingDedupAndPeriods, TestGetRecommendations_ServedOverGRPC_WorksDirectlyAndWithSupportPolicy, TestSDKConformance_AzureSample_PassesEveryLevel
+Tested by: TestRecommendationID_EachField_ChangesID, TestGetRecommendations_SizeCasing_KeepsID, TestGetRecommendations_TagFilter_MatchesResourceTags, TestGetRecommendations_ResourceTags_ExcludeAttributes, TestGetRecommendations_CanceledWithOnlySkippedTargets_ReturnsCanceled, TestGetRecommendations_PricesRecoverBetweenPages_KeepsPagePositions, TestGetRecommendations_RPCContract_ValidatesFiltersPagingDedupAndPeriods, TestGetRecommendations_ServedOverGRPC_WorksDirectlyAndWithSupportPolicy, TestSDKConformance_AzureSample_PassesEveryLevel

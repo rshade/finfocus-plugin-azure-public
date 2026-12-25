@@ -367,7 +367,9 @@ independent recommendation kinds:
   price API call, work for Spot VMs and missing regions, claim no saving
   (`estimated_savings` is `0`), and set priority by time to retirement in UTC
   (`CRITICAL` on or after retirement, `HIGH` within 365 days, `MEDIUM` within
-  730 days, otherwise `LOW`).
+  730 days, otherwise `LOW`). The `Dv3`, `Dsv3`, `Ev3`, and `Esv3` retirement does
+  not apply to Azure Government, 21Vianet, or sovereign clouds, so VMs there get
+  no warning for it.
 
 ### Supported generation moves
 
