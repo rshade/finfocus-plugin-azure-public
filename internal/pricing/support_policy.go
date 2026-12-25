@@ -28,9 +28,10 @@ const (
 )
 
 var (
-	_ pluginsdk.Plugin               = (*SupportPolicyPlugin)(nil)
-	_ pluginsdk.PolicySourceProvider = (*SupportPolicyPlugin)(nil)
-	_ pluginsdk.PluginInfoProvider   = (*SupportPolicyPlugin)(nil)
+	_ pluginsdk.Plugin                  = (*SupportPolicyPlugin)(nil)
+	_ pluginsdk.PolicySourceProvider    = (*SupportPolicyPlugin)(nil)
+	_ pluginsdk.PluginInfoProvider      = (*SupportPolicyPlugin)(nil)
+	_ pluginsdk.RecommendationsProvider = (*SupportPolicyPlugin)(nil)
 )
 
 // SupportPolicyPlugin wraps Calculator to serve PolicySourceService for the

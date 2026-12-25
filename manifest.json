@@ -24,6 +24,7 @@
       "estimate_cost",
       "dry_run",
       "resolve_resource_types",
+      "recommendations",
       "caching"
     ],
     "service_definition": {
@@ -36,7 +37,8 @@
         "EstimateCost",
         "GetPluginInfo",
         "DryRun",
-        "ResolveResourceTypes"
+        "ResolveResourceTypes",
+        "GetRecommendations"
       ],
       "package_name": "finfocus.v1",
       "service_name": "CostSourceService"

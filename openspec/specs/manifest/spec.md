@@ -39,8 +39,9 @@ The manifest capabilities SHALL be `PluginInfo().Capabilities` under their manif
 followed by `caching`. The service definition SHALL be `CostSourceService` in package
 `finfocus.v1` and SHALL list exactly the methods `Calculator` serves: `Name`, `Supports`,
 `GetProjectedCost`, `GetActualCost`, `GetPricingSpec`, `EstimateCost`, `GetPluginInfo`,
-`DryRun`, and `ResolveResourceTypes`. A method from `registry.AllServiceMethods()` SHALL be listed
-if and only if it does not return the generated stub error `method <name> not implemented`.
+`DryRun`, `ResolveResourceTypes`, and `GetRecommendations`. A method from
+`registry.AllServiceMethods()` SHALL be listed if and only if it does not return the generated
+stub error `method <name> not implemented`.
 
 #### Scenario: Stubbed RPC is not listed
 

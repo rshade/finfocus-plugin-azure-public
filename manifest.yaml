@@ -20,6 +20,7 @@ specification:
     - estimate_cost
     - dry_run
     - resolve_resource_types
+    - recommendations
     - caching
   service_definition:
     methods:
@@ -32,6 +33,7 @@ specification:
       - GetPluginInfo
       - DryRun
       - ResolveResourceTypes
+      - GetRecommendations
     package_name: finfocus.v1
     service_name: CostSourceService
   spec_version: 0.8.8

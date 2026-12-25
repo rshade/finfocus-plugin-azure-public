@@ -51,6 +51,7 @@ func wantCapabilities() []finfocusv1.PluginCapability {
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_ESTIMATE_COST,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_DRY_RUN,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RESOLVE_RESOURCE_TYPES,
+		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RECOMMENDATIONS,
 	}
 }
 
@@ -69,6 +70,9 @@ func TestGetPluginInfo_Direct_ListsImplementedCapabilities(t *testing.T) {
 	}
 	if _, ok := any(NewCalculator(zerolog.Nop())).(pluginsdk.DryRunHandler); !ok {
 		t.Fatal("DRY_RUN is advertised but Calculator does not implement pluginsdk.DryRunHandler")
+	}
+	if _, ok := any(NewCalculator(zerolog.Nop())).(pluginsdk.RecommendationsProvider); !ok {
+		t.Fatal("RECOMMENDATIONS is advertised but Calculator does not implement pluginsdk.RecommendationsProvider")
 	}
 }
 
@@ -92,7 +96,14 @@ func TestGetPluginInfo_OverGRPC_SendsExplicitCapabilitiesAndType(t *testing.T) {
 	if metadata["supports_dry_run"] != "true" {
 		t.Fatalf("metadata supports_dry_run = %q, want true (metadata=%v)", metadata["supports_dry_run"], metadata)
 	}
-	for _, key := range []string{"supports_batch_cost", "max_batch_size", "supports_recommendations"} {
+	if metadata["supports_recommendations"] != "true" {
+		t.Fatalf(
+			"metadata supports_recommendations = %q, want true (metadata=%v)",
+			metadata["supports_recommendations"],
+			metadata,
+		)
+	}
+	for _, key := range []string{"supports_batch_cost", "max_batch_size"} {
 		if value, ok := metadata[key]; ok {
 			t.Fatalf("metadata %s = %q is advertised for an RPC the plugin does not serve", key, value)
 		}

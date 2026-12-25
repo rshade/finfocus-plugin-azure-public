@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/rshade/finfocus-spec/sdk/go/pluginsdk"
@@ -29,6 +30,9 @@ type Calculator struct {
 	cachedClient     *azureclient.CachedClient
 	billingAccountID string
 	typeRegistry     *pluginsdk.TypeRegistry
+	now              func() time.Time
+
+	recommendationBudget time.Duration
 }
 
 // NewCalculator creates a new instance of Calculator with the provided logger.
@@ -54,6 +58,15 @@ func (c *Calculator) SetBillingAccountID(id string) {
 		return
 	}
 	c.billingAccountID = strings.TrimSpace(id)
+}
+
+// currentTimeUTC returns the current UTC time, using the injected test clock
+// when set and time.Now otherwise.
+func (c *Calculator) currentTimeUTC() time.Time {
+	if c != nil && c.now != nil {
+		return c.now().UTC()
+	}
+	return time.Now().UTC()
 }
 
 // Name returns the name of the plugin for the SDK.
@@ -84,6 +97,7 @@ func PluginCapabilities() []finfocusv1.PluginCapability {
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_ESTIMATE_COST,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_DRY_RUN,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RESOLVE_RESOURCE_TYPES,
+		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RECOMMENDATIONS,
 	}
 }
 

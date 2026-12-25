@@ -347,7 +347,7 @@ Behavior notes:
 - VM `EstimateCost` reads attribute `priority`. `Spot` uses the Spot row for the guest OS and pricing category Dynamic. An empty priority or `Regular` stays on-demand and Standard. Any other value is InvalidArgument. When priority is empty, `pricing_model=spot` selects Spot and `pricing_model=consumption` stays on demand.
 - VM `EstimateCost` applies the same Windows guest (`vmOSWindows`) and Hybrid Benefit (`vmHybridLicense`) rules as `GetProjectedCost`, including native `osProfile.windowsConfiguration`, native scale-set `virtualMachineProfile.osProfile.windowsConfiguration` and `osDisk.osType`, and legacy `osProfileWindowsConfig`, and fills `license_model`, `license_included_monthly_cost`, and `bring_your_own_monthly_cost` for Windows guests.
 - `GetPluginInfo` returns `pluginsdk.SpecVersion` (`v0.8.8`). The manifests carry the same version, so regenerate them (see Manifest files) in the same commit as a spec upgrade. A value without the `v` prefix is rejected by the SDK
-- `GetPluginInfo` sends the explicit `PluginCapabilities()` list: projected costs, actual costs, pricing spec, estimate cost, dry run, and resolve resource types. It also sends metadata `type=public-pricing-fallback`, and the SDK adds the legacy `supports_*` keys. The list is explicit because `Calculator` embeds `UnimplementedCostSourceServiceServer`. Without the list, interface inference in the SDK also advertised batch cost, recommendations, budgets, and dismiss, and core routed calls to them. `pricing.PluginInfo()` is the one source: `GetPluginInfo` serves it and `cmd/` passes it as `ServeConfig.PluginInfo`, so the name (`azure-public`), version, and capabilities agree
+- `GetPluginInfo` sends the explicit `PluginCapabilities()` list: projected costs, actual costs, pricing spec, estimate cost, dry run, resolve resource types, and recommendations. It also sends metadata `type=public-pricing-fallback`, and the SDK adds the legacy `supports_*` keys (including `supports_dry_run=true` and `supports_recommendations=true`). The list is explicit because `Calculator` embeds `UnimplementedCostSourceServiceServer`. Without the list, interface inference in the SDK also advertised batch cost, budgets, and dismiss, and core routed calls to them. `pricing.PluginInfo()` is the one source: `GetPluginInfo` serves it and `cmd/` passes it as `ServeConfig.PluginInfo`, so the name (`azure-public`), version, and capabilities agree
 - Served through the SDK (finfocus-spec v0.7.5 and later), `GetBudgets` and `DismissRecommendation` return `Unimplemented`. Before v0.7.5 the SDK rewrapped every handler error as `Internal` (finfocus-spec#626)
 - `TestSDKConformance_AzureSample_PassesEveryLevel` runs the SDK conformance suite at Basic, Standard, and Advanced with an Azure `Standard_B1s` eastus sample resource (`sdktesting.WithSampleResource`, v0.7.5) and a fixture price server. Any failed check fails `make test`. The suite's default AWS sample cannot pass for this plugin
 
@@ -386,6 +386,11 @@ with publisher, product, and edition hints left empty. A missing or
 non-positive row leaves its field unset (`nil`); count 0 is a real zero for a
 row that exists. Linux guests and dry-run projected cost requests leave all
 licence fields unset.
+
+Cloud Services products are skipped for every guest OS (`vmProductMatches`).
+Azure lists many sizes under a product such as `Dasv5 Series Cloud Services`, at the
+Windows price and without Windows in its name, often before the Linux row, so
+`Standard_D4as_v5` in `westeurope` was quoted 0.392 instead of 0.208.
 
 The scale-set count is tag `instances`, then `sku.capacity`, otherwise 1.
 Monthly cost is the meter times 730 times that count. A native scale set
@@ -1036,25 +1041,25 @@ committed bytes with `pluginsdk.MarshalManifestJSON` and
 
 `capabilities` is `PluginCapabilities()` under
 `registry.ManifestCapabilityName` (`projected_costs`, `actual_costs`,
-`pricing_spec`, `estimate_cost`, `dry_run`, `resolve_resource_types`), then
+`pricing_spec`, `estimate_cost`, `dry_run`, `resolve_resource_types`,
+`recommendations`), then
 `caching`, which has no protocol capability. The legacy manifest names
 `cost_projection`, `cost_retrieval`, and `pricing_specs` are not listed because
 they repeat the protocol names. `actual_costs` is a list-price projection times
 `hours / 730`, not billed spend.
 
-`service_definition.methods` lists the nine `CostSourceService` methods
+`service_definition.methods` lists the ten `CostSourceService` methods
 `Calculator` serves: `Name`, `Supports`, `GetProjectedCost`, `GetActualCost`,
-`GetPricingSpec`, `EstimateCost`, `GetPluginInfo`, `DryRun`, and
-`ResolveResourceTypes`.
+`GetPricingSpec`, `EstimateCost`, `GetPluginInfo`, `DryRun`,
+`ResolveResourceTypes`, and `GetRecommendations`.
 `TestExpectedManifest_Methods_MatchServedRPCs` calls every RPC in
 `registry.AllServiceMethods()` on `Calculator`. An RPC counts as unimplemented
 only when it returns the generated stub error (`method X not implemented`),
 because served RPCs also answer `Unimplemented` for an unsupported resource
 type. The test fails when a listed RPC returns the stub or an unlisted one does
-not. `pluginsdk.Server` answers some RPCs itself: `BatchCost` falls back to
-`GetProjectedCost` per resource, and `GetRecommendations` returns an empty
-response. Those are not listed, matching the capabilities `GetPluginInfo`
-advertises, so core does not route them here.
+not. `pluginsdk.Server` answers `BatchCost` itself by falling back to
+`GetProjectedCost` per resource; it is not listed, matching the capabilities
+`GetPluginInfo` advertises, so core does not route it here.
 
 Terraform `azurerm_*` resolution lives in `pkg/typeregistry`, served under
 `SOURCE_FORMAT_TERRAFORM` with a 24-hour `expires_at` hint. The README lists the
@@ -1145,6 +1150,35 @@ Cache behavior:
   or the process restarts. Negative entries share the LRU slots with real
   price pages
 - Stats: `cachedClient.Stats().Hits.Load()` / `cachedClient.Stats().Misses.Load()`
+
+## VM recommendations
+
+`Calculator.GetRecommendations` (`internal/pricing/recommendations.go`)
+implements `pluginsdk.RecommendationsProvider`, is always on, and is advertised
+as `PLUGIN_CAPABILITY_RECOMMENDATIONS` last in `PluginCapabilities()` (preserved
+by `SupportPolicyPlugin`). It evaluates virtual machines and VM scale sets
+(`classifyResource == kindVM`) from `target_resources` (max 100, each merged
+through `withAttributeTags` without logging `attributes`):
+
+- `generation_upgrade` (`COST` / `MODIFY`): 64 exact older-to-v5 AMD size pairs
+  in `internal/pricing/vm_recommendations_data.go`, priced live through
+  `fetchVMPrice` (shared with `quoteVM` without `vmAdvisories`), requiring at
+  least 3 percent hourly savings (`minGenerationUpgradeSavingsFraction = 0.03`),
+  respecting `vmOSWindows`, `vmHybridLicense`, and `vmInstanceCount`, and
+  skipping Spot VMs, `_Promo`, count 0, missing region/size, or a nil cache.
+  The first failed lookup (not `NotFound`) ends lookups for that request, and
+  all lookups share a one-minute budget, because core allows two minutes per
+  page and retirement warnings need no price. Only the caller's own context
+  ends the RPC: an HTTP client timeout also maps to `DeadlineExceeded`.
+- `series_retirement` (`RELIABILITY` / `MIGRATE`): static retirement calendar
+  (read 2026-12-25) and size-to-series parser (`parseVMSeries`), making zero
+  HTTP calls and assigning UTC priority from `Calculator.now` (`CRITICAL`
+  retired, `HIGH` <= 365 days, `MEDIUM` <= 730 days, else `LOW`).
+- Deterministic IDs (`azure-public-` + 32 hex chars of SHA-256 over kind,
+  resource ID, region, current size, and target) are deduplicated first-wins
+  before `ApplyRecommendationFilter`, `ApplyRecommendationVisibility`,
+  `SortRecommendations` (when `sort_by` is set), `PaginateRecommendations`, and
+  `CalculateRecommendationSummary` for the returned page.
 
 ## AKS Support Policy Calendar
 

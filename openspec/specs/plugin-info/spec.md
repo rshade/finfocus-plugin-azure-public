@@ -24,24 +24,27 @@ Tested by: TestCalculatorName, TestGetPluginInfoReturnsSpecVersion, TestGetPlugi
 
 When `FINFOCUS_PLUGIN_AZURE_PUBLIC_SUPPORT_POLICY` is off (the default),
 `GetPluginInfo` SHALL list exactly the capabilities `PROJECTED_COSTS`,
-`ACTUAL_COSTS`, `PRICING_SPEC`, `ESTIMATE_COST`, `DRY_RUN`, and
-`RESOLVE_RESOURCE_TYPES`, and SHALL set metadata `type=public-pricing-fallback`.
+`ACTUAL_COSTS`, `PRICING_SPEC`, `ESTIMATE_COST`, `DRY_RUN`,
+`RESOLVE_RESOURCE_TYPES`, and `RECOMMENDATIONS`, and SHALL set metadata
+`type=public-pricing-fallback`.
 When `FINFOCUS_PLUGIN_AZURE_PUBLIC_SUPPORT_POLICY` is `advisory` or `mandatory`,
 `GetPluginInfo` SHALL append `PLUGIN_CAPABILITY_POLICY_SOURCE` without mutating
 `PluginCapabilities()` or the manifests, and `GetPluginInfoResponse.settings`
 SHALL remain empty in both modes. The legacy SDK metadata SHALL include
-`supports_dry_run=true` and SHALL NOT advertise batch cost or recommendations.
+`supports_dry_run=true` and `supports_recommendations=true`, and SHALL NOT
+advertise batch cost.
 
 #### Scenario: Unserved RPCs are not advertised
 
 - **WHEN** `GetPluginInfo` is called over gRPC with support policy off
-- **THEN** the capabilities are those six values in that order
-- **AND** metadata has no `supports_batch_cost`, `max_batch_size`, `supports_recommendations`, or `supports_policy_source` key
+- **THEN** the capabilities are those seven values in that order
+- **AND** metadata includes `supports_dry_run=true` and `supports_recommendations=true`
+- **AND** metadata has no `supports_batch_cost`, `max_batch_size`, or `supports_policy_source` key
 
 #### Scenario: Policy source capability is advertised only when enabled
 
 - **WHEN** `GetPluginInfo` is called over gRPC with support policy on
-- **THEN** `PLUGIN_CAPABILITY_POLICY_SOURCE` is appended to those six capabilities
+- **THEN** `PLUGIN_CAPABILITY_POLICY_SOURCE` is appended to those seven capabilities
 - **AND** `settings` remains empty and `PluginCapabilities()` stays unchanged
 
 Tested by: TestGetPluginInfo_Direct_ListsImplementedCapabilities, TestGetPluginInfo_OverGRPC_SendsExplicitCapabilitiesAndType, TestSupportPolicy_ServedOverGRPC_RespectsToggleAndPreservesCostRPCs
@@ -76,7 +79,7 @@ Tested by: TestServeConfig_PluginInfo_MatchesGetPluginInfo, TestServeConfig_Supp
 
 Served through the SDK server, `GetBudgets` and `DismissRecommendation` SHALL
 return gRPC `Unimplemented`, not `Internal`, because the plugin does not serve
-budgets or recommendations.
+budgets or recommendation dismissals.
 
 #### Scenario: Budgets are not supported
 

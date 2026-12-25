@@ -346,6 +346,59 @@ types resolve but are not priced from a plan, because an input is missing:
 - `azurerm_cosmosdb_account` needs `ru_per_second`
 - `azurerm_mssql_database` needs `region` and `size_gb` (`max_size_gb` is not read)
 
+## VM recommendations
+
+`GetRecommendations` (`PLUGIN_CAPABILITY_RECOMMENDATIONS`) evaluates Azure
+virtual machines and VM scale sets from the request's `target_resources` using
+only declared inputs and public Azure Retail Prices API data. It produces two
+independent recommendation kinds:
+
+- **Newer VM series (`generation_upgrade`, category `COST`, action `MODIFY`)**:
+  compares the current VM size against its newer AMD v5 counterpart using live
+  cached on-demand list prices in the same region, currency, and guest OS (with
+  Azure Hybrid Benefit using the base rate for both sizes, multiplied by the
+  scale-set instance count). A recommendation is returned only when the v5
+  target is at least 3 percent cheaper per hour. Reasoning notes the Intel-to-AMD
+  CPU change, any drop in maximum data disks, network interfaces, or temporary
+  disk GiB, and a per-vCPU performance caveat for `Dv2`/`DSv2` sources.
+- **Series retirement warnings (`series_retirement`, category `RELIABILITY`,
+  action `MIGRATE`)**: flags VMs on retiring or retired Azure series using
+  Microsoft's published lifecycle dates (read 2026-12-25). Warnings require no
+  price API call, work for Spot VMs and missing regions, claim no saving
+  (`estimated_savings` is `0`), and set priority by time to retirement in UTC
+  (`CRITICAL` on or after retirement, `HIGH` within 365 days, `MEDIUM` within
+  730 days, otherwise `LOW`).
+
+### Supported generation moves
+
+<!-- markdownlint-disable MD013 -->
+
+| Current sizes | Recommended target sizes |
+| --- | --- |
+| `Standard_D{2,3,4,5}_v2`, `Standard_DS{2,3,4,5}_v2` | `Standard_D{2,4,8,16}ads_v5` |
+| `Standard_D{11,12,13,14,15}_v2`, `Standard_DS{11..15}_v2` | `Standard_E{2,4,8,16,20}ads_v5` |
+| `Standard_D{2,4,8,16,32,48,64}s_v4` | `Standard_D{n}as_v5` |
+| `Standard_D{2,4,8,16,32,48,64}ds_v4` | `Standard_D{n}ads_v5` |
+| `Standard_E{2,4,8,16,20,32,48,64}s_v4` | `Standard_E{n}as_v5` |
+| `Standard_E{2,4,8,16,20,32,48,64}ds_v4` | `Standard_E{n}ads_v5` |
+| `Standard_E{2,4,8,16,20,32,48,64}_v3`, `Standard_E{n}s_v3` | `Standard_E{n}ads_v5` |
+
+<!-- markdownlint-enable MD013 -->
+
+### Recommendation limits
+
+- At most 100 `target_resources` per request; `projection_period` accepts
+  `""`/`monthly` (730 h), `daily` (24 h), or `annual` (8760 h).
+- Spot VMs, `_Promo` sizes, zero-count scale sets, sizes outside the table above,
+  and non-VM resources receive no `generation_upgrade` recommendation (retiring
+  series still receive `series_retirement` warnings).
+- If the price API fails or is slow, the remaining VMs in that request get no
+  `generation_upgrade` recommendation. Retirement warnings are still returned.
+- Comparisons use public on-demand list prices only and do not reflect
+  reservations, savings plans, negotiated discounts, or runtime utilization.
+- `DismissRecommendation` is not served (`Unimplemented`); callers pass
+  `excluded_recommendation_ids` to hide dismissed items.
+
 ## Optional AKS Support Policy
 
 By default, the plugin does not serve `PolicySourceService`. Set
