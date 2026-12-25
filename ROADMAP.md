@@ -74,13 +74,10 @@ fields and the service these need):
 - [x] [#136](https://github.com/rshade/finfocus-plugin-azure-public/issues/136)
   Check on a schedule that Azure price meters still match [M]
 
-**Needs a boundary decision:** both are recommendations, which Boundary
-Safeguards rules out today. One decision covers both.
+**Recommendations from public prices** (Boundary Safeguards sets the limit):
 
 - [ ] [#121](https://github.com/rshade/finfocus-plugin-azure-public/issues/121)
   Recommend current-generation VM series [M]
-- [ ] [#137](https://github.com/rshade/finfocus-plugin-azure-public/issues/137)
-  Recommend cheaper regions for VMs [S]
 
 **Known gaps, not yet filed:**
 
@@ -182,12 +179,19 @@ The following features violate architectural constraints defined in
   `ResourceDescriptor` inputs.
 - **No Bulk Data Embedding**: Fetch pricing dynamically, never embed
   the Azure pricing catalog.
-- **Cost Optimization Recommendations**: Requires usage data + Azure
-  authentication (delegate to `finfocus-plugin-azure-authenticated`).
+- **Recommendations Beyond Public Prices**: The plugin may recommend a change
+  to the declared resource only when the descriptor and public Retail Prices
+  are enough to justify it, such as a newer VM series (#121). Anything that
+  needs usage data or Azure authentication, such as rightsizing or reservation
+  purchases, belongs in the planned `finfocus-plugin-azure-costmgmt`.
+- **Region Recommendations**: A cheaper region also changes data residency,
+  latency, and transfer cost, which the plugin can't check. VM quotes return
+  `region_prices` as information, and showing them is core work
+  (`rshade/finfocus#2570`). Decided on 2026-12-24 in #137.
 - **Budget & Alerting**: Requires persistent storage (FinFocus Core
   responsibility).
 - **Historical Cost Analysis**: Requires Azure Cost Management API
-  authentication (delegate to `finfocus-plugin-azure-authenticated`).
+  authentication (delegate to the planned `finfocus-plugin-azure-costmgmt`).
 
 ---
 
