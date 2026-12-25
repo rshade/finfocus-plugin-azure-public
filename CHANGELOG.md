@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.1.1...v0.2.0) (2026-12-25)
+
+
+### Features
+
+* **ci:** check weekly that azure price meters still match ([#155](https://github.com/rshade/finfocus-plugin-azure-public/issues/155)) ([b4f29d0](https://github.com/rshade/finfocus-plugin-azure-public/commit/b4f29d0883fb7240c55fd4705e2194a51119d648)), refs [#136](https://github.com/rshade/finfocus-plugin-azure-public/issues/136)
+* **policy:** add an optional AKS support policy rule ([#158](https://github.com/rshade/finfocus-plugin-azure-public/issues/158)) ([7adc0c8](https://github.com/rshade/finfocus-plugin-azure-public/commit/7adc0c8637a3bee9c938fb66b1da4210eabd69f2))
+* **pricing:** price Application Gateway, Firewall, Bastion and VPN Gateway ([#150](https://github.com/rshade/finfocus-plugin-azure-public/issues/150)) ([0443e03](https://github.com/rshade/finfocus-plugin-azure-public/commit/0443e03b46a384d8cc2fe6a896cf177b6001653c))
+* **pricing:** price Azure Redis and Container Registry ([#152](https://github.com/rshade/finfocus-plugin-azure-public/issues/152)) ([c0cff60](https://github.com/rshade/finfocus-plugin-azure-public/commit/c0cff60b9909ccf0d498d1aa80c92985d66573ef)), refs [#132](https://github.com/rshade/finfocus-plugin-azure-public/issues/132)
+* **pricing:** price NAT Gateway and public IP addresses ([dc1a4c8](https://github.com/rshade/finfocus-plugin-azure-public/commit/dc1a4c8b75ec0e71b9446d03b9c5cd4619bc9e56))
+* **pricing:** price PostgreSQL and MySQL Flexible Server ([#151](https://github.com/rshade/finfocus-plugin-azure-public/issues/151)) ([c2135d2](https://github.com/rshade/finfocus-plugin-azure-public/commit/c2135d28434adb0e51ca4f5ad069b9b76d018e61)), refs [#131](https://github.com/rshade/finfocus-plugin-azure-public/issues/131)
+* **pricing:** price provisioned Azure AI deployments ([#153](https://github.com/rshade/finfocus-plugin-azure-public/issues/153)) ([684675d](https://github.com/rshade/finfocus-plugin-azure-public/commit/684675d04640871a1442d1ea06450249f4bcdcc4))
+* **pricing:** report AKS support costs for the cluster's version ([58f357f](https://github.com/rshade/finfocus-plugin-azure-public/commit/58f357ff7b0db243cf30790daffb3ae8e8f614df)), refs [#120](https://github.com/rshade/finfocus-plugin-azure-public/issues/120)
+* **pricing:** report Windows VM cost with both licence options ([#145](https://github.com/rshade/finfocus-plugin-azure-public/issues/145)) ([350d56e](https://github.com/rshade/finfocus-plugin-azure-public/commit/350d56e93fd909ebba4a401dd3a3d4a6a332e348)), refs [#135](https://github.com/rshade/finfocus-plugin-azure-public/issues/135)
+* **pricing:** resolve azurerm Terraform types so plans are priced ([#140](https://github.com/rshade/finfocus-plugin-azure-public/issues/140)) ([89fd1bb](https://github.com/rshade/finfocus-plugin-azure-public/commit/89fd1bb4624d4459626a9a954e3a5f5f3aede9dd))
+* **pricing:** return zero cost for resources with no direct charge ([4c31a90](https://github.com/rshade/finfocus-plugin-azure-public/commit/4c31a90d7732a88b8f603afc97ad61711be0e23f)), refs [#133](https://github.com/rshade/finfocus-plugin-azure-public/issues/133)
+
+
+### Bug Fixes
+
+* **ci:** track the Vale vocabulary and fail on Vale runtime errors ([#110](https://github.com/rshade/finfocus-plugin-azure-public/issues/110)) ([e1bb987](https://github.com/rshade/finfocus-plugin-azure-public/commit/e1bb98755fbc9d78d391c38c64e18fd11545ac22))
+* **pricing:** include the SQL licence in SQL Database estimates ([#143](https://github.com/rshade/finfocus-plugin-azure-public/issues/143)) ([fdc59e4](https://github.com/rshade/finfocus-plugin-azure-public/commit/fdc59e402150db74977c05ec3fe9e1c9c6a4f57c))
+* **pricing:** keep prices whose end date is in the future ([#154](https://github.com/rshade/finfocus-plugin-azure-public/issues/154)) ([918ceb2](https://github.com/rshade/finfocus-plugin-azure-public/commit/918ceb21aade8ee496ef608b03199d9973ca227f))
+* **pricing:** price inline AKS node pools and default the tier to Free ([#141](https://github.com/rshade/finfocus-plugin-azure-public/issues/141)) ([1707637](https://github.com/rshade/finfocus-plugin-azure-public/commit/1707637e264fa903cbb45952cac40ffe87ddc6a3)), refs [#118](https://github.com/rshade/finfocus-plugin-azure-public/issues/118)
+* **pricing:** price native Windows scale sets as Windows ([#147](https://github.com/rshade/finfocus-plugin-azure-public/issues/147)) ([847160e](https://github.com/rshade/finfocus-plugin-azure-public/commit/847160e1cb3d3f1d4462ccf03c5be3deb1ffcbe3))
+
+
+### Documentation
+
+* add the FinFocus logo to the README ([#122](https://github.com/rshade/finfocus-plugin-azure-public/issues/122)) ([00bda92](https://github.com/rshade/finfocus-plugin-azure-public/commit/00bda92bce5796784a5416041c79527d2c79dca4))
+* link the Azure Retail Prices API and FinFocus from the README ([#116](https://github.com/rshade/finfocus-plugin-azure-public/issues/116)) ([d9d25a0](https://github.com/rshade/finfocus-plugin-azure-public/commit/d9d25a05b9e957ed85955b0cdb83119fb0001c4c))
+* link the FinFocus docs at finfocus.dev ([#117](https://github.com/rshade/finfocus-plugin-azure-public/issues/117)) ([0b7cd78](https://github.com/rshade/finfocus-plugin-azure-public/commit/0b7cd78c209717ec65dcdb04cb7db5c40d50952e))
+* **openspec:** name spec tests on a Tested by line, as the other plugins do ([#127](https://github.com/rshade/finfocus-plugin-azure-public/issues/127)) ([9f216cf](https://github.com/rshade/finfocus-plugin-azure-public/commit/9f216cf6136f70aea3596f3bdf473050e0e37712))
+* put code names in code spans and spell SKU in capitals ([#159](https://github.com/rshade/finfocus-plugin-azure-public/issues/159)) ([143ab60](https://github.com/rshade/finfocus-plugin-azure-public/commit/143ab6085ba7c100fcabe42b576d51d294bca8c9))
+* **readme:** link FinFocus to finfocus.dev ([#125](https://github.com/rshade/finfocus-plugin-azure-public/issues/125)) ([899ecaf](https://github.com/rshade/finfocus-plugin-azure-public/commit/899ecaf021480c22a3c425e482e48ee061cb7997))
+* **roadmap:** sync with GitHub and remove finished task files ([#139](https://github.com/rshade/finfocus-plugin-azure-public/issues/139)) ([522ac85](https://github.com/rshade/finfocus-plugin-azure-public/commit/522ac85a9e0b6f6507f345ffed36cff516122f2a))
+* teach Vale common tech words and skip archived changes ([#157](https://github.com/rshade/finfocus-plugin-azure-public/issues/157)) ([04534fe](https://github.com/rshade/finfocus-plugin-azure-public/commit/04534fe7218e216723a61d7eccf6b206dc53b17e))
+
 ## [0.1.1](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.1.0...v0.1.1) (2026-10-05)
 
 
