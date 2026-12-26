@@ -105,12 +105,20 @@ func selectVMProduct(items []azureclient.PriceItem, spot, windows bool) (azurecl
 	return azureclient.PriceItem{}, azureclient.ErrNotFound
 }
 
+// vmProductMatches reports whether a product is the virtual machine product
+// for the guest OS. Azure also sells v5 sizes under a product such as
+// "Dasv5 Series Cloud Services" or "Dv3 Series CloudServices". That row has the
+// same size name and the Windows price, but no Windows in its name, so it would
+// pass for Linux.
 func vmProductMatches(productName string, windows bool) bool {
-	if strings.TrimSpace(productName) == "" {
+	name := strings.ToLower(strings.TrimSpace(productName))
+	if name == "" {
 		return !windows
 	}
-	hasWindows := strings.Contains(strings.ToLower(productName), "windows")
-	return hasWindows == windows
+	if strings.Contains(strings.ReplaceAll(name, " ", ""), "cloudservices") {
+		return false
+	}
+	return strings.Contains(name, "windows") == windows
 }
 
 func vmProductAllowed(productName string) bool {

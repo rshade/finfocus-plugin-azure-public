@@ -488,3 +488,50 @@ func vmProjectedRequest(region, sku, priority string) *finfocusv1.GetProjectedCo
 	}
 	return &finfocusv1.GetProjectedCostRequest{Resource: resource}
 }
+
+// Rows and order as the Retail Prices API returned them on 2026-12-25.
+func TestVMQuote_CloudServicesRowFirst_UsesVirtualMachinePrice(t *testing.T) {
+	t.Parallel()
+
+	const size = "Standard_D4as_v5"
+	rows := []azureclient.PriceItem{
+		vmRow(size, "Virtual Machines Dasv5 Series Windows", "D4as v5", 0.392),
+		vmRow(size, "Dasv5 Series Cloud Services", "D4as v5", 0.392),
+		vmRow(size, "Virtual Machines Dasv5 Series", "D4as v5 Spot", 0.042266),
+		vmRow(size, "Virtual Machines Dasv5 Series", "D4as v5", 0.208),
+	}
+	calc := newPricingCalc(t, rows)
+
+	projected, err := calc.GetProjectedCost(context.Background(), &finfocusv1.GetProjectedCostRequest{
+		Resource: &finfocusv1.ResourceDescriptor{
+			Id: "vm", Provider: "azure", ResourceType: "compute/VirtualMachine",
+			Region: "westeurope", Sku: size,
+		},
+	})
+	if err != nil {
+		t.Fatalf("GetProjectedCost() error = %v", err)
+	}
+	if projected.GetUnitPrice() != 0.208 {
+		t.Fatalf("projected unit price = %v, want the Linux VM price 0.208", projected.GetUnitPrice())
+	}
+
+	attrs, err := structpb.NewStruct(map[string]any{"location": "westeurope", "vmSize": size})
+	if err != nil {
+		t.Fatalf("NewStruct() error = %v", err)
+	}
+	estimate, err := calc.EstimateCost(context.Background(), &finfocusv1.EstimateCostRequest{
+		ResourceType: "azure:compute/virtualMachine:VirtualMachine",
+		Attributes:   attrs,
+	})
+	if err != nil {
+		t.Fatalf("EstimateCost() error = %v", err)
+	}
+	if want := 0.208 * 730; math.Abs(estimate.GetCostMonthly()-want) > 0.01 {
+		t.Fatalf("estimate = %v, want %v", estimate.GetCostMonthly(), want)
+	}
+
+	old := vmRow("Standard_D2_v3", "Dv3 Series CloudServices", "D2 v3", 0.2)
+	if item, err := selectVMItem([]azureclient.PriceItem{old}, false); err == nil {
+		t.Fatalf("selected %q, want no virtual machine row", item.ProductName)
+	}
+}

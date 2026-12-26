@@ -76,7 +76,7 @@ fields and the service these need):
 
 **Recommendations from public prices** (Boundary Safeguards sets the limit):
 
-- [ ] [#121](https://github.com/rshade/finfocus-plugin-azure-public/issues/121)
+- [x] [#121](https://github.com/rshade/finfocus-plugin-azure-public/issues/121)
   Recommend current-generation VM series [M]
 
 **Known gaps, not yet filed:**

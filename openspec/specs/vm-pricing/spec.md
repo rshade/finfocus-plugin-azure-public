@@ -17,6 +17,8 @@ that amount under the `compute` breakdown key, SHALL use pricing category
 `FOCUS_PRICING_CATEGORY_STANDARD`, and SHALL carry a non-empty `billing_detail`. Classic
 (`azure:compute/virtualMachine:VirtualMachine`) and native (`azure-native:compute:VirtualMachine`)
 tokens SHALL produce the same quote. A row with an empty product name SHALL still be priceable.
+A Cloud Services product SHALL NOT be selected for any guest OS: it lists the same size names at
+the Windows price without naming Windows.
 
 #### Scenario: `Standard_B1s` in `eastus`
 
@@ -29,7 +31,7 @@ tokens SHALL produce the same quote. A row with an empty product name SHALL stil
 - **WHEN** the candidate rows are a `Spotlight` row and a real `Spot` row and Spot is requested
 - **THEN** the real `Spot` row is selected
 
-Tested by: TestGetProjectedCostVMIncludesBreakdownAndCategory, TestAzureNativeVMQuoteMatchesAzure, TestSelectVMItemSkipsWindowsAndEmbeddedSpot, TestSelectVMItemEmptyProductNamePricesItem
+Tested by: TestGetProjectedCostVMIncludesBreakdownAndCategory, TestAzureNativeVMQuoteMatchesAzure, TestSelectVMItemSkipsWindowsAndEmbeddedSpot, TestSelectVMItemEmptyProductNamePricesItem, TestVMQuote_CloudServicesRowFirst_UsesVirtualMachinePrice
 
 ### Requirement: Priority selects on-demand or Spot
 
