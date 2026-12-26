@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* **pricing:** recommend newer VM series and warn of retirements ([#162](https://github.com/rshade/finfocus-plugin-azure-public/issues/162)) ([2b05aad](https://github.com/rshade/finfocus-plugin-azure-public/commit/2b05aadc935ecf86800d95dc249202f9cb4af5a3)), refs [#121](https://github.com/rshade/finfocus-plugin-azure-public/issues/121)
+
+
+### Bug Fixes
+
+* **pricing:** skip Cloud Services rows in VM quotes ([2b05aad](https://github.com/rshade/finfocus-plugin-azure-public/commit/2b05aadc935ecf86800d95dc249202f9cb4af5a3))
+
+
+### Documentation
+
+* **roadmap:** allow recommendations based on public prices ([#160](https://github.com/rshade/finfocus-plugin-azure-public/issues/160)) ([b75f0c6](https://github.com/rshade/finfocus-plugin-azure-public/commit/b75f0c6b0f9e7a40450c1fdfd619ae57eebed52f))
+
 ## [0.2.0](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.1.1...v0.2.0) (2026-12-25)
 
 
