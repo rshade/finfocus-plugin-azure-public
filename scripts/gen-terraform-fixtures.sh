@@ -5,8 +5,9 @@
 # azurerm provider against floci-az, a local Azure emulator. Plan and apply run
 # on an internal Docker network with no route to Azure.
 #
-# floci-az has no virtual machine scale sets, so those state files are built
-# from the plan by state.jq instead of an apply.
+# floci-az has no virtual machine scale sets or Managed Redis, and it drops
+# PostgreSQL high availability and the Redis shard count, so those state files
+# are built from the plan by state.jq instead of an apply.
 #
 # Requirements: docker, jq.
 #
@@ -18,6 +19,9 @@ set -euo pipefail
 
 FLOCI_IMAGE="${FLOCI_IMAGE:-floci/floci-az:0.20.0}"
 TERRAFORM_IMAGE="${TERRAFORM_IMAGE:-hashicorp/terraform:1.16.1}"
+
+# Types whose state comes from the plan, as an extended regular expression.
+PLAN_ONLY='_scale_set$|^azurerm_(managed_redis|redis_cache|postgresql_flexible_server)$'
 
 for cmd in docker jq; do
     command -v "$cmd" >/dev/null 2>&1 || { echo "Error: $cmd is required" >&2; exit 1; }
@@ -40,7 +44,7 @@ in_terraform() {
     local network="$1"
     shift
     docker run --rm --network "$network" --user "$(id -u):$(id -g)" \
-        -e HOME=/work -e CHECKPOINT_DISABLE=1 -e TF_IN_AUTOMATION=1 -e TF_INPUT=0 \
+        -e PLAN_ONLY="$PLAN_ONLY" -e HOME=/work -e CHECKPOINT_DISABLE=1 -e TF_IN_AUTOMATION=1 -e TF_INPUT=0 \
         -v "$WORK_DIR:/work" -w /work --entrypoint sh "$TERRAFORM_IMAGE" -euc "$@"
 }
 
@@ -52,7 +56,8 @@ fi
 docker network create --internal "$NAME" >/dev/null
 docker run -d --name "$NAME" --network "$NAME" --network-alias floci-az \
     -e FLOCI_AZ_TLS_ENABLED=true -e FLOCI_AZ_HOSTNAME=floci-az \
-    -e FLOCI_AZ_SERVICES_AKS_MOCKED=true "$FLOCI_IMAGE" >/dev/null
+    -e FLOCI_AZ_SERVICES_AKS_MOCKED=true -e FLOCI_AZ_SERVICES_ACR_MOCKED=true \
+    -e FLOCI_AZ_SERVICES_MYSQL_MOCKED=true "$FLOCI_IMAGE" >/dev/null
 
 in_terraform bridge 'terraform init -no-color >/dev/null'
 
@@ -65,8 +70,9 @@ cat /etc/ssl/certs/ca-certificates.crt floci.crt > ca.pem
 export SSL_CERT_FILE=/work/ca.pem
 terraform plan -no-color -out=p.tfplan >/dev/null
 terraform show -json p.tfplan > plan.json
-grep -o "^resource \"[a-z_]*\" \"[a-z_]*\"" main.tf | grep -v scale_set \
-    | sed "s/resource \"\(.*\)\" \"\(.*\)\"/-target=\1.\2/" > targets
+sed -n "s/^resource \"\([a-z_]*\)\" \"\([a-z_]*\)\".*/\1 \2/p" main.tf | while read -r type name; do
+    echo "$type" | grep -Eq "$PLAN_ONLY" || echo "-target=$type.$name"
+done > targets
 terraform apply -no-color -auto-approve $(cat targets)
 '
 
@@ -78,11 +84,9 @@ cp "$WORK_DIR/.terraform.lock.hcl" "$OUT_DIR/"
 for file in "$FIXTURE_DIR"/state/*.tfstate; do
     type="$(basename "$file" .tfstate)"
     out="$OUT_DIR/state/$type.tfstate"
-    case "$type" in
-    *_scale_set)
+    if [[ "$type" =~ $PLAN_ONLY ]]; then
         jq --arg type "$type" -f "$FIXTURE_DIR/state.jq" "$OUT_DIR/plan.json" > "$out"
-        ;;
-    *)
+    else
         # The emulator's keys and connection strings are fake, but secret
         # scanners cannot tell.
         jq --arg type "$type" '
@@ -93,8 +97,7 @@ for file in "$FIXTURE_DIR"/state/*.tfstate; do
                 then .value = "redacted" else . end) else . end)
             | if .resources == [] then error("no applied \($type)") else . end
         ' "$WORK_DIR/terraform.tfstate" > "$out"
-        ;;
-    esac
+    fi
 done
 
 cp -R "$OUT_DIR/." "$FIXTURE_DIR/"

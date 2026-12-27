@@ -340,60 +340,39 @@ func parseRedisShardCount(tags map[string]string) (int, bool, error) {
 	return val, true, nil
 }
 
+// parseRedisReplicas reads the replica count. Zero is not set: Terraform state
+// holds 0 in both fields for a cache without replicas.
 func parseRedisReplicas(tags map[string]string) (int, bool, error) {
-	rawPrimary := pulumiTag(tags, redisTagReplicasPrimary)
-	rawMaster := pulumiTag(tags, redisTagReplicasMaster)
-
-	var primaryVal, masterVal int
-	if rawPrimary != "" {
-		val, err := parseBoundedInt(redisTagReplicasPrimary, rawPrimary, redisMaxReplicas)
-		if err != nil {
-			return 0, false, err
-		}
-		if val < 1 {
-			return 0, false, status.Errorf(
-				codes.InvalidArgument,
-				"invalid %s %q; replicas must be between 1 and %d",
-				redisTagReplicasPrimary,
-				rawPrimary,
-				redisMaxReplicas,
-			)
-		}
-		primaryVal = val
+	primary, err := parseRedisReplicaField(tags, redisTagReplicasPrimary)
+	if err != nil {
+		return 0, false, err
 	}
-	if rawMaster != "" {
-		val, err := parseBoundedInt(redisTagReplicasMaster, rawMaster, redisMaxReplicas)
-		if err != nil {
-			return 0, false, err
-		}
-		if val < 1 {
-			return 0, false, status.Errorf(
-				codes.InvalidArgument,
-				"invalid %s %q; replicas must be between 1 and %d",
-				redisTagReplicasMaster,
-				rawMaster,
-				redisMaxReplicas,
-			)
-		}
-		masterVal = val
+	master, err := parseRedisReplicaField(tags, redisTagReplicasMaster)
+	if err != nil {
+		return 0, false, err
 	}
-	if rawPrimary != "" && rawMaster != "" && primaryVal != masterVal {
+	if primary > 0 && master > 0 && primary != master {
 		return 0, false, status.Errorf(
 			codes.InvalidArgument,
 			"%s (%d) disagrees with %s (%d)",
 			redisTagReplicasPrimary,
-			primaryVal,
+			primary,
 			redisTagReplicasMaster,
-			masterVal,
+			master,
 		)
 	}
-	if rawPrimary != "" {
-		return primaryVal, true, nil
-	}
-	if rawMaster != "" {
-		return masterVal, true, nil
+	if replicas := max(primary, master); replicas > 0 {
+		return replicas, true, nil
 	}
 	return redisDefaultReplicas, false, nil
+}
+
+func parseRedisReplicaField(tags map[string]string, field string) (int, error) {
+	raw := pulumiTag(tags, field)
+	if raw == "" {
+		return 0, nil
+	}
+	return parseBoundedInt(field, raw, redisMaxReplicas)
 }
 
 func parseRedisIdentity(rawSKU, explicitFamily string, tagCap int, hasTagCap bool) (redisCacheSpec, error) {

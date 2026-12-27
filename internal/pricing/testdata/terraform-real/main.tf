@@ -27,10 +27,12 @@ resource "azurerm_resource_group" "rg" {
 }
 
 locals {
-  rg  = "rg"
-  loc = "westeurope"
-  nic = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/n"
-  sub = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/s"
+  rg   = "rg"
+  loc  = "westeurope"
+  nic  = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/n"
+  sub  = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/s"
+  vnet = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v"
+  pip  = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p"
 }
 
 resource "azurerm_virtual_machine" "legacy_linux" {
@@ -345,4 +347,310 @@ resource "azurerm_mssql_server" "sql" {
   version                      = "12.0"
   administrator_login          = "azureops"
   administrator_login_password = "Fixture-Only-1!"
+}
+
+resource "azurerm_network_security_group" "nsg" {
+  name                = "nsg"
+  resource_group_name = local.rg
+  location            = local.loc
+}
+
+resource "azurerm_network_security_rule" "rule" {
+  name                        = "rule"
+  resource_group_name         = local.rg
+  network_security_group_name = azurerm_network_security_group.nsg.name
+  priority                    = 100
+  direction                   = "Inbound"
+  access                      = "Allow"
+  protocol                    = "Tcp"
+  source_port_range           = "*"
+  destination_port_range      = "443"
+  source_address_prefix       = "*"
+  destination_address_prefix  = "*"
+}
+
+resource "azurerm_route_table" "routes" {
+  name                = "routes"
+  resource_group_name = local.rg
+  location            = local.loc
+}
+
+resource "azurerm_route" "route" {
+  name                = "route"
+  resource_group_name = local.rg
+  route_table_name    = azurerm_route_table.routes.name
+  address_prefix      = "10.1.0.0/16"
+  next_hop_type       = "VnetLocal"
+}
+
+resource "azurerm_user_assigned_identity" "identity" {
+  name                = "identity"
+  resource_group_name = local.rg
+  location            = local.loc
+}
+
+resource "azurerm_role_assignment" "role" {
+  scope              = "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg"
+  role_definition_id = "/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"
+  principal_id       = "11111111-1111-1111-1111-111111111111"
+  principal_type     = "ServicePrincipal"
+}
+
+resource "azurerm_nat_gateway" "nat" {
+  name                = "nat"
+  resource_group_name = local.rg
+  location            = local.loc
+}
+
+resource "azurerm_public_ip" "ip" {
+  name                = "ip"
+  resource_group_name = local.rg
+  location            = local.loc
+  allocation_method   = "Static"
+}
+
+resource "azurerm_firewall" "fw" {
+  name                = "fw"
+  resource_group_name = local.rg
+  location            = local.loc
+  sku_name            = "AZFW_VNet"
+  sku_tier            = "Premium"
+  ip_configuration {
+    name                 = "i"
+    subnet_id            = "${local.vnet}/subnets/AzureFirewallSubnet"
+    public_ip_address_id = local.pip
+  }
+}
+
+resource "azurerm_bastion_host" "bastion" {
+  name                = "bastion"
+  resource_group_name = local.rg
+  location            = local.loc
+  sku                 = "Standard"
+  scale_units         = 4
+  ip_configuration {
+    name                 = "config"
+    subnet_id            = "${local.vnet}/subnets/AzureBastionSubnet"
+    public_ip_address_id = local.pip
+  }
+}
+
+resource "azurerm_virtual_network_gateway" "vpn" {
+  name                = "vpn"
+  resource_group_name = local.rg
+  location            = local.loc
+  type                = "Vpn"
+  sku                 = "VpnGw2AZ"
+  generation          = "Generation2"
+  ip_configuration {
+    name                 = "i"
+    subnet_id            = "${local.vnet}/subnets/GatewaySubnet"
+    public_ip_address_id = local.pip
+  }
+}
+
+resource "azurerm_application_gateway" "fixed" {
+  name                = "agw-fixed"
+  resource_group_name = local.rg
+  location            = local.loc
+  sku {
+    name     = "Standard_v2"
+    tier     = "Standard_v2"
+    capacity = 2
+  }
+  gateway_ip_configuration {
+    name      = "g"
+    subnet_id = local.sub
+  }
+  frontend_port {
+    name = "p"
+    port = 80
+  }
+  frontend_ip_configuration {
+    name                 = "f"
+    public_ip_address_id = local.pip
+  }
+  backend_address_pool { name = "b" }
+  backend_http_settings {
+    name                  = "s"
+    cookie_based_affinity = "Disabled"
+    port                  = 80
+    protocol              = "Http"
+  }
+  http_listener {
+    name                           = "l"
+    frontend_ip_configuration_name = "f"
+    frontend_port_name             = "p"
+    protocol                       = "Http"
+  }
+  request_routing_rule {
+    name                       = "r"
+    rule_type                  = "Basic"
+    priority                   = 1
+    http_listener_name         = "l"
+    backend_address_pool_name  = "b"
+    backend_http_settings_name = "s"
+  }
+}
+
+resource "azurerm_application_gateway" "autoscaled" {
+  name                = "agw-autoscaled"
+  resource_group_name = local.rg
+  location            = local.loc
+  sku {
+    name = "WAF_v2"
+    tier = "WAF_v2"
+  }
+  autoscale_configuration {
+    min_capacity = 3
+    max_capacity = 10
+  }
+  waf_configuration {
+    enabled          = true
+    firewall_mode    = "Prevention"
+    rule_set_version = "3.2"
+  }
+  gateway_ip_configuration {
+    name      = "g"
+    subnet_id = local.sub
+  }
+  frontend_port {
+    name = "p"
+    port = 80
+  }
+  frontend_ip_configuration {
+    name                 = "f"
+    public_ip_address_id = local.pip
+  }
+  backend_address_pool { name = "b" }
+  backend_http_settings {
+    name                  = "s"
+    cookie_based_affinity = "Disabled"
+    port                  = 80
+    protocol              = "Http"
+  }
+  http_listener {
+    name                           = "l"
+    frontend_ip_configuration_name = "f"
+    frontend_port_name             = "p"
+    protocol                       = "Http"
+  }
+  request_routing_rule {
+    name                       = "r"
+    rule_type                  = "Basic"
+    priority                   = 1
+    http_listener_name         = "l"
+    backend_address_pool_name  = "b"
+    backend_http_settings_name = "s"
+  }
+}
+
+resource "azurerm_postgresql_flexible_server" "pg" {
+  name                          = "fixture-pg"
+  resource_group_name           = local.rg
+  location                      = local.loc
+  version                       = "16"
+  administrator_login           = "azureops"
+  administrator_password        = "Fixture-Only-1!"
+  sku_name                      = "GP_Standard_D2s_v3"
+  storage_mb                    = 131072
+  zone                          = "1"
+  public_network_access_enabled = true
+  high_availability {
+    mode                      = "ZoneRedundant"
+    standby_availability_zone = "2"
+  }
+}
+
+resource "azurerm_mysql_flexible_server" "mysql" {
+  name                   = "fixture-mysql"
+  resource_group_name    = local.rg
+  location               = local.loc
+  version                = "8.0.21"
+  administrator_login    = "azureops"
+  administrator_password = "Fixture-Only-1!"
+  sku_name               = "GP_Standard_D2ds_v4"
+  zone                   = "1"
+  storage {
+    size_gb = 128
+    iops    = 684
+  }
+  high_availability {
+    mode                      = "ZoneRedundant"
+    standby_availability_zone = "2"
+  }
+}
+
+resource "azurerm_mysql_flexible_server" "default_iops" {
+  name                   = "fixture-mysql-default-iops"
+  resource_group_name    = local.rg
+  location               = local.loc
+  version                = "8.0.21"
+  administrator_login    = "azureops"
+  administrator_password = "Fixture-Only-1!"
+  sku_name               = "GP_Standard_D2ds_v4"
+  zone                   = "1"
+  storage { size_gb = 128 }
+}
+
+resource "azurerm_redis_cache" "redis" {
+  name                = "fixture-redis"
+  resource_group_name = local.rg
+  location            = local.loc
+  sku_name            = "Premium"
+  family              = "P"
+  capacity            = 1
+  shard_count         = 2
+}
+
+resource "azurerm_managed_redis" "redis" {
+  name                      = "fixture-managed-redis"
+  resource_group_name       = local.rg
+  location                  = local.loc
+  sku_name                  = "Balanced_B1"
+  high_availability_enabled = false
+  default_database {}
+}
+
+resource "azurerm_container_registry" "acr" {
+  name                = "fixtureacr"
+  resource_group_name = local.rg
+  location            = local.loc
+  sku                 = "Premium"
+}
+
+resource "azurerm_cognitive_account" "ai" {
+  name                = "fixture-ai"
+  resource_group_name = local.rg
+  location            = local.loc
+  kind                = "OpenAI"
+  sku_name            = "S0"
+}
+
+resource "azurerm_cognitive_deployment" "global" {
+  name                 = "global"
+  cognitive_account_id = azurerm_cognitive_account.ai.id
+  sku {
+    name     = "GlobalProvisionedManaged"
+    capacity = 15
+  }
+  model {
+    format  = "OpenAI"
+    name    = "gpt-4o"
+    version = "2024-11-20"
+  }
+}
+
+resource "azurerm_cognitive_deployment" "regional" {
+  name                 = "regional"
+  cognitive_account_id = azurerm_cognitive_account.ai.id
+  sku {
+    name     = "ProvisionedManaged"
+    capacity = 50
+  }
+  model {
+    format  = "OpenAI"
+    name    = "gpt-4o"
+    version = "2024-11-20"
+  }
 }

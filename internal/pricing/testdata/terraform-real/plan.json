@@ -5,6 +5,607 @@
     "root_module": {
       "resources": [
         {
+          "address": "azurerm_application_gateway.autoscaled",
+          "mode": "managed",
+          "type": "azurerm_application_gateway",
+          "name": "autoscaled",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "authentication_certificate": [],
+            "autoscale_configuration": [
+              {
+                "max_capacity": 10,
+                "min_capacity": 3
+              }
+            ],
+            "backend": [],
+            "backend_address_pool": [
+              {
+                "fqdns": [],
+                "ip_addresses": [],
+                "name": "b"
+              }
+            ],
+            "backend_http_settings": [
+              {
+                "affinity_cookie_name": "",
+                "authentication_certificate": [],
+                "certificate_chain_validation_enabled": true,
+                "connection_draining": [],
+                "cookie_based_affinity": "Disabled",
+                "dedicated_backend_connection_enabled": false,
+                "host_name": "",
+                "name": "s",
+                "path": "",
+                "pick_host_name_from_backend_address": false,
+                "port": 80,
+                "probe_name": "",
+                "protocol": "Http",
+                "request_timeout": 30,
+                "sni_name": "",
+                "sni_validation_enabled": true,
+                "trusted_root_certificate_names": []
+              }
+            ],
+            "custom_error_configuration": [],
+            "fips_enabled": null,
+            "firewall_policy_id": null,
+            "force_firewall_policy_association": null,
+            "frontend_ip_configuration": [
+              {
+                "name": "f",
+                "private_ip_address_allocation": "Dynamic",
+                "private_link_configuration_name": null,
+                "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+                "subnet_id": null
+              }
+            ],
+            "frontend_port": [
+              {
+                "name": "p",
+                "port": 80
+              }
+            ],
+            "gateway_ip_configuration": [
+              {
+                "name": "g",
+                "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/s"
+              }
+            ],
+            "global": [],
+            "http_listener": [
+              {
+                "custom_error_configuration": [],
+                "firewall_policy_id": "",
+                "frontend_ip_configuration_name": "f",
+                "frontend_port_name": "p",
+                "host_name": "",
+                "host_names": [],
+                "name": "l",
+                "protocol": "Http",
+                "require_sni": null,
+                "ssl_certificate_name": "",
+                "ssl_profile_name": ""
+              }
+            ],
+            "identity": [],
+            "listener": [],
+            "location": "westeurope",
+            "name": "agw-autoscaled",
+            "private_link_configuration": [],
+            "probe": [],
+            "redirect_configuration": [],
+            "request_routing_rule": [
+              {
+                "backend_address_pool_name": "b",
+                "backend_http_settings_name": "s",
+                "http_listener_name": "l",
+                "name": "r",
+                "priority": 1,
+                "redirect_configuration_name": "",
+                "rewrite_rule_set_name": "",
+                "rule_type": "Basic",
+                "url_path_map_name": ""
+              }
+            ],
+            "resource_group_name": "rg",
+            "rewrite_rule_set": [],
+            "routing_rule": [],
+            "sku": [
+              {
+                "capacity": null,
+                "name": "WAF_v2",
+                "tier": "WAF_v2"
+              }
+            ],
+            "ssl_certificate": [],
+            "ssl_profile": [],
+            "tags": null,
+            "timeouts": null,
+            "trusted_client_certificate": [],
+            "trusted_root_certificate": [],
+            "url_path_map": [],
+            "waf_configuration": [
+              {
+                "disabled_rule_group": [],
+                "enabled": true,
+                "exclusion": [],
+                "file_upload_limit_mb": 100,
+                "firewall_mode": "Prevention",
+                "max_request_body_size_kb": 128,
+                "request_body_check": true,
+                "rule_set_type": "OWASP",
+                "rule_set_version": "3.2"
+              }
+            ],
+            "zones": null
+          },
+          "sensitive_values": {
+            "authentication_certificate": [],
+            "autoscale_configuration": [
+              {}
+            ],
+            "backend": [],
+            "backend_address_pool": [
+              {
+                "fqdns": [],
+                "ip_addresses": []
+              }
+            ],
+            "backend_http_settings": [
+              {
+                "authentication_certificate": [],
+                "connection_draining": [],
+                "trusted_root_certificate_names": []
+              }
+            ],
+            "custom_error_configuration": [],
+            "frontend_ip_configuration": [
+              {}
+            ],
+            "frontend_port": [
+              {}
+            ],
+            "gateway_ip_configuration": [
+              {}
+            ],
+            "global": [],
+            "http_listener": [
+              {
+                "custom_error_configuration": [],
+                "host_names": []
+              }
+            ],
+            "identity": [],
+            "listener": [],
+            "private_endpoint_connection": [],
+            "private_link_configuration": [],
+            "probe": [],
+            "redirect_configuration": [],
+            "request_routing_rule": [
+              {}
+            ],
+            "rewrite_rule_set": [],
+            "routing_rule": [],
+            "sku": [
+              {}
+            ],
+            "ssl_certificate": [],
+            "ssl_policy": [],
+            "ssl_profile": [],
+            "trusted_client_certificate": [],
+            "trusted_root_certificate": [],
+            "url_path_map": [],
+            "waf_configuration": [
+              {
+                "disabled_rule_group": [],
+                "exclusion": []
+              }
+            ]
+          },
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
+          "address": "azurerm_application_gateway.fixed",
+          "mode": "managed",
+          "type": "azurerm_application_gateway",
+          "name": "fixed",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "authentication_certificate": [],
+            "autoscale_configuration": [],
+            "backend": [],
+            "backend_address_pool": [
+              {
+                "fqdns": [],
+                "ip_addresses": [],
+                "name": "b"
+              }
+            ],
+            "backend_http_settings": [
+              {
+                "affinity_cookie_name": "",
+                "authentication_certificate": [],
+                "certificate_chain_validation_enabled": true,
+                "connection_draining": [],
+                "cookie_based_affinity": "Disabled",
+                "dedicated_backend_connection_enabled": false,
+                "host_name": "",
+                "name": "s",
+                "path": "",
+                "pick_host_name_from_backend_address": false,
+                "port": 80,
+                "probe_name": "",
+                "protocol": "Http",
+                "request_timeout": 30,
+                "sni_name": "",
+                "sni_validation_enabled": true,
+                "trusted_root_certificate_names": []
+              }
+            ],
+            "custom_error_configuration": [],
+            "fips_enabled": null,
+            "firewall_policy_id": null,
+            "force_firewall_policy_association": null,
+            "frontend_ip_configuration": [
+              {
+                "name": "f",
+                "private_ip_address_allocation": "Dynamic",
+                "private_link_configuration_name": null,
+                "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+                "subnet_id": null
+              }
+            ],
+            "frontend_port": [
+              {
+                "name": "p",
+                "port": 80
+              }
+            ],
+            "gateway_ip_configuration": [
+              {
+                "name": "g",
+                "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/s"
+              }
+            ],
+            "global": [],
+            "http_listener": [
+              {
+                "custom_error_configuration": [],
+                "firewall_policy_id": "",
+                "frontend_ip_configuration_name": "f",
+                "frontend_port_name": "p",
+                "host_name": "",
+                "host_names": [],
+                "name": "l",
+                "protocol": "Http",
+                "require_sni": null,
+                "ssl_certificate_name": "",
+                "ssl_profile_name": ""
+              }
+            ],
+            "identity": [],
+            "listener": [],
+            "location": "westeurope",
+            "name": "agw-fixed",
+            "private_link_configuration": [],
+            "probe": [],
+            "redirect_configuration": [],
+            "request_routing_rule": [
+              {
+                "backend_address_pool_name": "b",
+                "backend_http_settings_name": "s",
+                "http_listener_name": "l",
+                "name": "r",
+                "priority": 1,
+                "redirect_configuration_name": "",
+                "rewrite_rule_set_name": "",
+                "rule_type": "Basic",
+                "url_path_map_name": ""
+              }
+            ],
+            "resource_group_name": "rg",
+            "rewrite_rule_set": [],
+            "routing_rule": [],
+            "sku": [
+              {
+                "capacity": 2,
+                "name": "Standard_v2",
+                "tier": "Standard_v2"
+              }
+            ],
+            "ssl_certificate": [],
+            "ssl_profile": [],
+            "tags": null,
+            "timeouts": null,
+            "trusted_client_certificate": [],
+            "trusted_root_certificate": [],
+            "url_path_map": [],
+            "waf_configuration": [],
+            "zones": null
+          },
+          "sensitive_values": {
+            "authentication_certificate": [],
+            "autoscale_configuration": [],
+            "backend": [],
+            "backend_address_pool": [
+              {
+                "fqdns": [],
+                "ip_addresses": []
+              }
+            ],
+            "backend_http_settings": [
+              {
+                "authentication_certificate": [],
+                "connection_draining": [],
+                "trusted_root_certificate_names": []
+              }
+            ],
+            "custom_error_configuration": [],
+            "frontend_ip_configuration": [
+              {}
+            ],
+            "frontend_port": [
+              {}
+            ],
+            "gateway_ip_configuration": [
+              {}
+            ],
+            "global": [],
+            "http_listener": [
+              {
+                "custom_error_configuration": [],
+                "host_names": []
+              }
+            ],
+            "identity": [],
+            "listener": [],
+            "private_endpoint_connection": [],
+            "private_link_configuration": [],
+            "probe": [],
+            "redirect_configuration": [],
+            "request_routing_rule": [
+              {}
+            ],
+            "rewrite_rule_set": [],
+            "routing_rule": [],
+            "sku": [
+              {}
+            ],
+            "ssl_certificate": [],
+            "ssl_policy": [],
+            "ssl_profile": [],
+            "trusted_client_certificate": [],
+            "trusted_root_certificate": [],
+            "url_path_map": [],
+            "waf_configuration": []
+          },
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
+          "address": "azurerm_bastion_host.bastion",
+          "mode": "managed",
+          "type": "azurerm_bastion_host",
+          "name": "bastion",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "copy_paste_enabled": true,
+            "file_copy_enabled": false,
+            "ip_configuration": [
+              {
+                "name": "config",
+                "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+                "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/AzureBastionSubnet"
+              }
+            ],
+            "ip_connect_enabled": false,
+            "kerberos_enabled": false,
+            "location": "westeurope",
+            "name": "bastion",
+            "resource_group_name": "rg",
+            "scale_units": 4,
+            "session_recording_enabled": false,
+            "shareable_link_enabled": false,
+            "sku": "Standard",
+            "tags": null,
+            "timeouts": null,
+            "tunneling_enabled": false,
+            "virtual_network_id": null,
+            "zones": null
+          },
+          "sensitive_values": {
+            "ip_configuration": [
+              {}
+            ]
+          },
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
+          "address": "azurerm_cognitive_account.ai",
+          "mode": "managed",
+          "type": "azurerm_cognitive_account",
+          "name": "ai",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "custom_question_answering_search_service_id": null,
+            "custom_question_answering_search_service_key": null,
+            "custom_subdomain_name": null,
+            "customer_managed_key": [],
+            "dynamic_throttling_enabled": null,
+            "fqdns": null,
+            "identity": [],
+            "kind": "OpenAI",
+            "local_auth_enabled": true,
+            "location": "westeurope",
+            "metrics_advisor_aad_client_id": null,
+            "metrics_advisor_aad_tenant_id": null,
+            "metrics_advisor_super_user_name": null,
+            "metrics_advisor_website_name": null,
+            "name": "fixture-ai",
+            "network_acls": [],
+            "network_injection": [],
+            "outbound_network_access_restricted": false,
+            "project_management_enabled": false,
+            "public_network_access_enabled": true,
+            "qna_runtime_endpoint": null,
+            "resource_group_name": "rg",
+            "sku_name": "S0",
+            "storage": [],
+            "tags": null,
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "custom_question_answering_search_service_key": true,
+            "customer_managed_key": [],
+            "identity": [],
+            "network_acls": [],
+            "network_injection": [],
+            "primary_access_key": true,
+            "secondary_access_key": true,
+            "storage": []
+          },
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
+          "address": "azurerm_cognitive_deployment.global",
+          "mode": "managed",
+          "type": "azurerm_cognitive_deployment",
+          "name": "global",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "dynamic_throttling_enabled": null,
+            "model": [
+              {
+                "format": "OpenAI",
+                "name": "gpt-4o",
+                "version": "2024-11-20"
+              }
+            ],
+            "name": "global",
+            "sku": [
+              {
+                "capacity": 15,
+                "family": null,
+                "name": "GlobalProvisionedManaged",
+                "size": null,
+                "tier": null
+              }
+            ],
+            "timeouts": null,
+            "version_upgrade_option": "OnceNewDefaultVersionAvailable"
+          },
+          "sensitive_values": {
+            "model": [
+              {}
+            ],
+            "sku": [
+              {}
+            ]
+          }
+        },
+        {
+          "address": "azurerm_cognitive_deployment.regional",
+          "mode": "managed",
+          "type": "azurerm_cognitive_deployment",
+          "name": "regional",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "dynamic_throttling_enabled": null,
+            "model": [
+              {
+                "format": "OpenAI",
+                "name": "gpt-4o",
+                "version": "2024-11-20"
+              }
+            ],
+            "name": "regional",
+            "sku": [
+              {
+                "capacity": 50,
+                "family": null,
+                "name": "ProvisionedManaged",
+                "size": null,
+                "tier": null
+              }
+            ],
+            "timeouts": null,
+            "version_upgrade_option": "OnceNewDefaultVersionAvailable"
+          },
+          "sensitive_values": {
+            "model": [
+              {}
+            ],
+            "sku": [
+              {}
+            ]
+          }
+        },
+        {
+          "address": "azurerm_container_registry.acr",
+          "mode": "managed",
+          "type": "azurerm_container_registry",
+          "name": "acr",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 2,
+          "values": {
+            "admin_enabled": false,
+            "anonymous_pull_enabled": null,
+            "azuread_authentication_as_arm_policy_enabled": true,
+            "data_endpoint_enabled": null,
+            "export_policy_enabled": true,
+            "georeplications": [],
+            "identity": [],
+            "location": "westeurope",
+            "name": "fixtureacr",
+            "network_rule_bypass_for_tasks_enabled": false,
+            "network_rule_bypass_option": "AzureServices",
+            "public_network_access_enabled": true,
+            "quarantine_policy_enabled": null,
+            "resource_group_name": "rg",
+            "retention_policy_in_days": null,
+            "role_assignment_mode": "LegacyRegistryPermissions",
+            "sku": "Premium",
+            "tags": null,
+            "timeouts": null,
+            "trust_policy_enabled": false,
+            "zone_redundancy_enabled": false
+          },
+          "sensitive_values": {
+            "admin_password": true,
+            "data_endpoint_host_names": [],
+            "encryption": [],
+            "georeplications": [],
+            "identity": [],
+            "network_rule_set": []
+          }
+        },
+        {
           "address": "azurerm_cosmosdb_account.cosmos",
           "mode": "managed",
           "type": "azurerm_cosmosdb_account",
@@ -83,6 +684,43 @@
             "secondary_sql_connection_string": true,
             "virtual_network_rule": [],
             "write_endpoints": []
+          }
+        },
+        {
+          "address": "azurerm_firewall.fw",
+          "mode": "managed",
+          "type": "azurerm_firewall",
+          "name": "fw",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "dns_servers": null,
+            "firewall_policy_id": null,
+            "ip_configuration": [
+              {
+                "name": "i",
+                "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+                "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/AzureFirewallSubnet"
+              }
+            ],
+            "location": "westeurope",
+            "management_ip_configuration": [],
+            "name": "fw",
+            "private_ip_ranges": null,
+            "resource_group_name": "rg",
+            "sku_name": "AZFW_VNet",
+            "sku_tier": "Premium",
+            "tags": null,
+            "timeouts": null,
+            "virtual_hub": [],
+            "zones": null
+          },
+          "sensitive_values": {
+            "ip_configuration": [
+              {}
+            ],
+            "management_ip_configuration": [],
+            "virtual_hub": []
           }
         },
         {
@@ -693,6 +1331,49 @@
           }
         },
         {
+          "address": "azurerm_managed_redis.redis",
+          "mode": "managed",
+          "type": "azurerm_managed_redis",
+          "name": "redis",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "customer_managed_key": [],
+            "default_database": [
+              {
+                "access_keys_authentication_enabled": false,
+                "client_protocol": "Encrypted",
+                "clustering_policy": "OSSCluster",
+                "eviction_policy": "VolatileLRU",
+                "geo_replication_group_name": null,
+                "module": [],
+                "persistence_append_only_file_backup_frequency": null,
+                "persistence_redis_database_backup_frequency": null
+              }
+            ],
+            "high_availability_enabled": false,
+            "identity": [],
+            "location": "westeurope",
+            "name": "fixture-managed-redis",
+            "public_network_access": "Enabled",
+            "resource_group_name": "rg",
+            "sku_name": "Balanced_B1",
+            "tags": null,
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "customer_managed_key": [],
+            "default_database": [
+              {
+                "module": [],
+                "primary_access_key": true,
+                "secondary_access_key": true
+              }
+            ],
+            "identity": []
+          }
+        },
+        {
           "address": "azurerm_mssql_database.sql",
           "mode": "managed",
           "type": "azurerm_mssql_database",
@@ -776,6 +1457,153 @@
           }
         },
         {
+          "address": "azurerm_mysql_flexible_server.default_iops",
+          "mode": "managed",
+          "type": "azurerm_mysql_flexible_server",
+          "name": "default_iops",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "administrator_login": "azureops",
+            "administrator_password": "Fixture-Only-1!",
+            "administrator_password_wo": null,
+            "administrator_password_wo_version": null,
+            "backup_retention_days": 7,
+            "create_mode": null,
+            "customer_managed_key": [],
+            "delegated_subnet_id": null,
+            "geo_redundant_backup_enabled": false,
+            "high_availability": [],
+            "identity": [],
+            "location": "westeurope",
+            "maintenance_window": [],
+            "name": "fixture-mysql-default-iops",
+            "point_in_time_restore_time_in_utc": null,
+            "private_dns_zone_id": null,
+            "resource_group_name": "rg",
+            "sku_name": "GP_Standard_D2ds_v4",
+            "source_server_id": null,
+            "storage": [
+              {
+                "auto_grow_enabled": true,
+                "io_scaling_enabled": false,
+                "log_on_disk_enabled": false,
+                "size_gb": 128
+              }
+            ],
+            "tags": null,
+            "timeouts": null,
+            "version": "8.0.21",
+            "zone": "1"
+          },
+          "sensitive_values": {
+            "administrator_password": true,
+            "customer_managed_key": [],
+            "high_availability": [],
+            "identity": [],
+            "maintenance_window": [],
+            "storage": [
+              {}
+            ]
+          },
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
+          "address": "azurerm_mysql_flexible_server.mysql",
+          "mode": "managed",
+          "type": "azurerm_mysql_flexible_server",
+          "name": "mysql",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "administrator_login": "azureops",
+            "administrator_password": "Fixture-Only-1!",
+            "administrator_password_wo": null,
+            "administrator_password_wo_version": null,
+            "backup_retention_days": 7,
+            "create_mode": null,
+            "customer_managed_key": [],
+            "delegated_subnet_id": null,
+            "geo_redundant_backup_enabled": false,
+            "high_availability": [
+              {
+                "mode": "ZoneRedundant",
+                "standby_availability_zone": "2"
+              }
+            ],
+            "identity": [],
+            "location": "westeurope",
+            "maintenance_window": [],
+            "name": "fixture-mysql",
+            "point_in_time_restore_time_in_utc": null,
+            "private_dns_zone_id": null,
+            "resource_group_name": "rg",
+            "sku_name": "GP_Standard_D2ds_v4",
+            "source_server_id": null,
+            "storage": [
+              {
+                "auto_grow_enabled": true,
+                "io_scaling_enabled": false,
+                "iops": 684,
+                "log_on_disk_enabled": false,
+                "size_gb": 128
+              }
+            ],
+            "tags": null,
+            "timeouts": null,
+            "version": "8.0.21",
+            "zone": "1"
+          },
+          "sensitive_values": {
+            "administrator_password": true,
+            "customer_managed_key": [],
+            "high_availability": [
+              {}
+            ],
+            "identity": [],
+            "maintenance_window": [],
+            "storage": [
+              {}
+            ]
+          },
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
+          "address": "azurerm_nat_gateway.nat",
+          "mode": "managed",
+          "type": "azurerm_nat_gateway",
+          "name": "nat",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "idle_timeout_in_minutes": 4,
+            "location": "westeurope",
+            "name": "nat",
+            "resource_group_name": "rg",
+            "sku_name": "Standard",
+            "tags": null,
+            "timeouts": null,
+            "zones": null
+          },
+          "sensitive_values": {},
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
           "address": "azurerm_network_interface.nic",
           "mode": "managed",
           "type": "azurerm_network_interface",
@@ -811,6 +1639,54 @@
             ],
             "private_ip_addresses": []
           }
+        },
+        {
+          "address": "azurerm_network_security_group.nsg",
+          "mode": "managed",
+          "type": "azurerm_network_security_group",
+          "name": "nsg",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "location": "westeurope",
+            "name": "nsg",
+            "resource_group_name": "rg",
+            "tags": null,
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "security_rule": []
+          }
+        },
+        {
+          "address": "azurerm_network_security_rule.rule",
+          "mode": "managed",
+          "type": "azurerm_network_security_rule",
+          "name": "rule",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "access": "Allow",
+            "description": null,
+            "destination_address_prefix": "*",
+            "destination_address_prefixes": null,
+            "destination_application_security_group_ids": null,
+            "destination_port_range": "443",
+            "destination_port_ranges": null,
+            "direction": "Inbound",
+            "name": "rule",
+            "network_security_group_name": "nsg",
+            "priority": 100,
+            "protocol": "Tcp",
+            "resource_group_name": "rg",
+            "source_address_prefix": "*",
+            "source_address_prefixes": null,
+            "source_application_security_group_ids": null,
+            "source_port_range": "*",
+            "source_port_ranges": null,
+            "timeouts": null
+          },
+          "sensitive_values": {}
         },
         {
           "address": "azurerm_orchestrated_virtual_machine_scale_set.o[\"linux\"]",
@@ -1111,6 +1987,138 @@
           }
         },
         {
+          "address": "azurerm_postgresql_flexible_server.pg",
+          "mode": "managed",
+          "type": "azurerm_postgresql_flexible_server",
+          "name": "pg",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "administrator_login": "azureops",
+            "administrator_password": "Fixture-Only-1!",
+            "administrator_password_wo": null,
+            "administrator_password_wo_version": null,
+            "auto_grow_enabled": false,
+            "cluster": [],
+            "create_mode": null,
+            "customer_managed_key": [],
+            "delegated_subnet_id": null,
+            "geo_redundant_backup_enabled": false,
+            "high_availability": [
+              {
+                "mode": "ZoneRedundant",
+                "standby_availability_zone": "2"
+              }
+            ],
+            "identity": [],
+            "location": "westeurope",
+            "maintenance_window": [],
+            "name": "fixture-pg",
+            "point_in_time_restore_time_in_utc": null,
+            "public_network_access_enabled": true,
+            "replication_role": null,
+            "resource_group_name": "rg",
+            "sku_name": "GP_Standard_D2s_v3",
+            "source_server_id": null,
+            "storage_mb": 131072,
+            "tags": null,
+            "timeouts": null,
+            "version": "16",
+            "zone": "1"
+          },
+          "sensitive_values": {
+            "administrator_password": true,
+            "authentication": [],
+            "cluster": [],
+            "customer_managed_key": [],
+            "high_availability": [
+              {}
+            ],
+            "identity": [],
+            "maintenance_window": []
+          }
+        },
+        {
+          "address": "azurerm_public_ip.ip",
+          "mode": "managed",
+          "type": "azurerm_public_ip",
+          "name": "ip",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "allocation_method": "Static",
+            "ddos_protection_mode": "VirtualNetworkInherited",
+            "ddos_protection_plan_id": null,
+            "domain_name_label": null,
+            "domain_name_label_scope": null,
+            "edge_zone": null,
+            "idle_timeout_in_minutes": 4,
+            "ip_tags": null,
+            "ip_version": "IPv4",
+            "location": "westeurope",
+            "name": "ip",
+            "public_ip_prefix_id": null,
+            "resource_group_name": "rg",
+            "reverse_fqdn": null,
+            "sku": "Standard",
+            "sku_tier": "Regional",
+            "tags": null,
+            "timeouts": null,
+            "zones": null
+          },
+          "sensitive_values": {},
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
+          "address": "azurerm_redis_cache.redis",
+          "mode": "managed",
+          "type": "azurerm_redis_cache",
+          "name": "redis",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 1,
+          "values": {
+            "access_keys_authentication_enabled": true,
+            "capacity": 1,
+            "family": "P",
+            "identity": [],
+            "location": "westeurope",
+            "minimum_tls_version": "1.2",
+            "name": "fixture-redis",
+            "non_ssl_port_enabled": false,
+            "patch_schedule": [],
+            "public_network_access_enabled": true,
+            "redis_version": "6",
+            "resource_group_name": "rg",
+            "shard_count": 2,
+            "sku_name": "Premium",
+            "subnet_id": null,
+            "tags": null,
+            "tenant_settings": null,
+            "timeouts": null,
+            "zones": null
+          },
+          "sensitive_values": {
+            "identity": [],
+            "patch_schedule": [],
+            "primary_access_key": true,
+            "primary_connection_string": true,
+            "redis_configuration": [],
+            "secondary_access_key": true,
+            "secondary_connection_string": true
+          },
+          "identity_schema_version": 0,
+          "identity": {
+            "name": null,
+            "resource_group_name": null,
+            "subscription_id": null
+          }
+        },
+        {
           "address": "azurerm_resource_group.rg",
           "mode": "managed",
           "type": "azurerm_resource_group",
@@ -1125,6 +2133,63 @@
             "timeouts": null
           },
           "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_role_assignment.role",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "role",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "condition": null,
+            "delegated_managed_identity_resource_id": null,
+            "description": null,
+            "principal_id": "11111111-1111-1111-1111-111111111111",
+            "principal_type": "ServicePrincipal",
+            "role_definition_id": "/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7",
+            "scope": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_route.route",
+          "mode": "managed",
+          "type": "azurerm_route",
+          "name": "route",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "address_prefix": "10.1.0.0/16",
+            "name": "route",
+            "next_hop_in_ip_address": null,
+            "next_hop_type": "VnetLocal",
+            "resource_group_name": "rg",
+            "route_table_name": "routes",
+            "timeouts": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "azurerm_route_table.routes",
+          "mode": "managed",
+          "type": "azurerm_route_table",
+          "name": "routes",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "bgp_route_propagation_enabled": true,
+            "location": "westeurope",
+            "name": "routes",
+            "resource_group_name": "rg",
+            "tags": null,
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "route": [],
+            "subnets": []
+          }
         },
         {
           "address": "azurerm_service_plan.p",
@@ -1290,6 +2355,23 @@
             "subscription_id": null,
             "virtual_network_name": null
           }
+        },
+        {
+          "address": "azurerm_user_assigned_identity.identity",
+          "mode": "managed",
+          "type": "azurerm_user_assigned_identity",
+          "name": "identity",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 1,
+          "values": {
+            "isolation_scope": null,
+            "location": "westeurope",
+            "name": "identity",
+            "resource_group_name": "rg",
+            "tags": null,
+            "timeouts": null
+          },
+          "sensitive_values": {}
         },
         {
           "address": "azurerm_virtual_machine.legacy_linux",
@@ -1466,6 +2548,53 @@
             "encryption": [],
             "ip_address_pool": [],
             "subnet": []
+          }
+        },
+        {
+          "address": "azurerm_virtual_network_gateway.vpn",
+          "mode": "managed",
+          "type": "azurerm_virtual_network_gateway",
+          "name": "vpn",
+          "provider_name": "registry.terraform.io/hashicorp/azurerm",
+          "schema_version": 0,
+          "values": {
+            "bgp_route_translation_for_nat_enabled": false,
+            "custom_route": [],
+            "default_local_network_gateway_id": null,
+            "dns_forwarding_enabled": null,
+            "edge_zone": null,
+            "generation": "Generation2",
+            "ip_configuration": [
+              {
+                "name": "i",
+                "private_ip_address_allocation": "Dynamic",
+                "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+                "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/GatewaySubnet"
+              }
+            ],
+            "ip_sec_replay_protection_enabled": true,
+            "location": "westeurope",
+            "name": "vpn",
+            "policy_group": [],
+            "private_ip_address_enabled": null,
+            "remote_vnet_traffic_enabled": false,
+            "resource_group_name": "rg",
+            "sku": "VpnGw2AZ",
+            "tags": null,
+            "timeouts": null,
+            "type": "Vpn",
+            "virtual_wan_traffic_enabled": false,
+            "vpn_client_configuration": [],
+            "vpn_type": "RouteBased"
+          },
+          "sensitive_values": {
+            "bgp_settings": [],
+            "custom_route": [],
+            "ip_configuration": [
+              {}
+            ],
+            "policy_group": [],
+            "vpn_client_configuration": []
           }
         },
         {
@@ -1708,6 +2837,870 @@
   },
   "resource_changes": [
     {
+      "address": "azurerm_application_gateway.autoscaled",
+      "mode": "managed",
+      "type": "azurerm_application_gateway",
+      "name": "autoscaled",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "authentication_certificate": [],
+          "autoscale_configuration": [
+            {
+              "max_capacity": 10,
+              "min_capacity": 3
+            }
+          ],
+          "backend": [],
+          "backend_address_pool": [
+            {
+              "fqdns": [],
+              "ip_addresses": [],
+              "name": "b"
+            }
+          ],
+          "backend_http_settings": [
+            {
+              "affinity_cookie_name": "",
+              "authentication_certificate": [],
+              "certificate_chain_validation_enabled": true,
+              "connection_draining": [],
+              "cookie_based_affinity": "Disabled",
+              "dedicated_backend_connection_enabled": false,
+              "host_name": "",
+              "name": "s",
+              "path": "",
+              "pick_host_name_from_backend_address": false,
+              "port": 80,
+              "probe_name": "",
+              "protocol": "Http",
+              "request_timeout": 30,
+              "sni_name": "",
+              "sni_validation_enabled": true,
+              "trusted_root_certificate_names": []
+            }
+          ],
+          "custom_error_configuration": [],
+          "fips_enabled": null,
+          "firewall_policy_id": null,
+          "force_firewall_policy_association": null,
+          "frontend_ip_configuration": [
+            {
+              "name": "f",
+              "private_ip_address_allocation": "Dynamic",
+              "private_link_configuration_name": null,
+              "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+              "subnet_id": null
+            }
+          ],
+          "frontend_port": [
+            {
+              "name": "p",
+              "port": 80
+            }
+          ],
+          "gateway_ip_configuration": [
+            {
+              "name": "g",
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/s"
+            }
+          ],
+          "global": [],
+          "http_listener": [
+            {
+              "custom_error_configuration": [],
+              "firewall_policy_id": "",
+              "frontend_ip_configuration_name": "f",
+              "frontend_port_name": "p",
+              "host_name": "",
+              "host_names": [],
+              "name": "l",
+              "protocol": "Http",
+              "require_sni": null,
+              "ssl_certificate_name": "",
+              "ssl_profile_name": ""
+            }
+          ],
+          "identity": [],
+          "listener": [],
+          "location": "westeurope",
+          "name": "agw-autoscaled",
+          "private_link_configuration": [],
+          "probe": [],
+          "redirect_configuration": [],
+          "request_routing_rule": [
+            {
+              "backend_address_pool_name": "b",
+              "backend_http_settings_name": "s",
+              "http_listener_name": "l",
+              "name": "r",
+              "priority": 1,
+              "redirect_configuration_name": "",
+              "rewrite_rule_set_name": "",
+              "rule_type": "Basic",
+              "url_path_map_name": ""
+            }
+          ],
+          "resource_group_name": "rg",
+          "rewrite_rule_set": [],
+          "routing_rule": [],
+          "sku": [
+            {
+              "capacity": null,
+              "name": "WAF_v2",
+              "tier": "WAF_v2"
+            }
+          ],
+          "ssl_certificate": [],
+          "ssl_profile": [],
+          "tags": null,
+          "timeouts": null,
+          "trusted_client_certificate": [],
+          "trusted_root_certificate": [],
+          "url_path_map": [],
+          "waf_configuration": [
+            {
+              "disabled_rule_group": [],
+              "enabled": true,
+              "exclusion": [],
+              "file_upload_limit_mb": 100,
+              "firewall_mode": "Prevention",
+              "max_request_body_size_kb": 128,
+              "request_body_check": true,
+              "rule_set_type": "OWASP",
+              "rule_set_version": "3.2"
+            }
+          ],
+          "zones": null
+        },
+        "after_unknown": {
+          "authentication_certificate": [],
+          "autoscale_configuration": [
+            {}
+          ],
+          "backend": [],
+          "backend_address_pool": [
+            {
+              "fqdns": [],
+              "id": true,
+              "ip_addresses": []
+            }
+          ],
+          "backend_http_settings": [
+            {
+              "authentication_certificate": [],
+              "connection_draining": [],
+              "id": true,
+              "probe_id": true,
+              "trusted_root_certificate_names": []
+            }
+          ],
+          "custom_error_configuration": [],
+          "enable_http2": true,
+          "frontend_ip_configuration": [
+            {
+              "id": true,
+              "private_ip_address": true,
+              "private_link_configuration_id": true
+            }
+          ],
+          "frontend_port": [
+            {
+              "id": true
+            }
+          ],
+          "gateway_ip_configuration": [
+            {
+              "id": true
+            }
+          ],
+          "global": [],
+          "http2_enabled": true,
+          "http_listener": [
+            {
+              "custom_error_configuration": [],
+              "frontend_ip_configuration_id": true,
+              "frontend_port_id": true,
+              "host_names": [],
+              "id": true,
+              "ssl_certificate_id": true,
+              "ssl_profile_id": true
+            }
+          ],
+          "id": true,
+          "identity": [],
+          "listener": [],
+          "private_endpoint_connection": true,
+          "private_link_configuration": [],
+          "probe": [],
+          "redirect_configuration": [],
+          "request_routing_rule": [
+            {
+              "backend_address_pool_id": true,
+              "backend_http_settings_id": true,
+              "http_listener_id": true,
+              "id": true,
+              "redirect_configuration_id": true,
+              "rewrite_rule_set_id": true,
+              "url_path_map_id": true
+            }
+          ],
+          "rewrite_rule_set": [],
+          "routing_rule": [],
+          "sku": [
+            {}
+          ],
+          "ssl_certificate": [],
+          "ssl_policy": true,
+          "ssl_profile": [],
+          "trusted_client_certificate": [],
+          "trusted_root_certificate": [],
+          "url_path_map": [],
+          "waf_configuration": [
+            {
+              "disabled_rule_group": [],
+              "exclusion": []
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "authentication_certificate": [],
+          "autoscale_configuration": [
+            {}
+          ],
+          "backend": [],
+          "backend_address_pool": [
+            {
+              "fqdns": [],
+              "ip_addresses": []
+            }
+          ],
+          "backend_http_settings": [
+            {
+              "authentication_certificate": [],
+              "connection_draining": [],
+              "trusted_root_certificate_names": []
+            }
+          ],
+          "custom_error_configuration": [],
+          "frontend_ip_configuration": [
+            {}
+          ],
+          "frontend_port": [
+            {}
+          ],
+          "gateway_ip_configuration": [
+            {}
+          ],
+          "global": [],
+          "http_listener": [
+            {
+              "custom_error_configuration": [],
+              "host_names": []
+            }
+          ],
+          "identity": [],
+          "listener": [],
+          "private_endpoint_connection": [],
+          "private_link_configuration": [],
+          "probe": [],
+          "redirect_configuration": [],
+          "request_routing_rule": [
+            {}
+          ],
+          "rewrite_rule_set": [],
+          "routing_rule": [],
+          "sku": [
+            {}
+          ],
+          "ssl_certificate": [],
+          "ssl_policy": [],
+          "ssl_profile": [],
+          "trusted_client_certificate": [],
+          "trusted_root_certificate": [],
+          "url_path_map": [],
+          "waf_configuration": [
+            {
+              "disabled_rule_group": [],
+              "exclusion": []
+            }
+          ]
+        },
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
+      "address": "azurerm_application_gateway.fixed",
+      "mode": "managed",
+      "type": "azurerm_application_gateway",
+      "name": "fixed",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "authentication_certificate": [],
+          "autoscale_configuration": [],
+          "backend": [],
+          "backend_address_pool": [
+            {
+              "fqdns": [],
+              "ip_addresses": [],
+              "name": "b"
+            }
+          ],
+          "backend_http_settings": [
+            {
+              "affinity_cookie_name": "",
+              "authentication_certificate": [],
+              "certificate_chain_validation_enabled": true,
+              "connection_draining": [],
+              "cookie_based_affinity": "Disabled",
+              "dedicated_backend_connection_enabled": false,
+              "host_name": "",
+              "name": "s",
+              "path": "",
+              "pick_host_name_from_backend_address": false,
+              "port": 80,
+              "probe_name": "",
+              "protocol": "Http",
+              "request_timeout": 30,
+              "sni_name": "",
+              "sni_validation_enabled": true,
+              "trusted_root_certificate_names": []
+            }
+          ],
+          "custom_error_configuration": [],
+          "fips_enabled": null,
+          "firewall_policy_id": null,
+          "force_firewall_policy_association": null,
+          "frontend_ip_configuration": [
+            {
+              "name": "f",
+              "private_ip_address_allocation": "Dynamic",
+              "private_link_configuration_name": null,
+              "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+              "subnet_id": null
+            }
+          ],
+          "frontend_port": [
+            {
+              "name": "p",
+              "port": 80
+            }
+          ],
+          "gateway_ip_configuration": [
+            {
+              "name": "g",
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/s"
+            }
+          ],
+          "global": [],
+          "http_listener": [
+            {
+              "custom_error_configuration": [],
+              "firewall_policy_id": "",
+              "frontend_ip_configuration_name": "f",
+              "frontend_port_name": "p",
+              "host_name": "",
+              "host_names": [],
+              "name": "l",
+              "protocol": "Http",
+              "require_sni": null,
+              "ssl_certificate_name": "",
+              "ssl_profile_name": ""
+            }
+          ],
+          "identity": [],
+          "listener": [],
+          "location": "westeurope",
+          "name": "agw-fixed",
+          "private_link_configuration": [],
+          "probe": [],
+          "redirect_configuration": [],
+          "request_routing_rule": [
+            {
+              "backend_address_pool_name": "b",
+              "backend_http_settings_name": "s",
+              "http_listener_name": "l",
+              "name": "r",
+              "priority": 1,
+              "redirect_configuration_name": "",
+              "rewrite_rule_set_name": "",
+              "rule_type": "Basic",
+              "url_path_map_name": ""
+            }
+          ],
+          "resource_group_name": "rg",
+          "rewrite_rule_set": [],
+          "routing_rule": [],
+          "sku": [
+            {
+              "capacity": 2,
+              "name": "Standard_v2",
+              "tier": "Standard_v2"
+            }
+          ],
+          "ssl_certificate": [],
+          "ssl_profile": [],
+          "tags": null,
+          "timeouts": null,
+          "trusted_client_certificate": [],
+          "trusted_root_certificate": [],
+          "url_path_map": [],
+          "waf_configuration": [],
+          "zones": null
+        },
+        "after_unknown": {
+          "authentication_certificate": [],
+          "autoscale_configuration": [],
+          "backend": [],
+          "backend_address_pool": [
+            {
+              "fqdns": [],
+              "id": true,
+              "ip_addresses": []
+            }
+          ],
+          "backend_http_settings": [
+            {
+              "authentication_certificate": [],
+              "connection_draining": [],
+              "id": true,
+              "probe_id": true,
+              "trusted_root_certificate_names": []
+            }
+          ],
+          "custom_error_configuration": [],
+          "enable_http2": true,
+          "frontend_ip_configuration": [
+            {
+              "id": true,
+              "private_ip_address": true,
+              "private_link_configuration_id": true
+            }
+          ],
+          "frontend_port": [
+            {
+              "id": true
+            }
+          ],
+          "gateway_ip_configuration": [
+            {
+              "id": true
+            }
+          ],
+          "global": [],
+          "http2_enabled": true,
+          "http_listener": [
+            {
+              "custom_error_configuration": [],
+              "frontend_ip_configuration_id": true,
+              "frontend_port_id": true,
+              "host_names": [],
+              "id": true,
+              "ssl_certificate_id": true,
+              "ssl_profile_id": true
+            }
+          ],
+          "id": true,
+          "identity": [],
+          "listener": [],
+          "private_endpoint_connection": true,
+          "private_link_configuration": [],
+          "probe": [],
+          "redirect_configuration": [],
+          "request_routing_rule": [
+            {
+              "backend_address_pool_id": true,
+              "backend_http_settings_id": true,
+              "http_listener_id": true,
+              "id": true,
+              "redirect_configuration_id": true,
+              "rewrite_rule_set_id": true,
+              "url_path_map_id": true
+            }
+          ],
+          "rewrite_rule_set": [],
+          "routing_rule": [],
+          "sku": [
+            {}
+          ],
+          "ssl_certificate": [],
+          "ssl_policy": true,
+          "ssl_profile": [],
+          "trusted_client_certificate": [],
+          "trusted_root_certificate": [],
+          "url_path_map": [],
+          "waf_configuration": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "authentication_certificate": [],
+          "autoscale_configuration": [],
+          "backend": [],
+          "backend_address_pool": [
+            {
+              "fqdns": [],
+              "ip_addresses": []
+            }
+          ],
+          "backend_http_settings": [
+            {
+              "authentication_certificate": [],
+              "connection_draining": [],
+              "trusted_root_certificate_names": []
+            }
+          ],
+          "custom_error_configuration": [],
+          "frontend_ip_configuration": [
+            {}
+          ],
+          "frontend_port": [
+            {}
+          ],
+          "gateway_ip_configuration": [
+            {}
+          ],
+          "global": [],
+          "http_listener": [
+            {
+              "custom_error_configuration": [],
+              "host_names": []
+            }
+          ],
+          "identity": [],
+          "listener": [],
+          "private_endpoint_connection": [],
+          "private_link_configuration": [],
+          "probe": [],
+          "redirect_configuration": [],
+          "request_routing_rule": [
+            {}
+          ],
+          "rewrite_rule_set": [],
+          "routing_rule": [],
+          "sku": [
+            {}
+          ],
+          "ssl_certificate": [],
+          "ssl_policy": [],
+          "ssl_profile": [],
+          "trusted_client_certificate": [],
+          "trusted_root_certificate": [],
+          "url_path_map": [],
+          "waf_configuration": []
+        },
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
+      "address": "azurerm_bastion_host.bastion",
+      "mode": "managed",
+      "type": "azurerm_bastion_host",
+      "name": "bastion",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "copy_paste_enabled": true,
+          "file_copy_enabled": false,
+          "ip_configuration": [
+            {
+              "name": "config",
+              "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/AzureBastionSubnet"
+            }
+          ],
+          "ip_connect_enabled": false,
+          "kerberos_enabled": false,
+          "location": "westeurope",
+          "name": "bastion",
+          "resource_group_name": "rg",
+          "scale_units": 4,
+          "session_recording_enabled": false,
+          "shareable_link_enabled": false,
+          "sku": "Standard",
+          "tags": null,
+          "timeouts": null,
+          "tunneling_enabled": false,
+          "virtual_network_id": null,
+          "zones": null
+        },
+        "after_unknown": {
+          "dns_name": true,
+          "id": true,
+          "ip_configuration": [
+            {}
+          ],
+          "private_only_enabled": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "ip_configuration": [
+            {}
+          ]
+        },
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
+      "address": "azurerm_cognitive_account.ai",
+      "mode": "managed",
+      "type": "azurerm_cognitive_account",
+      "name": "ai",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "custom_question_answering_search_service_id": null,
+          "custom_question_answering_search_service_key": null,
+          "custom_subdomain_name": null,
+          "customer_managed_key": [],
+          "dynamic_throttling_enabled": null,
+          "fqdns": null,
+          "identity": [],
+          "kind": "OpenAI",
+          "local_auth_enabled": true,
+          "location": "westeurope",
+          "metrics_advisor_aad_client_id": null,
+          "metrics_advisor_aad_tenant_id": null,
+          "metrics_advisor_super_user_name": null,
+          "metrics_advisor_website_name": null,
+          "name": "fixture-ai",
+          "network_acls": [],
+          "network_injection": [],
+          "outbound_network_access_restricted": false,
+          "project_management_enabled": false,
+          "public_network_access_enabled": true,
+          "qna_runtime_endpoint": null,
+          "resource_group_name": "rg",
+          "sku_name": "S0",
+          "storage": [],
+          "tags": null,
+          "timeouts": null
+        },
+        "after_unknown": {
+          "customer_managed_key": [],
+          "endpoint": true,
+          "id": true,
+          "identity": [],
+          "network_acls": [],
+          "network_injection": [],
+          "primary_access_key": true,
+          "secondary_access_key": true,
+          "storage": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "custom_question_answering_search_service_key": true,
+          "customer_managed_key": [],
+          "identity": [],
+          "network_acls": [],
+          "network_injection": [],
+          "primary_access_key": true,
+          "secondary_access_key": true,
+          "storage": []
+        },
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
+      "address": "azurerm_cognitive_deployment.global",
+      "mode": "managed",
+      "type": "azurerm_cognitive_deployment",
+      "name": "global",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "dynamic_throttling_enabled": null,
+          "model": [
+            {
+              "format": "OpenAI",
+              "name": "gpt-4o",
+              "version": "2024-11-20"
+            }
+          ],
+          "name": "global",
+          "sku": [
+            {
+              "capacity": 15,
+              "family": null,
+              "name": "GlobalProvisionedManaged",
+              "size": null,
+              "tier": null
+            }
+          ],
+          "timeouts": null,
+          "version_upgrade_option": "OnceNewDefaultVersionAvailable"
+        },
+        "after_unknown": {
+          "cognitive_account_id": true,
+          "id": true,
+          "model": [
+            {}
+          ],
+          "rai_policy_name": true,
+          "sku": [
+            {}
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "model": [
+            {}
+          ],
+          "sku": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_cognitive_deployment.regional",
+      "mode": "managed",
+      "type": "azurerm_cognitive_deployment",
+      "name": "regional",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "dynamic_throttling_enabled": null,
+          "model": [
+            {
+              "format": "OpenAI",
+              "name": "gpt-4o",
+              "version": "2024-11-20"
+            }
+          ],
+          "name": "regional",
+          "sku": [
+            {
+              "capacity": 50,
+              "family": null,
+              "name": "ProvisionedManaged",
+              "size": null,
+              "tier": null
+            }
+          ],
+          "timeouts": null,
+          "version_upgrade_option": "OnceNewDefaultVersionAvailable"
+        },
+        "after_unknown": {
+          "cognitive_account_id": true,
+          "id": true,
+          "model": [
+            {}
+          ],
+          "rai_policy_name": true,
+          "sku": [
+            {}
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "model": [
+            {}
+          ],
+          "sku": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "address": "azurerm_container_registry.acr",
+      "mode": "managed",
+      "type": "azurerm_container_registry",
+      "name": "acr",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "admin_enabled": false,
+          "anonymous_pull_enabled": null,
+          "azuread_authentication_as_arm_policy_enabled": true,
+          "data_endpoint_enabled": null,
+          "export_policy_enabled": true,
+          "georeplications": [],
+          "identity": [],
+          "location": "westeurope",
+          "name": "fixtureacr",
+          "network_rule_bypass_for_tasks_enabled": false,
+          "network_rule_bypass_option": "AzureServices",
+          "public_network_access_enabled": true,
+          "quarantine_policy_enabled": null,
+          "resource_group_name": "rg",
+          "retention_policy_in_days": null,
+          "role_assignment_mode": "LegacyRegistryPermissions",
+          "sku": "Premium",
+          "tags": null,
+          "timeouts": null,
+          "trust_policy_enabled": false,
+          "zone_redundancy_enabled": false
+        },
+        "after_unknown": {
+          "admin_password": true,
+          "admin_username": true,
+          "data_endpoint_host_names": true,
+          "encryption": true,
+          "georeplications": [],
+          "id": true,
+          "identity": [],
+          "login_server": true,
+          "network_rule_set": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "admin_password": true,
+          "data_endpoint_host_names": [],
+          "encryption": [],
+          "georeplications": [],
+          "identity": [],
+          "network_rule_set": []
+        }
+      }
+    },
+    {
       "address": "azurerm_cosmosdb_account.cosmos",
       "mode": "managed",
       "type": "azurerm_cosmosdb_account",
@@ -1829,6 +3822,61 @@
           "secondary_sql_connection_string": true,
           "virtual_network_rule": [],
           "write_endpoints": []
+        }
+      }
+    },
+    {
+      "address": "azurerm_firewall.fw",
+      "mode": "managed",
+      "type": "azurerm_firewall",
+      "name": "fw",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "dns_servers": null,
+          "firewall_policy_id": null,
+          "ip_configuration": [
+            {
+              "name": "i",
+              "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/AzureFirewallSubnet"
+            }
+          ],
+          "location": "westeurope",
+          "management_ip_configuration": [],
+          "name": "fw",
+          "private_ip_ranges": null,
+          "resource_group_name": "rg",
+          "sku_name": "AZFW_VNet",
+          "sku_tier": "Premium",
+          "tags": null,
+          "timeouts": null,
+          "virtual_hub": [],
+          "zones": null
+        },
+        "after_unknown": {
+          "dns_proxy_enabled": true,
+          "id": true,
+          "ip_configuration": [
+            {
+              "private_ip_address": true
+            }
+          ],
+          "management_ip_configuration": [],
+          "threat_intel_mode": true,
+          "virtual_hub": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "ip_configuration": [
+            {}
+          ],
+          "management_ip_configuration": [],
+          "virtual_hub": []
         }
       }
     },
@@ -2711,6 +4759,70 @@
       }
     },
     {
+      "address": "azurerm_managed_redis.redis",
+      "mode": "managed",
+      "type": "azurerm_managed_redis",
+      "name": "redis",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "customer_managed_key": [],
+          "default_database": [
+            {
+              "access_keys_authentication_enabled": false,
+              "client_protocol": "Encrypted",
+              "clustering_policy": "OSSCluster",
+              "eviction_policy": "VolatileLRU",
+              "geo_replication_group_name": null,
+              "module": [],
+              "persistence_append_only_file_backup_frequency": null,
+              "persistence_redis_database_backup_frequency": null
+            }
+          ],
+          "high_availability_enabled": false,
+          "identity": [],
+          "location": "westeurope",
+          "name": "fixture-managed-redis",
+          "public_network_access": "Enabled",
+          "resource_group_name": "rg",
+          "sku_name": "Balanced_B1",
+          "tags": null,
+          "timeouts": null
+        },
+        "after_unknown": {
+          "customer_managed_key": [],
+          "default_database": [
+            {
+              "id": true,
+              "module": [],
+              "port": true,
+              "primary_access_key": true,
+              "secondary_access_key": true
+            }
+          ],
+          "hostname": true,
+          "id": true,
+          "identity": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "customer_managed_key": [],
+          "default_database": [
+            {
+              "module": [],
+              "primary_access_key": true,
+              "secondary_access_key": true
+            }
+          ],
+          "identity": []
+        }
+      }
+    },
+    {
       "address": "azurerm_mssql_database.sql",
       "mode": "managed",
       "type": "azurerm_mssql_database",
@@ -2835,6 +4947,206 @@
       }
     },
     {
+      "address": "azurerm_mysql_flexible_server.default_iops",
+      "mode": "managed",
+      "type": "azurerm_mysql_flexible_server",
+      "name": "default_iops",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "administrator_login": "azureops",
+          "administrator_password": "Fixture-Only-1!",
+          "administrator_password_wo": null,
+          "administrator_password_wo_version": null,
+          "backup_retention_days": 7,
+          "create_mode": null,
+          "customer_managed_key": [],
+          "delegated_subnet_id": null,
+          "geo_redundant_backup_enabled": false,
+          "high_availability": [],
+          "identity": [],
+          "location": "westeurope",
+          "maintenance_window": [],
+          "name": "fixture-mysql-default-iops",
+          "point_in_time_restore_time_in_utc": null,
+          "private_dns_zone_id": null,
+          "resource_group_name": "rg",
+          "sku_name": "GP_Standard_D2ds_v4",
+          "source_server_id": null,
+          "storage": [
+            {
+              "auto_grow_enabled": true,
+              "io_scaling_enabled": false,
+              "log_on_disk_enabled": false,
+              "size_gb": 128
+            }
+          ],
+          "tags": null,
+          "timeouts": null,
+          "version": "8.0.21",
+          "zone": "1"
+        },
+        "after_unknown": {
+          "customer_managed_key": [],
+          "fqdn": true,
+          "high_availability": [],
+          "id": true,
+          "identity": [],
+          "maintenance_window": [],
+          "public_network_access": true,
+          "public_network_access_enabled": true,
+          "replica_capacity": true,
+          "replication_role": true,
+          "storage": [
+            {
+              "iops": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "administrator_password": true,
+          "customer_managed_key": [],
+          "high_availability": [],
+          "identity": [],
+          "maintenance_window": [],
+          "storage": [
+            {}
+          ]
+        },
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
+      "address": "azurerm_mysql_flexible_server.mysql",
+      "mode": "managed",
+      "type": "azurerm_mysql_flexible_server",
+      "name": "mysql",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "administrator_login": "azureops",
+          "administrator_password": "Fixture-Only-1!",
+          "administrator_password_wo": null,
+          "administrator_password_wo_version": null,
+          "backup_retention_days": 7,
+          "create_mode": null,
+          "customer_managed_key": [],
+          "delegated_subnet_id": null,
+          "geo_redundant_backup_enabled": false,
+          "high_availability": [
+            {
+              "mode": "ZoneRedundant",
+              "standby_availability_zone": "2"
+            }
+          ],
+          "identity": [],
+          "location": "westeurope",
+          "maintenance_window": [],
+          "name": "fixture-mysql",
+          "point_in_time_restore_time_in_utc": null,
+          "private_dns_zone_id": null,
+          "resource_group_name": "rg",
+          "sku_name": "GP_Standard_D2ds_v4",
+          "source_server_id": null,
+          "storage": [
+            {
+              "auto_grow_enabled": true,
+              "io_scaling_enabled": false,
+              "iops": 684,
+              "log_on_disk_enabled": false,
+              "size_gb": 128
+            }
+          ],
+          "tags": null,
+          "timeouts": null,
+          "version": "8.0.21",
+          "zone": "1"
+        },
+        "after_unknown": {
+          "customer_managed_key": [],
+          "fqdn": true,
+          "high_availability": [
+            {}
+          ],
+          "id": true,
+          "identity": [],
+          "maintenance_window": [],
+          "public_network_access": true,
+          "public_network_access_enabled": true,
+          "replica_capacity": true,
+          "replication_role": true,
+          "storage": [
+            {}
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "administrator_password": true,
+          "customer_managed_key": [],
+          "high_availability": [
+            {}
+          ],
+          "identity": [],
+          "maintenance_window": [],
+          "storage": [
+            {}
+          ]
+        },
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
+      "address": "azurerm_nat_gateway.nat",
+      "mode": "managed",
+      "type": "azurerm_nat_gateway",
+      "name": "nat",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "idle_timeout_in_minutes": 4,
+          "location": "westeurope",
+          "name": "nat",
+          "resource_group_name": "rg",
+          "sku_name": "Standard",
+          "tags": null,
+          "timeouts": null,
+          "zones": null
+        },
+        "after_unknown": {
+          "id": true,
+          "resource_guid": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {},
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
       "address": "azurerm_network_interface.nic",
       "mode": "managed",
       "type": "azurerm_network_interface",
@@ -2892,6 +5204,73 @@
           ],
           "private_ip_addresses": []
         }
+      }
+    },
+    {
+      "address": "azurerm_network_security_group.nsg",
+      "mode": "managed",
+      "type": "azurerm_network_security_group",
+      "name": "nsg",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "location": "westeurope",
+          "name": "nsg",
+          "resource_group_name": "rg",
+          "tags": null,
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true,
+          "security_rule": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "security_rule": []
+        }
+      }
+    },
+    {
+      "address": "azurerm_network_security_rule.rule",
+      "mode": "managed",
+      "type": "azurerm_network_security_rule",
+      "name": "rule",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "access": "Allow",
+          "description": null,
+          "destination_address_prefix": "*",
+          "destination_address_prefixes": null,
+          "destination_application_security_group_ids": null,
+          "destination_port_range": "443",
+          "destination_port_ranges": null,
+          "direction": "Inbound",
+          "name": "rule",
+          "network_security_group_name": "nsg",
+          "priority": 100,
+          "protocol": "Tcp",
+          "resource_group_name": "rg",
+          "source_address_prefix": "*",
+          "source_address_prefixes": null,
+          "source_application_security_group_ids": null,
+          "source_port_range": "*",
+          "source_port_ranges": null,
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
       }
     },
     {
@@ -3296,6 +5675,190 @@
       }
     },
     {
+      "address": "azurerm_postgresql_flexible_server.pg",
+      "mode": "managed",
+      "type": "azurerm_postgresql_flexible_server",
+      "name": "pg",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "administrator_login": "azureops",
+          "administrator_password": "Fixture-Only-1!",
+          "administrator_password_wo": null,
+          "administrator_password_wo_version": null,
+          "auto_grow_enabled": false,
+          "cluster": [],
+          "create_mode": null,
+          "customer_managed_key": [],
+          "delegated_subnet_id": null,
+          "geo_redundant_backup_enabled": false,
+          "high_availability": [
+            {
+              "mode": "ZoneRedundant",
+              "standby_availability_zone": "2"
+            }
+          ],
+          "identity": [],
+          "location": "westeurope",
+          "maintenance_window": [],
+          "name": "fixture-pg",
+          "point_in_time_restore_time_in_utc": null,
+          "public_network_access_enabled": true,
+          "replication_role": null,
+          "resource_group_name": "rg",
+          "sku_name": "GP_Standard_D2s_v3",
+          "source_server_id": null,
+          "storage_mb": 131072,
+          "tags": null,
+          "timeouts": null,
+          "version": "16",
+          "zone": "1"
+        },
+        "after_unknown": {
+          "authentication": true,
+          "backup_retention_days": true,
+          "cluster": [],
+          "customer_managed_key": [],
+          "fqdn": true,
+          "high_availability": [
+            {}
+          ],
+          "id": true,
+          "identity": [],
+          "maintenance_window": [],
+          "private_dns_zone_id": true,
+          "storage_tier": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "administrator_password": true,
+          "authentication": [],
+          "cluster": [],
+          "customer_managed_key": [],
+          "high_availability": [
+            {}
+          ],
+          "identity": [],
+          "maintenance_window": []
+        }
+      }
+    },
+    {
+      "address": "azurerm_public_ip.ip",
+      "mode": "managed",
+      "type": "azurerm_public_ip",
+      "name": "ip",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "allocation_method": "Static",
+          "ddos_protection_mode": "VirtualNetworkInherited",
+          "ddos_protection_plan_id": null,
+          "domain_name_label": null,
+          "domain_name_label_scope": null,
+          "edge_zone": null,
+          "idle_timeout_in_minutes": 4,
+          "ip_tags": null,
+          "ip_version": "IPv4",
+          "location": "westeurope",
+          "name": "ip",
+          "public_ip_prefix_id": null,
+          "resource_group_name": "rg",
+          "reverse_fqdn": null,
+          "sku": "Standard",
+          "sku_tier": "Regional",
+          "tags": null,
+          "timeouts": null,
+          "zones": null
+        },
+        "after_unknown": {
+          "fqdn": true,
+          "id": true,
+          "ip_address": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {},
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
+      "address": "azurerm_redis_cache.redis",
+      "mode": "managed",
+      "type": "azurerm_redis_cache",
+      "name": "redis",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "access_keys_authentication_enabled": true,
+          "capacity": 1,
+          "family": "P",
+          "identity": [],
+          "location": "westeurope",
+          "minimum_tls_version": "1.2",
+          "name": "fixture-redis",
+          "non_ssl_port_enabled": false,
+          "patch_schedule": [],
+          "public_network_access_enabled": true,
+          "redis_version": "6",
+          "resource_group_name": "rg",
+          "shard_count": 2,
+          "sku_name": "Premium",
+          "subnet_id": null,
+          "tags": null,
+          "tenant_settings": null,
+          "timeouts": null,
+          "zones": null
+        },
+        "after_unknown": {
+          "hostname": true,
+          "id": true,
+          "identity": [],
+          "patch_schedule": [],
+          "port": true,
+          "primary_access_key": true,
+          "primary_connection_string": true,
+          "private_static_ip_address": true,
+          "redis_configuration": true,
+          "replicas_per_master": true,
+          "replicas_per_primary": true,
+          "secondary_access_key": true,
+          "secondary_connection_string": true,
+          "ssl_port": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "identity": [],
+          "patch_schedule": [],
+          "primary_access_key": true,
+          "primary_connection_string": true,
+          "redis_configuration": [],
+          "secondary_access_key": true,
+          "secondary_connection_string": true
+        },
+        "after_identity": {
+          "name": null,
+          "resource_group_name": null,
+          "subscription_id": null
+        }
+      }
+    },
+    {
       "address": "azurerm_resource_group.rg",
       "mode": "managed",
       "type": "azurerm_resource_group",
@@ -3318,6 +5881,96 @@
         },
         "before_sensitive": false,
         "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_role_assignment.role",
+      "mode": "managed",
+      "type": "azurerm_role_assignment",
+      "name": "role",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "condition": null,
+          "delegated_managed_identity_resource_id": null,
+          "description": null,
+          "principal_id": "11111111-1111-1111-1111-111111111111",
+          "principal_type": "ServicePrincipal",
+          "role_definition_id": "/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7",
+          "scope": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "condition_version": true,
+          "id": true,
+          "name": true,
+          "role_definition_name": true,
+          "skip_service_principal_aad_check": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_route.route",
+      "mode": "managed",
+      "type": "azurerm_route",
+      "name": "route",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "address_prefix": "10.1.0.0/16",
+          "name": "route",
+          "next_hop_in_ip_address": null,
+          "next_hop_type": "VnetLocal",
+          "resource_group_name": "rg",
+          "route_table_name": "routes",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "azurerm_route_table.routes",
+      "mode": "managed",
+      "type": "azurerm_route_table",
+      "name": "routes",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "bgp_route_propagation_enabled": true,
+          "location": "westeurope",
+          "name": "routes",
+          "resource_group_name": "rg",
+          "tags": null,
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true,
+          "route": true,
+          "subnets": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "route": [],
+          "subnets": []
+        }
       }
     },
     {
@@ -3615,6 +6268,35 @@
       }
     },
     {
+      "address": "azurerm_user_assigned_identity.identity",
+      "mode": "managed",
+      "type": "azurerm_user_assigned_identity",
+      "name": "identity",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "isolation_scope": null,
+          "location": "westeurope",
+          "name": "identity",
+          "resource_group_name": "rg",
+          "tags": null,
+          "timeouts": null
+        },
+        "after_unknown": {
+          "client_id": true,
+          "id": true,
+          "principal_id": true,
+          "tenant_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
       "address": "azurerm_virtual_machine.legacy_linux",
       "mode": "managed",
       "type": "azurerm_virtual_machine",
@@ -3885,6 +6567,74 @@
           "encryption": [],
           "ip_address_pool": [],
           "subnet": []
+        }
+      }
+    },
+    {
+      "address": "azurerm_virtual_network_gateway.vpn",
+      "mode": "managed",
+      "type": "azurerm_virtual_network_gateway",
+      "name": "vpn",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "bgp_route_translation_for_nat_enabled": false,
+          "custom_route": [],
+          "default_local_network_gateway_id": null,
+          "dns_forwarding_enabled": null,
+          "edge_zone": null,
+          "generation": "Generation2",
+          "ip_configuration": [
+            {
+              "name": "i",
+              "private_ip_address_allocation": "Dynamic",
+              "public_ip_address_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/p",
+              "subnet_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/GatewaySubnet"
+            }
+          ],
+          "ip_sec_replay_protection_enabled": true,
+          "location": "westeurope",
+          "name": "vpn",
+          "policy_group": [],
+          "private_ip_address_enabled": null,
+          "remote_vnet_traffic_enabled": false,
+          "resource_group_name": "rg",
+          "sku": "VpnGw2AZ",
+          "tags": null,
+          "timeouts": null,
+          "type": "Vpn",
+          "virtual_wan_traffic_enabled": false,
+          "vpn_client_configuration": [],
+          "vpn_type": "RouteBased"
+        },
+        "after_unknown": {
+          "active_active": true,
+          "bgp_enabled": true,
+          "bgp_settings": true,
+          "custom_route": [],
+          "enable_bgp": true,
+          "id": true,
+          "ip_configuration": [
+            {}
+          ],
+          "maximum_scale_unit": true,
+          "minimum_scale_unit": true,
+          "policy_group": [],
+          "vpn_client_configuration": []
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "bgp_settings": [],
+          "custom_route": [],
+          "ip_configuration": [
+            {}
+          ],
+          "policy_group": [],
+          "vpn_client_configuration": []
         }
       }
     },
@@ -4264,6 +7014,473 @@
     "root_module": {
       "resources": [
         {
+          "address": "azurerm_application_gateway.autoscaled",
+          "mode": "managed",
+          "type": "azurerm_application_gateway",
+          "name": "autoscaled",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "autoscale_configuration": [
+              {
+                "max_capacity": {
+                  "constant_value": 10
+                },
+                "min_capacity": {
+                  "constant_value": 3
+                }
+              }
+            ],
+            "backend_address_pool": [
+              {
+                "name": {
+                  "constant_value": "b"
+                }
+              }
+            ],
+            "backend_http_settings": [
+              {
+                "cookie_based_affinity": {
+                  "constant_value": "Disabled"
+                },
+                "name": {
+                  "constant_value": "s"
+                },
+                "port": {
+                  "constant_value": 80
+                },
+                "protocol": {
+                  "constant_value": "Http"
+                }
+              }
+            ],
+            "frontend_ip_configuration": [
+              {
+                "name": {
+                  "constant_value": "f"
+                },
+                "public_ip_address_id": {
+                  "references": [
+                    "local.pip"
+                  ]
+                }
+              }
+            ],
+            "frontend_port": [
+              {
+                "name": {
+                  "constant_value": "p"
+                },
+                "port": {
+                  "constant_value": 80
+                }
+              }
+            ],
+            "gateway_ip_configuration": [
+              {
+                "name": {
+                  "constant_value": "g"
+                },
+                "subnet_id": {
+                  "references": [
+                    "local.sub"
+                  ]
+                }
+              }
+            ],
+            "http_listener": [
+              {
+                "frontend_ip_configuration_name": {
+                  "constant_value": "f"
+                },
+                "frontend_port_name": {
+                  "constant_value": "p"
+                },
+                "name": {
+                  "constant_value": "l"
+                },
+                "protocol": {
+                  "constant_value": "Http"
+                }
+              }
+            ],
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "agw-autoscaled"
+            },
+            "request_routing_rule": [
+              {
+                "backend_address_pool_name": {
+                  "constant_value": "b"
+                },
+                "backend_http_settings_name": {
+                  "constant_value": "s"
+                },
+                "http_listener_name": {
+                  "constant_value": "l"
+                },
+                "name": {
+                  "constant_value": "r"
+                },
+                "priority": {
+                  "constant_value": 1
+                },
+                "rule_type": {
+                  "constant_value": "Basic"
+                }
+              }
+            ],
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku": [
+              {
+                "name": {
+                  "constant_value": "WAF_v2"
+                },
+                "tier": {
+                  "constant_value": "WAF_v2"
+                }
+              }
+            ],
+            "waf_configuration": [
+              {
+                "enabled": {
+                  "constant_value": true
+                },
+                "firewall_mode": {
+                  "constant_value": "Prevention"
+                },
+                "rule_set_version": {
+                  "constant_value": "3.2"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_application_gateway.fixed",
+          "mode": "managed",
+          "type": "azurerm_application_gateway",
+          "name": "fixed",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "backend_address_pool": [
+              {
+                "name": {
+                  "constant_value": "b"
+                }
+              }
+            ],
+            "backend_http_settings": [
+              {
+                "cookie_based_affinity": {
+                  "constant_value": "Disabled"
+                },
+                "name": {
+                  "constant_value": "s"
+                },
+                "port": {
+                  "constant_value": 80
+                },
+                "protocol": {
+                  "constant_value": "Http"
+                }
+              }
+            ],
+            "frontend_ip_configuration": [
+              {
+                "name": {
+                  "constant_value": "f"
+                },
+                "public_ip_address_id": {
+                  "references": [
+                    "local.pip"
+                  ]
+                }
+              }
+            ],
+            "frontend_port": [
+              {
+                "name": {
+                  "constant_value": "p"
+                },
+                "port": {
+                  "constant_value": 80
+                }
+              }
+            ],
+            "gateway_ip_configuration": [
+              {
+                "name": {
+                  "constant_value": "g"
+                },
+                "subnet_id": {
+                  "references": [
+                    "local.sub"
+                  ]
+                }
+              }
+            ],
+            "http_listener": [
+              {
+                "frontend_ip_configuration_name": {
+                  "constant_value": "f"
+                },
+                "frontend_port_name": {
+                  "constant_value": "p"
+                },
+                "name": {
+                  "constant_value": "l"
+                },
+                "protocol": {
+                  "constant_value": "Http"
+                }
+              }
+            ],
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "agw-fixed"
+            },
+            "request_routing_rule": [
+              {
+                "backend_address_pool_name": {
+                  "constant_value": "b"
+                },
+                "backend_http_settings_name": {
+                  "constant_value": "s"
+                },
+                "http_listener_name": {
+                  "constant_value": "l"
+                },
+                "name": {
+                  "constant_value": "r"
+                },
+                "priority": {
+                  "constant_value": 1
+                },
+                "rule_type": {
+                  "constant_value": "Basic"
+                }
+              }
+            ],
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku": [
+              {
+                "capacity": {
+                  "constant_value": 2
+                },
+                "name": {
+                  "constant_value": "Standard_v2"
+                },
+                "tier": {
+                  "constant_value": "Standard_v2"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_bastion_host.bastion",
+          "mode": "managed",
+          "type": "azurerm_bastion_host",
+          "name": "bastion",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "ip_configuration": [
+              {
+                "name": {
+                  "constant_value": "config"
+                },
+                "public_ip_address_id": {
+                  "references": [
+                    "local.pip"
+                  ]
+                },
+                "subnet_id": {
+                  "references": [
+                    "local.vnet"
+                  ]
+                }
+              }
+            ],
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "bastion"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "scale_units": {
+              "constant_value": 4
+            },
+            "sku": {
+              "constant_value": "Standard"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_cognitive_account.ai",
+          "mode": "managed",
+          "type": "azurerm_cognitive_account",
+          "name": "ai",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "kind": {
+              "constant_value": "OpenAI"
+            },
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fixture-ai"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku_name": {
+              "constant_value": "S0"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_cognitive_deployment.global",
+          "mode": "managed",
+          "type": "azurerm_cognitive_deployment",
+          "name": "global",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "cognitive_account_id": {
+              "references": [
+                "azurerm_cognitive_account.ai.id",
+                "azurerm_cognitive_account.ai"
+              ]
+            },
+            "model": [
+              {
+                "format": {
+                  "constant_value": "OpenAI"
+                },
+                "name": {
+                  "constant_value": "gpt-4o"
+                },
+                "version": {
+                  "constant_value": "2024-11-20"
+                }
+              }
+            ],
+            "name": {
+              "constant_value": "global"
+            },
+            "sku": [
+              {
+                "capacity": {
+                  "constant_value": 15
+                },
+                "name": {
+                  "constant_value": "GlobalProvisionedManaged"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_cognitive_deployment.regional",
+          "mode": "managed",
+          "type": "azurerm_cognitive_deployment",
+          "name": "regional",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "cognitive_account_id": {
+              "references": [
+                "azurerm_cognitive_account.ai.id",
+                "azurerm_cognitive_account.ai"
+              ]
+            },
+            "model": [
+              {
+                "format": {
+                  "constant_value": "OpenAI"
+                },
+                "name": {
+                  "constant_value": "gpt-4o"
+                },
+                "version": {
+                  "constant_value": "2024-11-20"
+                }
+              }
+            ],
+            "name": {
+              "constant_value": "regional"
+            },
+            "sku": [
+              {
+                "capacity": {
+                  "constant_value": 50
+                },
+                "name": {
+                  "constant_value": "ProvisionedManaged"
+                }
+              }
+            ]
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_container_registry.acr",
+          "mode": "managed",
+          "type": "azurerm_container_registry",
+          "name": "acr",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fixtureacr"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku": {
+              "constant_value": "Premium"
+            }
+          },
+          "schema_version": 2
+        },
+        {
           "address": "azurerm_cosmosdb_account.cosmos",
           "mode": "managed",
           "type": "azurerm_cosmosdb_account",
@@ -4307,6 +7524,52 @@
             }
           },
           "schema_version": 1
+        },
+        {
+          "address": "azurerm_firewall.fw",
+          "mode": "managed",
+          "type": "azurerm_firewall",
+          "name": "fw",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "ip_configuration": [
+              {
+                "name": {
+                  "constant_value": "i"
+                },
+                "public_ip_address_id": {
+                  "references": [
+                    "local.pip"
+                  ]
+                },
+                "subnet_id": {
+                  "references": [
+                    "local.vnet"
+                  ]
+                }
+              }
+            ],
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fw"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku_name": {
+              "constant_value": "AZFW_VNet"
+            },
+            "sku_tier": {
+              "constant_value": "Premium"
+            }
+          },
+          "schema_version": 0
         },
         {
           "address": "azurerm_kubernetes_cluster.aks",
@@ -4645,6 +7908,38 @@
           "schema_version": 1
         },
         {
+          "address": "azurerm_managed_redis.redis",
+          "mode": "managed",
+          "type": "azurerm_managed_redis",
+          "name": "redis",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "default_database": [
+              {}
+            ],
+            "high_availability_enabled": {
+              "constant_value": false
+            },
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fixture-managed-redis"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku_name": {
+              "constant_value": "Balanced_B1"
+            }
+          },
+          "schema_version": 0
+        },
+        {
           "address": "azurerm_mssql_database.sql",
           "mode": "managed",
           "type": "azurerm_mssql_database",
@@ -4702,6 +7997,132 @@
           "schema_version": 0
         },
         {
+          "address": "azurerm_mysql_flexible_server.default_iops",
+          "mode": "managed",
+          "type": "azurerm_mysql_flexible_server",
+          "name": "default_iops",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "administrator_login": {
+              "constant_value": "azureops"
+            },
+            "administrator_password": {
+              "constant_value": "Fixture-Only-1!"
+            },
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fixture-mysql-default-iops"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku_name": {
+              "constant_value": "GP_Standard_D2ds_v4"
+            },
+            "storage": [
+              {
+                "size_gb": {
+                  "constant_value": 128
+                }
+              }
+            ],
+            "version": {
+              "constant_value": "8.0.21"
+            },
+            "zone": {
+              "constant_value": "1"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_mysql_flexible_server.mysql",
+          "mode": "managed",
+          "type": "azurerm_mysql_flexible_server",
+          "name": "mysql",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "administrator_login": {
+              "constant_value": "azureops"
+            },
+            "administrator_password": {
+              "constant_value": "Fixture-Only-1!"
+            },
+            "high_availability": [
+              {
+                "mode": {
+                  "constant_value": "ZoneRedundant"
+                },
+                "standby_availability_zone": {
+                  "constant_value": "2"
+                }
+              }
+            ],
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fixture-mysql"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku_name": {
+              "constant_value": "GP_Standard_D2ds_v4"
+            },
+            "storage": [
+              {
+                "iops": {
+                  "constant_value": 684
+                },
+                "size_gb": {
+                  "constant_value": 128
+                }
+              }
+            ],
+            "version": {
+              "constant_value": "8.0.21"
+            },
+            "zone": {
+              "constant_value": "1"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_nat_gateway.nat",
+          "mode": "managed",
+          "type": "azurerm_nat_gateway",
+          "name": "nat",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "nat"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
           "address": "azurerm_network_interface.nic",
           "mode": "managed",
           "type": "azurerm_network_interface",
@@ -4736,6 +8157,77 @@
               "references": [
                 "local.rg"
               ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_network_security_group.nsg",
+          "mode": "managed",
+          "type": "azurerm_network_security_group",
+          "name": "nsg",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "nsg"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_network_security_rule.rule",
+          "mode": "managed",
+          "type": "azurerm_network_security_rule",
+          "name": "rule",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "access": {
+              "constant_value": "Allow"
+            },
+            "destination_address_prefix": {
+              "constant_value": "*"
+            },
+            "destination_port_range": {
+              "constant_value": "443"
+            },
+            "direction": {
+              "constant_value": "Inbound"
+            },
+            "name": {
+              "constant_value": "rule"
+            },
+            "network_security_group_name": {
+              "references": [
+                "azurerm_network_security_group.nsg.name",
+                "azurerm_network_security_group.nsg"
+              ]
+            },
+            "priority": {
+              "constant_value": 100
+            },
+            "protocol": {
+              "constant_value": "Tcp"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "source_address_prefix": {
+              "constant_value": "*"
+            },
+            "source_port_range": {
+              "constant_value": "*"
             }
           },
           "schema_version": 0
@@ -4829,6 +8321,121 @@
           "schema_version": 0
         },
         {
+          "address": "azurerm_postgresql_flexible_server.pg",
+          "mode": "managed",
+          "type": "azurerm_postgresql_flexible_server",
+          "name": "pg",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "administrator_login": {
+              "constant_value": "azureops"
+            },
+            "administrator_password": {
+              "constant_value": "Fixture-Only-1!"
+            },
+            "high_availability": [
+              {
+                "mode": {
+                  "constant_value": "ZoneRedundant"
+                },
+                "standby_availability_zone": {
+                  "constant_value": "2"
+                }
+              }
+            ],
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fixture-pg"
+            },
+            "public_network_access_enabled": {
+              "constant_value": true
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku_name": {
+              "constant_value": "GP_Standard_D2s_v3"
+            },
+            "storage_mb": {
+              "constant_value": 131072
+            },
+            "version": {
+              "constant_value": "16"
+            },
+            "zone": {
+              "constant_value": "1"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_public_ip.ip",
+          "mode": "managed",
+          "type": "azurerm_public_ip",
+          "name": "ip",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "allocation_method": {
+              "constant_value": "Static"
+            },
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "ip"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_redis_cache.redis",
+          "mode": "managed",
+          "type": "azurerm_redis_cache",
+          "name": "redis",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "capacity": {
+              "constant_value": 1
+            },
+            "family": {
+              "constant_value": "P"
+            },
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "fixture-redis"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "shard_count": {
+              "constant_value": 2
+            },
+            "sku_name": {
+              "constant_value": "Premium"
+            }
+          },
+          "schema_version": 1
+        },
+        {
           "address": "azurerm_resource_group.rg",
           "mode": "managed",
           "type": "azurerm_resource_group",
@@ -4840,6 +8447,81 @@
             },
             "name": {
               "constant_value": "rg"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_role_assignment.role",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "role",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "principal_id": {
+              "constant_value": "11111111-1111-1111-1111-111111111111"
+            },
+            "principal_type": {
+              "constant_value": "ServicePrincipal"
+            },
+            "role_definition_id": {
+              "constant_value": "/subscriptions/00000000-0000-0000-0000-000000000001/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f606fba81ae7"
+            },
+            "scope": {
+              "constant_value": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg"
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_route.route",
+          "mode": "managed",
+          "type": "azurerm_route",
+          "name": "route",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "address_prefix": {
+              "constant_value": "10.1.0.0/16"
+            },
+            "name": {
+              "constant_value": "route"
+            },
+            "next_hop_type": {
+              "constant_value": "VnetLocal"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "route_table_name": {
+              "references": [
+                "azurerm_route_table.routes.name",
+                "azurerm_route_table.routes"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_route_table.routes",
+          "mode": "managed",
+          "type": "azurerm_route_table",
+          "name": "routes",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "routes"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
             }
           },
           "schema_version": 0
@@ -4965,6 +8647,29 @@
             }
           },
           "schema_version": 0
+        },
+        {
+          "address": "azurerm_user_assigned_identity.identity",
+          "mode": "managed",
+          "type": "azurerm_user_assigned_identity",
+          "name": "identity",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "identity"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            }
+          },
+          "schema_version": 1
         },
         {
           "address": "azurerm_virtual_machine.legacy_linux",
@@ -5110,6 +8815,55 @@
               "references": [
                 "local.rg"
               ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "azurerm_virtual_network_gateway.vpn",
+          "mode": "managed",
+          "type": "azurerm_virtual_network_gateway",
+          "name": "vpn",
+          "provider_config_key": "azurerm",
+          "expressions": {
+            "generation": {
+              "constant_value": "Generation2"
+            },
+            "ip_configuration": [
+              {
+                "name": {
+                  "constant_value": "i"
+                },
+                "public_ip_address_id": {
+                  "references": [
+                    "local.pip"
+                  ]
+                },
+                "subnet_id": {
+                  "references": [
+                    "local.vnet"
+                  ]
+                }
+              }
+            ],
+            "location": {
+              "references": [
+                "local.loc"
+              ]
+            },
+            "name": {
+              "constant_value": "vpn"
+            },
+            "resource_group_name": {
+              "references": [
+                "local.rg"
+              ]
+            },
+            "sku": {
+              "constant_value": "VpnGw2AZ"
+            },
+            "type": {
+              "constant_value": "Vpn"
             }
           },
           "schema_version": 0
@@ -5272,9 +9026,27 @@
   },
   "relevant_attributes": [
     {
+      "resource": "azurerm_cognitive_account.ai",
+      "attribute": [
+        "id"
+      ]
+    },
+    {
+      "resource": "azurerm_route_table.routes",
+      "attribute": [
+        "name"
+      ]
+    },
+    {
       "resource": "azurerm_mssql_server.sql",
       "attribute": [
         "id"
+      ]
+    },
+    {
+      "resource": "azurerm_virtual_network.vnet",
+      "attribute": [
+        "name"
       ]
     },
     {
@@ -5290,13 +9062,13 @@
       ]
     },
     {
-      "resource": "azurerm_virtual_network.vnet",
+      "resource": "azurerm_network_security_group.nsg",
       "attribute": [
         "name"
       ]
     }
   ],
-  "timestamp": "2026-12-27T14:09:43Z",
+  "timestamp": "2026-12-27T17:43:49Z",
   "applyable": true,
   "complete": true,
   "errored": false

@@ -319,7 +319,7 @@ func estimateTags(attrs *structpb.Struct) map[string]string {
 	if attrs == nil {
 		return nil
 	}
-	tags := attributeTags(attrs)
+	tags := withSingleBlockTags(attributeTags(attrs))
 	for key, value := range attrs.AsMap() {
 		full := fmt.Sprint(value)
 		text, ok := tags[key]

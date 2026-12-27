@@ -352,6 +352,9 @@ func attributeText(attributes *structpb.Struct, name string) string {
 		if text := value.GetStringValue(); text != "" {
 			return text
 		}
+		if entries := value.GetListValue().GetValues(); len(entries) == 1 && isSingleBlock(segment) {
+			value = entries[0]
+		}
 		current = value.GetStructValue()
 		if current == nil {
 			return ""

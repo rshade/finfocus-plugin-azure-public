@@ -52,9 +52,9 @@ The plugin SHALL query service `Redis Cache` in the resource's region only (no G
 SHALL select exact open `Consumption` `1 Hour` rows on `Azure Redis Cache Basic|Standard|Premium`
 with meter `{size} Cache` (never pricing a Standard or Premium cache from `{size} Cache Instance`).
 Premium `shardCount` (`0` or missing means `1`, max `30`) SHALL multiply the pair cost;
-`replicasPerPrimary` or `replicasPerMaster` (missing or `1` means the pair, max `3`, `0` or
-disagreeing values are `InvalidArgument`) above `1` SHALL add `(N-1)` times `{size} Cache Instance`
-per shard as component `additional_replicas`, sharing the pair meter currency. `shardCount > 0` or
+`replicasPerPrimary` or `replicasPerMaster` (`0`, missing, or `1` means the pair, max `3`,
+disagreeing values are `InvalidArgument`; `0` is what Terraform state holds when unset) above `1`
+SHALL add `(N-1)` times `{size} Cache Instance` per shard as component `additional_replicas`, sharing the pair meter currency. `shardCount > 0` or
 `replicas > 1` on Basic or Standard SHALL return `InvalidArgument`. `billing_detail` SHALL name
 tier, size, shards, nodes per shard, and when default shards or replicas were priced.
 
@@ -63,6 +63,11 @@ tier, size, shards, nodes per shard, and when default shards or replicas were pr
 - **WHEN** `cache/Redis` `P1` has `shardCount=3` and `replicasPerMaster=3`
 - **THEN** `compute` is `3 * pair * 730`, `additional_replicas` is `6 * instance * 730`, and
   `GetPricingSpec` returns `per_hour` whose rate times `730` equals the projected monthly cost
+
+#### Scenario: Unset replicas in Terraform state
+
+- **WHEN** `cache/Redis` `P1` has `replicasPerPrimary=0` and `replicasPerMaster=0`
+- **THEN** the pair alone is priced, with no `additional_replicas`
 
 #### Scenario: Instance row alone never prices Standard or Premium
 
