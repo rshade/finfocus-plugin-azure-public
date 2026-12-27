@@ -52,9 +52,14 @@ func aksDefaultPoolCountFields() aksCountFields {
 // aksDefaultNodePool reads the default node pool of a classic Pulumi or
 // Terraform cluster. Pulumi sends an object (defaultNodePool.vmSize), and
 // Terraform a list of one block (defaultNodePool.0.vmSize). The provider
-// schemas allow no Spot default pool, and name Windows only in osSku.
+// schemas allow no Spot default pool, and name Windows only in osSku. A pool that
+// a Terraform plan lists as unknown is refused, because the cluster has nodes.
 func aksDefaultNodePool(tags map[string]string) ([]aksPool, error) {
 	if !hasBlockTag(tags, aksDefaultNodePoolTag) {
+		if terraformUnknown(tags, aksDefaultNodePoolTag) {
+			return nil, status.Errorf(codes.InvalidArgument,
+				"%s is not known until apply, so the cluster's nodes cannot be priced", aksDefaultNodePoolTag)
+		}
 		return nil, nil
 	}
 	prefix := aksDefaultNodePoolTag + "."
