@@ -10,15 +10,17 @@ Reservation, and other-region alternatives beside the selected price.
 
 ### Requirement: On-demand Linux meter priced at 730 hours
 
-`GetProjectedCost` for a virtual machine SHALL select the Linux on-demand row (a product whose
-name does not contain Windows, and whose SKU or meter name does not contain the whole word
-`Spot`) and SHALL return `cost_per_month` equal to `retailPrice * 730`. The response SHALL put
+`GetProjectedCost` for a virtual machine SHALL select the Linux on-demand row (a product that is
+not a Windows product, and whose SKU or meter name does not contain the whole word `Spot`) and
+SHALL return `cost_per_month` equal to `retailPrice * 730`. The response SHALL put
 that amount under the `compute` breakdown key, SHALL use pricing category
 `FOCUS_PRICING_CATEGORY_STANDARD`, and SHALL carry a non-empty `billing_detail`. Classic
 (`azure:compute/virtualMachine:VirtualMachine`) and native (`azure-native:compute:VirtualMachine`)
 tokens SHALL produce the same quote. A row with an empty product name SHALL still be priceable.
 A Cloud Services product SHALL NOT be selected for any guest OS: it lists the same size names at
-the Windows price without naming Windows.
+the Windows price without naming Windows. A product is a Windows product when its name contains
+`windows` or has `win` as a whole word, in any case; `win` inside another word SHALL NOT count.
+The selected row SHALL NOT depend on the order Azure returns the rows of the two products.
 
 #### Scenario: `Standard_B1s` in `eastus`
 
@@ -31,7 +33,14 @@ the Windows price without naming Windows.
 - **WHEN** the candidate rows are a `Spotlight` row and a real `Spot` row and Spot is requested
 - **THEN** the real `Spot` row is selected
 
-Tested by: TestGetProjectedCostVMIncludesBreakdownAndCategory, TestAzureNativeVMQuoteMatchesAzure, TestSelectVMItemSkipsWindowsAndEmbeddedSpot, TestSelectVMItemEmptyProductNamePricesItem, TestVMQuote_CloudServicesRowFirst_UsesVirtualMachinePrice
+#### Scenario: Windows product named `Win`
+
+- **WHEN** `Standard_NCC40ads_H100_v5` in `eastus2` has row 6.98 under
+  `Virtual Machines NCCadsv5 Srs` and row 8.82 under `Virtual Machines NCCadsv5 Srs Win`, in either
+  order
+- **THEN** a Linux guest is priced at `6.98 * 730`
+
+Tested by: TestGetProjectedCostVMIncludesBreakdownAndCategory, TestAzureNativeVMQuoteMatchesAzure, TestSelectVMItemSkipsWindowsAndEmbeddedSpot, TestSelectVMItemEmptyProductNamePricesItem, TestVMQuote_CloudServicesRowFirst_UsesVirtualMachinePrice, TestVMProductMatches_ProductNames_MatchGuestOS, TestVMQuote_WinProductName_PricesGuestRowInAnyOrder
 
 ### Requirement: Priority selects on-demand or Spot
 
@@ -101,8 +110,9 @@ A Windows guest (for example the classic `windowsVirtualMachine` or `windowsVirt
 token, native `osProfile.windowsConfiguration`, native scale-set
 `virtualMachineProfile.osProfile.windowsConfiguration` in dotted tags or `attributes`, or native
 scale-set `virtualMachineProfile.storageProfile.osDisk.osType` equal to `Windows` in any case)
-with no Hybrid Benefit `licenseType` SHALL be priced from the product whose name contains Windows
-and SHALL NOT fall back to the Linux row; with only a Linux row available it SHALL return
+with no Hybrid Benefit `licenseType` SHALL be priced from the Windows product (its name contains
+`windows` or has `win` as a whole word, in any case) and SHALL NOT fall back to the Linux
+row; with only a Linux row available it SHALL return
 `NotFound`. `licenseType` or `virtualMachineProfile.licenseType` equal to `Windows_Server` or
 `Windows_Client` (any case) on a Windows guest SHALL price the Linux (base) rate and SHALL add a
 `billing_detail` note that the licence is already paid. Top-level `licenseType` SHALL win when
@@ -141,7 +151,13 @@ one collapsed string SHALL NOT be read.
   `os_profile_windows_config` is `[]`
 - **THEN** the quote is the Linux row times 730
 
-Tested by: TestWindowsVMQuoteIsNotLinuxPrice, TestWindowsWithoutLicenseDoesNotUseLinuxMeter, TestHybridBenefitUsesLinuxRateAndNote, TestVMOSWindows_WindowsBlock_DetectedOnlyWhenPresent, TestGetProjectedCost_RealTerraformPlan_MatchesRetailPrices, TestVMOSWindows_NativeScaleSetProfiles_DetectsWindowsAndRejectsNonWindows, TestVMHybridLicense_NativeScaleSet_PrecedenceAndUnknown, TestNativeWindowsScaleSet_ProjectedAndEstimate_PricesWindowsAndLicenseFields
+#### Scenario: Windows guest of a product named `Win`
+
+- **WHEN** a Windows guest of `Standard_NCC40ads_H100_v5` in `eastus2` has base row 6.98 and row
+  8.82 under `Virtual Machines NCCadsv5 Srs Win`
+- **THEN** `cost_per_month` is `8.82 * 730`, and `6.98 * 730` with `licenseType=Windows_Server`
+
+Tested by: TestWindowsVMQuoteIsNotLinuxPrice, TestWindowsWithoutLicenseDoesNotUseLinuxMeter, TestHybridBenefitUsesLinuxRateAndNote, TestVMOSWindows_WindowsBlock_DetectedOnlyWhenPresent, TestGetProjectedCost_RealTerraformPlan_MatchesRetailPrices, TestVMOSWindows_NativeScaleSetProfiles_DetectsWindowsAndRejectsNonWindows, TestVMHybridLicense_NativeScaleSet_PrecedenceAndUnknown, TestNativeWindowsScaleSet_ProjectedAndEstimate_PricesWindowsAndLicenseFields, TestVMQuote_WinProductName_PricesGuestRowInAnyOrder, TestVMLicenseCosts_WinProductName_ReportsBothCosts
 
 ### Requirement: Windows VM licence-included and bring-your-own costs
 

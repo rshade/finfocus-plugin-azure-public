@@ -373,8 +373,8 @@ string), native scale-set `virtualMachineProfile.osProfile.windowsConfiguration`
 `virtualMachineProfile.storageProfile.osDisk.osType=Windows` (any case), or
 legacy `osProfileWindowsConfig`. With no Hybrid Benefit `licenseType`
 (top-level `licenseType`, else `virtualMachineProfile.licenseType`, skipping the
-Pulumi unknown placeholder), the quote uses the product whose name contains
-Windows. `Windows_Server` and `Windows_Client` price the base (Linux) rate, and
+Pulumi unknown placeholder), the quote uses the Windows product (named
+`Windows` or `Win`). `Windows_Server` and `Windows_Client` price the base (Linux) rate, and
 `billing_detail` says the licence is already paid. A Windows guest is not
 given that Linux rate without the note. For any Windows guest,
 `GetProjectedCost` and `EstimateCost` also set `license_model`
@@ -391,6 +391,13 @@ Cloud Services products are skipped for every guest OS (`vmProductMatches`).
 Azure lists many sizes under a product such as `Dasv5 Series Cloud Services`, at the
 Windows price and without Windows in its name, often before the Linux row, so
 `Standard_D4as_v5` in `westeurope` was quoted 0.392 instead of 0.208.
+
+A product is a Windows product when its name contains `windows` or has `win` as a
+whole word (`isWindowsVMProduct`). Azure names the Windows product for
+`Standard_NCC40ads_H100_v5` `Virtual Machines NCCadsv5 Srs Win`, so a check for
+`windows` alone quoted Linux at the Windows price (#163). A query of all regions
+on 2026-12-27 found `Win` on that size only. Never test a virtual machine product
+name for `windows` directly; call `vmProductMatches`.
 
 The scale-set count is tag `instances`, then `sku.capacity`, otherwise 1.
 Monthly cost is the meter times 730 times that count. A native scale set
