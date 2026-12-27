@@ -290,6 +290,19 @@ func TestGetProjectedCost_RedisCache_ShardsAndReplicas(t *testing.T) {
 			wantDetailSub: []string{"1 shard", "2 nodes per shard", "default"},
 		},
 		{
+			name:          "0 replicas in both fields means not set",
+			tags:          map[string]string{"replicasPerPrimary": "0", "replicasPerMaster": "0"},
+			wantCompute:   0.555 * 730,
+			wantDetailSub: []string{"1 shard", "2 nodes per shard", "default"},
+		},
+		{
+			name:           "0 in one replica field leaves the other",
+			tags:           map[string]string{"replicasPerPrimary": "0", "replicasPerMaster": "2"},
+			wantCompute:    0.555 * 730,
+			wantAdditional: 0.277 * 730,
+			wantDetailSub:  []string{"3 nodes per shard"},
+		},
+		{
 			name:          "2 shards default 1 replica",
 			tags:          map[string]string{"shardCount": "2"},
 			wantCompute:   2 * 0.555 * 730,
@@ -655,15 +668,6 @@ func TestRedisCache_AllRPCs_RefuseInvalidInputsWithoutHTTP(t *testing.T) {
 			},
 			estAttrs:   map[string]any{"location": "eastus", "sku": "Premium", "family": "P", "capacity": 6},
 			wantSubstr: "capacity",
-		},
-		{
-			name: "0 replicas invalid",
-			desc: &finfocusv1.ResourceDescriptor{
-				Provider: "azure", ResourceType: "cache/Redis", Region: "eastus", Sku: "P1",
-				Tags: map[string]string{"replicasPerPrimary": "0"},
-			},
-			estAttrs:   map[string]any{"location": "eastus", "sku": "P1", "replicasPerPrimary": 0},
-			wantSubstr: "replica",
 		},
 		{
 			name: "4 replicas exceeds max 3",

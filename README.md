@@ -320,7 +320,7 @@ DDoS protection plans, `azure-native:cdn:Route`, and
 ### Supported Terraform Resource Types (`azurerm_*`)
 
 Through `ResolveResourceTypes` (`resolve_resource_types` capability), the plugin
-maps these 13 Terraform `azurerm_*` types to classic `azure:` Pulumi tokens:
+maps these 35 Terraform `azurerm_*` types to classic `azure:` Pulumi tokens:
 
 <!-- markdownlint-disable MD013 -->
 
@@ -339,15 +339,54 @@ maps these 13 Terraform `azurerm_*` types to classic `azure:` Pulumi tokens:
 | `azurerm_storage_account` | `azure:storage/account:Account` |
 | `azurerm_mssql_database` | `azure:mssql/database:Database` |
 | `azurerm_cosmosdb_account` | `azure:cosmosdb/account:Account` |
+| `azurerm_nat_gateway` | `azure:network/natGateway:NatGateway` |
+| `azurerm_public_ip` | `azure:network/publicIp:PublicIp` |
+| `azurerm_application_gateway` | `azure:network/applicationGateway:ApplicationGateway` |
+| `azurerm_firewall` | `azure:network/firewall:Firewall` |
+| `azurerm_bastion_host` | `azure:compute/bastionHost:BastionHost` |
+| `azurerm_virtual_network_gateway` | `azure:network/virtualNetworkGateway:VirtualNetworkGateway` |
+| `azurerm_container_registry` | `azure:containerservice/registry:Registry` |
+| `azurerm_postgresql_flexible_server` | `azure:postgresql/flexibleServer:FlexibleServer` |
+| `azurerm_mysql_flexible_server` | `azure:mysql/flexibleServer:FlexibleServer` |
+| `azurerm_redis_cache` | `azure:redis/cache:Cache` |
+| `azurerm_managed_redis` | `azure:managedredis/managedRedis:ManagedRedis` |
+| `azurerm_cognitive_deployment` | `azure:cognitive/deployment:Deployment` |
+| `azurerm_resource_group` | `azure:core/resourceGroup:ResourceGroup` |
+| `azurerm_virtual_network` | `azure:network/virtualNetwork:VirtualNetwork` |
+| `azurerm_subnet` | `azure:network/subnet:Subnet` |
+| `azurerm_network_interface` | `azure:network/networkInterface:NetworkInterface` |
+| `azurerm_network_security_group` | `azure:network/networkSecurityGroup:NetworkSecurityGroup` |
+| `azurerm_network_security_rule` | `azure:network/networkSecurityRule:NetworkSecurityRule` |
+| `azurerm_route_table` | `azure:network/routeTable:RouteTable` |
+| `azurerm_route` | `azure:network/route:Route` |
+| `azurerm_user_assigned_identity` | `azure:authorization/userAssignedIdentity:UserAssignedIdentity` |
+| `azurerm_role_assignment` | `azure:authorization/assignment:Assignment` |
 
 <!-- markdownlint-enable MD013 -->
 
-Unknown Terraform types are omitted from the response without an error. Three
-types resolve but are not priced from a plan, because an input is missing:
+Unknown Terraform types are omitted from the response without an error. The last
+ten types have no direct charge. Four types resolve but are not always priced,
+because an input is missing:
 
 - `azurerm_storage_account` needs `size_gb`
 - `azurerm_cosmosdb_account` needs `ru_per_second`
 - `azurerm_mssql_database` needs `region` and `size_gb` (`max_size_gb` is not read)
+- `azurerm_cognitive_deployment` needs `region` for regional and data zone
+  deployments, because Terraform gives a deployment no location
+
+Terraform writes a nested block as a list of one. The plugin reads `sku`,
+`autoscale_configuration`, `high_availability`, `storage`, and `model` the same
+way as the Pulumi object.
+
+FinFocus core (checked with v0.5.19) leaves a whole block out of a plan when one
+value in it is unknown until apply. For a new resource, that has these effects:
+
+- `azurerm_kubernetes_cluster` is priced without its default node pool, and the
+  notes say that node pools are not included.
+- `azurerm_mysql_flexible_server` fails naming `size_gb`, unless `storage` also
+  sets `iops`.
+
+Both are priced in full from Terraform state.
 
 ## VM recommendations
 

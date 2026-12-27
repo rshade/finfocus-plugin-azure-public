@@ -40,17 +40,45 @@ func TerraformMappings() map[string]string {
 		"azurerm_service_plan": "azure:appservice/servicePlan:ServicePlan",
 
 		// Networking
-		"azurerm_lb": "azure:lb/loadBalancer:LoadBalancer",
+		"azurerm_lb":                      "azure:lb/loadBalancer:LoadBalancer",
+		"azurerm_nat_gateway":             "azure:network/natGateway:NatGateway",
+		"azurerm_public_ip":               "azure:network/publicIp:PublicIp",
+		"azurerm_application_gateway":     "azure:network/applicationGateway:ApplicationGateway",
+		"azurerm_firewall":                "azure:network/firewall:Firewall",
+		"azurerm_bastion_host":            "azure:compute/bastionHost:BastionHost",
+		"azurerm_virtual_network_gateway": "azure:network/virtualNetworkGateway:VirtualNetworkGateway",
 
 		// Containers
 		"azurerm_kubernetes_cluster": "azure:containerservice/kubernetesCluster:KubernetesCluster",
+		"azurerm_container_registry": "azure:containerservice/registry:Registry",
 
 		// Storage
 		"azurerm_storage_account": "azure:storage/account:Account",
 
 		// Databases
-		"azurerm_mssql_database":   "azure:mssql/database:Database",
-		"azurerm_cosmosdb_account": "azure:cosmosdb/account:Account",
+		"azurerm_mssql_database":             "azure:mssql/database:Database",
+		"azurerm_cosmosdb_account":           "azure:cosmosdb/account:Account",
+		"azurerm_postgresql_flexible_server": "azure:postgresql/flexibleServer:FlexibleServer",
+		"azurerm_mysql_flexible_server":      "azure:mysql/flexibleServer:FlexibleServer",
+
+		// Caches
+		"azurerm_redis_cache":   "azure:redis/cache:Cache",
+		"azurerm_managed_redis": "azure:managedredis/managedRedis:ManagedRedis",
+
+		// AI model deployments
+		"azurerm_cognitive_deployment": "azure:cognitive/deployment:Deployment",
+
+		// No direct charge
+		"azurerm_resource_group":         "azure:core/resourceGroup:ResourceGroup",
+		"azurerm_virtual_network":        "azure:network/virtualNetwork:VirtualNetwork",
+		"azurerm_subnet":                 "azure:network/subnet:Subnet",
+		"azurerm_network_interface":      "azure:network/networkInterface:NetworkInterface",
+		"azurerm_network_security_group": "azure:network/networkSecurityGroup:NetworkSecurityGroup",
+		"azurerm_network_security_rule":  "azure:network/networkSecurityRule:NetworkSecurityRule",
+		"azurerm_route_table":            "azure:network/routeTable:RouteTable",
+		"azurerm_route":                  "azure:network/route:Route",
+		"azurerm_user_assigned_identity": "azure:authorization/userAssignedIdentity:UserAssignedIdentity",
+		"azurerm_role_assignment":        "azure:authorization/assignment:Assignment",
 	}
 }
 

@@ -79,6 +79,11 @@ fields and the service these need):
 - [x] [#121](https://github.com/rshade/finfocus-plugin-azure-public/issues/121)
   Recommend current-generation VM series [M]
 
+**Terraform coverage:**
+
+- [x] [#165](https://github.com/rshade/finfocus-plugin-azure-public/issues/165)
+  Resolve the `azurerm` types priced since #138, and read their nested blocks [M]
+
 **AKS node pools:**
 
 - [x] [#164](https://github.com/rshade/finfocus-plugin-azure-public/issues/164)

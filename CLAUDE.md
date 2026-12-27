@@ -457,6 +457,16 @@ The merge uses core's `ConvertToProto` format (`internal/engine/flatten.go`):
   first.
 
 An attribute value replaces a tag with the same key, and tag-only keys stay.
+Terraform sends a nested block as a list of one, so `sku { capacity = 2 }`
+arrives as `sku.0.capacity`. `withSingleBlockTags`
+(`internal/pricing/single_block.go`) adds `sku.capacity` beside it for the blocks
+in `isSingleBlock`: `sku`, `autoscaleConfiguration`, `highAvailability`,
+`storage`, and `model`. It runs on tags and on attributes before the merge, and in
+`EstimateCost`, so an estimator reads only the object key. A new estimator that
+reads another nested block must add its name there. Never add a real list such as
+`zones` or `agentPoolProfiles`. `defaultNodePool` and `osProfile` have their own
+readers.
+
 Before the merge, `withAttributeTags` enforces the descriptor limits on every
 RPC that reads a descriptor (including `GetActualCost` when it carries
 `resource`): attributes over `pluginsdk.MaxAttributesBytes` (64 KiB, plugin
@@ -768,7 +778,7 @@ Global fallback) using `selectExactMeter`.
   `C`, 1–5 for `P`), native `sku.*`, and full sizes (`Standard_C1`,
   `Standard C1`, `P1`). Bare `C*` is `InvalidArgument`. Premium `shardCount`
   (0 or missing = 1, max 30) multiplies pairs; `replicasPerPrimary` or
-  `replicasPerMaster` (default 1, max 3) above 1 adds `(N-1)` times
+  `replicasPerMaster` (0 or missing = 1, max 3; Terraform state holds 0) above 1 adds `(N-1)` times
   `{size} Cache Instance` per shard as `additional_replicas`. `GetPricingSpec`
   is `per_hour` at the running rate so `rate * 730` equals monthly cost.
 - **Azure Managed Redis**: service `Redis Cache`, products
@@ -1081,22 +1091,31 @@ not. `pluginsdk.Server` answers `BatchCost` itself by falling back to
 
 Terraform `azurerm_*` resolution lives in `pkg/typeregistry`, served under
 `SOURCE_FORMAT_TERRAFORM` with a 24-hour `expires_at` hint. The README lists the
-types. `azurerm_storage_account`, `azurerm_cosmosdb_account`, and
-`azurerm_mssql_database` resolve but lack an input to be priced.
+types. `azurerm_storage_account`, `azurerm_cosmosdb_account`,
+`azurerm_mssql_database`, and regional or data zone
+`azurerm_cognitive_deployment` resolve but lack an input to be priced.
+`TestTerraformMappings_SupportedTypes_HaveEntryOrReason` fails when a type in
+`SupportedResourceTypes()` has no Terraform entry and no listed reason.
 `TestResolveResourceTypes_AllMappedTokens_RecognizedByClassifier` checks that
-the resource classifier accepts every mapped token, and
+every mapped token is priced or zero-cost, and
 `TestGetProjectedCost_RealTerraformPlan_MatchesRetailPrices` prices a real plan
 (`internal/pricing/testdata/terraform-real`) that must hold every mapped type.
 `TestGetProjectedCost_TerraformState_MatchesRetailPrices` does the same for
 `state/<type>.tfstate`. `scripts/gen-terraform-fixtures.sh` writes both by
 running the real `azurerm` provider against the floci-az emulator, as FinFocus
-core does with `moto` for AWS. floci-az has no scale sets, so those three state
-files are built from the plan. No fixture comes from real Azure.
+core does with `moto` for AWS. The types in the script's `PLAN_ONLY` get their
+state file from the plan, because floci-az lacks them (scale sets, Managed Redis)
+or drops a priced setting (PostgreSQL, Redis). No fixture comes from real Azure.
 
 Terraform sends an unset nested block as `[]`, where Pulumi omits it. Core
 collapses it to an empty tag, or to `name:[]` inside a parent object, so check
 that a block has content, not that its key exists (`hasBlockTag`). An unknown
 value makes core drop the enclosing block, so a plan fixture can hide such a bug.
+Checked with core v0.5.19 on 2026-12-27: from the fixture plan both AKS clusters
+come to 73.00, without `defaultNodePool`, and MySQL without `iops` fails naming
+`size_gb`. State gives the full price. The plugin cannot tell that a block was
+dropped, so the fix belongs in core (`applyUnknown` in
+`internal/ingest/terraform_plan_values.go`).
 
 Per-type input fields have no manifest field, and core reads none. DryRun
 `configuration_errors` name the identity fields, and `GetPricingSpec`
