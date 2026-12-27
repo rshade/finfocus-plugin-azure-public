@@ -79,6 +79,13 @@ fields and the service these need):
 - [x] [#121](https://github.com/rshade/finfocus-plugin-azure-public/issues/121)
   Recommend current-generation VM series [M]
 
+**AKS node pools:**
+
+- [x] [#164](https://github.com/rshade/finfocus-plugin-azure-public/issues/164)
+  Price the default node pool from classic Pulumi and Terraform [M]
+- [ ] [#168](https://github.com/rshade/finfocus-plugin-azure-public/issues/168)
+  Price standalone node pools [M]
+
 **Known gaps, not yet filed:**
 
 - SQL Database DTU, serverless, Business Critical, Hyperscale, and elastic
@@ -88,8 +95,6 @@ fields and the service these need):
 - A native App Service plan with neither `kind` nor `reserved` is priced as
   Linux, but Azure creates a Windows plan.
 - The `azure-native:cosmosdb:DatabaseAccount` token is not matched.
-- Classic AKS `defaultNodePool` and standalone node pool resources are not
-  priced, and #118 leaves them out.
 
 **Carbon footprint:** findings only, in `docs/findings/carbon.md`. Azure
 publishes no carbon data through the Retail Prices API, and its Carbon

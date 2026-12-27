@@ -91,7 +91,7 @@ and `replicasPerPrimary` (`count`) for Azure Cache for Redis; `workerCount` (`co
 `ru_per_second` (`RU/s`) for Cosmos;
 `vcpu_count` (`vCPU`) and `memory_gib` (`GiB`) for Premium Functions; and
 `agentPoolProfiles.N.count` (`count`) for AKS (or `node_pool_N_count` when `node_pool_N_*`
-override tags were used). For SQL Database, `sql_license` (`1 Hour`) SHALL be listed separately
+override tags were used, or `defaultNodePool.nodeCount` when `defaultNodePool` was priced). For SQL Database, `sql_license` (`1 Hour`) SHALL be listed separately
 when the SQL licence is included and omitted when `licenseType=BasePrice`.
 
 #### Scenario: AKS hints
@@ -106,13 +106,19 @@ when the SQL licence is included and omitted when `licenseType=BasePrice`.
 - **THEN** the usage input hint is `agentPoolProfiles.N.count` with unit `count`
 - **AND** `node_pool_N_count` is not included
 
+#### Scenario: AKS hints for a default node pool
+
+- **WHEN** `GetPricingSpec` is called for an AKS cluster priced from `defaultNodePool`
+- **THEN** the usage input hint is `defaultNodePool.nodeCount` with unit `count`
+- **AND** `agentPoolProfiles.N.count` is not included
+
 #### Scenario: SQL Database hints with and without Hybrid Benefit
 
 - **WHEN** `GetPricingSpec` is called for `sql/Database` `GP_Gen5_2`
 - **THEN** `metric_hints` lists `compute`, `storage`, `sql_license`, and `size_gb` when included,
   and omits `sql_license` when `licenseType=BasePrice`
 
-Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFunctions, TestSupportsDryRunAndPricingSpec_AKSDefaultTier_AgreesWithProjectedCost, TestGetPricingSpec_SQLLicenseIncludedAndBasePrice_MatchesAzureHourlyRate
+Tested by: TestGetPricingSpecEverySupportedType, TestGetPricingSpecPremiumFunctions, TestSupportsDryRunAndPricingSpec_AKSDefaultTier_AgreesWithProjectedCost, TestGetPricingSpec_AKSDefaultNodePool_NamesNodeCount, TestGetPricingSpec_SQLLicenseIncludedAndBasePrice_MatchesAzureHourlyRate
 
 ### Requirement: Missing rate-neutral usage returns the unit rate
 

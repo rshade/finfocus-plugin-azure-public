@@ -262,8 +262,25 @@ resource "azurerm_kubernetes_cluster" "aks" {
   sku_tier            = "Standard"
   default_node_pool {
     name       = "default"
-    vm_size    = "Standard_D2s_v5"
-    node_count = 2
+    vm_size    = "Standard_D4s_v5"
+    node_count = 3
+    upgrade_settings { max_surge = "10%" }
+  }
+  identity { type = "SystemAssigned" }
+}
+
+resource "azurerm_kubernetes_cluster" "autoscaled" {
+  name                = "aks-autoscaled"
+  resource_group_name = local.rg
+  location            = local.loc
+  dns_prefix          = "aks-autoscaled"
+  sku_tier            = "Standard"
+  default_node_pool {
+    name                 = "default"
+    vm_size              = "Standard_D4s_v5"
+    auto_scaling_enabled = true
+    min_count            = 2
+    max_count            = 5
     upgrade_settings { max_surge = "10%" }
   }
   identity { type = "SystemAssigned" }

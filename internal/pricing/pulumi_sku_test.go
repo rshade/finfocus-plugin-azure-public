@@ -372,7 +372,7 @@ func TestGetProjectedCost_AKSWithoutNodePools_SaysPoolsNotIncluded(t *testing.T)
 	resp, err := calc.GetProjectedCost(context.Background(), aksRequest(
 		"azure:containerservice/kubernetesCluster:KubernetesCluster",
 		"",
-		map[string]string{"skuTier": "Standard", "defaultNodePool": "system"},
+		map[string]string{"skuTier": "Standard"},
 	))
 	if err != nil {
 		t.Fatalf("GetProjectedCost() error = %v", err)

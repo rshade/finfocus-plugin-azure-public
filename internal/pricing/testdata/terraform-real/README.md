@@ -9,11 +9,13 @@ account was used, and every ID, password, and key is fake. Do not edit them by h
 | `plan.json` | `terraform show -json` output, indented with `jq` |
 | `state/<type>.tfstate` | State v4 for one mapped type, split from the state `terraform apply` wrote. Secret values are replaced with `redacted` |
 | `state/*_scale_set.tfstate` | Built from `plan.json` by `state.jq`, **not** from an apply: floci-az has no scale sets |
-| `plan-expected.json` | The monthly cost of each resource, worked out from the `westeurope` Retail Prices API rows stored beside it (queried 2026-12-22), or the input that is still missing |
+| `plan-expected.json` | The monthly cost of each resource, worked out from the `westeurope` Retail Prices API rows stored beside it (queried 2026-12-22; `Standard_D4s_v5` and AKS Standard unchanged on 2026-12-27), or the input that is still missing |
 
 The state shows what the provider writes after an apply, but the emulator, not Azure, chose the
 values the service fills in. One is known to look wrong: floci-az returns 0 workers for a service
-plan with no `worker_count`, so `main.tf` sets it.
+plan with no `worker_count`, so `main.tf` sets it. It also drops autoscaling from the
+`autoscaled` cluster: the state has `node_count = 2` but `auto_scaling_enabled = false`, so only the
+plan shows the scaling range.
 
 On 2026-12-22 the same provider version was also applied to a real Azure subscription
 (`swedencentral`), to check the shapes that matter for Windows detection. Real state holds

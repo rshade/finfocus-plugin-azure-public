@@ -86,7 +86,9 @@ func TestGetProjectedCost_AKSDefaultTier_PricesAsFreeWithNote(t *testing.T) {
 				aksFreeMeter,
 				"not billed",
 				"agentPoolProfiles",
+				"defaultNodePool",
 				"AgentPool",
+				"KubernetesClusterNodePool",
 			} {
 				if !strings.Contains(detail, want) {
 					t.Fatalf("billing_detail = %q, want %q", detail, want)

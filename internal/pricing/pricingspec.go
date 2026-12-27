@@ -546,10 +546,7 @@ func usageInputs(kind string, quote monthlyQuote) [][2]string {
 }
 
 func aksInputs(quote monthlyQuote) [][2]string {
-	if quote.aksPoolTagOverride {
-		return [][2]string{{"node_pool_N_count", hintUnitCount}}
-	}
-	return [][2]string{{"agentPoolProfiles.N.count", hintUnitCount}}
+	return [][2]string{{quote.aksPoolCountInput, hintUnitCount}}
 }
 
 func functionInputs(quote monthlyQuote) [][2]string {
