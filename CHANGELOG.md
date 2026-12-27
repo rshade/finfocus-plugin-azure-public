@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.3.0...v0.3.1) (2026-12-27)
+
+
+### Features
+
+* **pricing:** price the AKS default node pool, so AKS totals rise ([60c9e52](https://github.com/rshade/finfocus-plugin-azure-public/commit/60c9e528960aa65a4e7ecd21c0654bac1e516117)), refs [#164](https://github.com/rshade/finfocus-plugin-azure-public/issues/164)
+* **pricing:** resolve more azurerm types and read nested blocks ([#170](https://github.com/rshade/finfocus-plugin-azure-public/issues/170)) ([f1cf63f](https://github.com/rshade/finfocus-plugin-azure-public/commit/f1cf63f0e1f4c1908e038dbe0d51c12161e1e255)), refs [#165](https://github.com/rshade/finfocus-plugin-azure-public/issues/165)
+
+
+### Bug Fixes
+
+* **pricing:** read Azure's Win product names as Windows VMs ([#166](https://github.com/rshade/finfocus-plugin-azure-public/issues/166)) ([ae6b1c7](https://github.com/rshade/finfocus-plugin-azure-public/commit/ae6b1c759400536e7863a0557de944f08836a4a8))
+* **pricing:** refuse an AKS cluster whose node pool is unknown ([#172](https://github.com/rshade/finfocus-plugin-azure-public/issues/172)) ([6ca75c0](https://github.com/rshade/finfocus-plugin-azure-public/commit/6ca75c0c9260d19fdce79d32cf509e0e6ea0f857))
+
 ## [0.3.0](https://github.com/rshade/finfocus-plugin-azure-public/compare/v0.2.0...v0.3.0) (2026-12-26)
 
 
