@@ -71,8 +71,8 @@ type monthlyQuote struct {
 	license licenseCosts
 	// supportLifecycle holds advisory support lifecycle pricing (for example, AKS).
 	supportLifecycle *finfocusv1.SupportLifecycle
-	// aksPoolTagOverride records when AKS pools came from node_pool_N_* tags.
-	aksPoolTagOverride bool
+	// aksPoolCountInput names the usage input that sets the AKS node count.
+	aksPoolCountInput string
 	// zeroCost marks Azure resources that have no direct charge.
 	zeroCost bool
 	// specRateFromUnitPrice reports that GetPricingSpec should report quote.unitPrice

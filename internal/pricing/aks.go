@@ -35,6 +35,8 @@ const (
 
 	aksDefaultTierNote = "tier not set; priced as Azure's default, Free"
 
+	aksStandalonePoolNote = "standalone AgentPool and KubernetesClusterNodePool resources are not included"
+
 	aksTierFree     = "free"
 	aksTierStandard = "standard"
 	aksTierPremium  = "premium"
@@ -71,7 +73,7 @@ func (c *Calculator) quoteAKS(
 	if err != nil {
 		return monthlyQuote{}, err
 	}
-	pools, tagOverride, err := aksNodePools(resource.GetTags())
+	pools, countInput, err := aksNodePools(resource.GetTags())
 	if err != nil {
 		return monthlyQuote{}, err
 	}
@@ -81,7 +83,7 @@ func (c *Calculator) quoteAKS(
 			region:           region,
 			tierLabel:        tierLabel,
 			tierDefaulted:    tierDefaulted,
-			poolTagOverride:  tagOverride,
+			poolCountInput:   countInput,
 			includeLifecycle: includeLifecycle,
 			item: azureclient.PriceItem{
 				CurrencyCode:  descriptorCurrency(resource),
@@ -103,7 +105,7 @@ func (c *Calculator) quoteAKS(
 		region:           region,
 		tierLabel:        tierLabel,
 		tierDefaulted:    tierDefaulted,
-		poolTagOverride:  tagOverride,
+		poolCountInput:   countInput,
 		includeLifecycle: includeLifecycle,
 		item:             item,
 		aksItems:         result.Items,
@@ -116,7 +118,7 @@ type aksQuoteInput struct {
 	region           string
 	tierLabel        string
 	tierDefaulted    bool
-	poolTagOverride  bool
+	poolCountInput   string
 	includeLifecycle bool
 	item             azureclient.PriceItem
 	aksItems         []azureclient.PriceItem
@@ -176,18 +178,18 @@ func (c *Calculator) aksQuote(
 	}
 
 	return monthlyQuote{
-		unitPrice:          in.item.RetailPrice,
-		monthly:            total,
-		currency:           currency,
-		billingDetail:      aksBillingDetail(in.tierLabel, in.region, in.tierDefaulted, in.pools),
-		components:         components,
-		expiresAt:          expires,
-		region:             in.region,
-		sku:                in.tierLabel,
-		resourceType:       resource.GetResourceType(),
-		meters:             meters,
-		supportLifecycle:   lifecycle,
-		aksPoolTagOverride: in.poolTagOverride,
+		unitPrice:         in.item.RetailPrice,
+		monthly:           total,
+		currency:          currency,
+		billingDetail:     aksBillingDetail(in.tierLabel, in.region, in.tierDefaulted, in.pools),
+		components:        components,
+		expiresAt:         expires,
+		region:            in.region,
+		sku:               in.tierLabel,
+		resourceType:      resource.GetResourceType(),
+		meters:            meters,
+		supportLifecycle:  lifecycle,
+		aksPoolCountInput: in.poolCountInput,
 	}, nil
 }
 
@@ -341,7 +343,10 @@ type aksPool struct {
 	note     string
 }
 
-func aksNodePools(tags map[string]string) ([]aksPool, bool, error) {
+// aksNodePools reads the pools from the first source present: node_pool_N_*
+// tags, agentPoolProfiles, then defaultNodePool. The second result names the
+// usage input that sets their node count.
+func aksNodePools(tags map[string]string) ([]aksPool, string, error) {
 	maxIndex := 0
 	for key, value := range tags {
 		if strings.TrimSpace(value) == "" {
@@ -355,17 +360,24 @@ func aksNodePools(tags map[string]string) ([]aksPool, bool, error) {
 
 	if maxIndex == 0 {
 		pools, err := aksAgentPoolProfiles(tags)
-		return pools, false, err
+		if err != nil || len(pools) > 0 {
+			return pools, aksAgentPoolCountInput, err
+		}
+		pools, err = aksDefaultNodePool(tags)
+		if err != nil || len(pools) > 0 {
+			return pools, aksDefaultPoolCountInput, err
+		}
+		return nil, aksAgentPoolCountInput, nil
 	}
 
 	pools := make([]aksPool, 0, maxIndex)
 	for index := 1; index <= maxIndex; index++ {
 		pool, present, err := aksPoolAt(tags, index)
 		if err != nil {
-			return nil, true, err
+			return nil, aksTagPoolCountInput, err
 		}
 		if !present {
-			return nil, true, status.Errorf(
+			return nil, aksTagPoolCountInput, status.Errorf(
 				codes.InvalidArgument,
 				"node pool gap: node_pool_%d without node_pool_%d",
 				maxIndex,
@@ -374,7 +386,7 @@ func aksNodePools(tags map[string]string) ([]aksPool, bool, error) {
 		}
 		pools = append(pools, pool)
 	}
-	return pools, true, nil
+	return pools, aksTagPoolCountInput, nil
 }
 
 func aksPoolAt(tags map[string]string, index int) (aksPool, bool, error) {
@@ -497,14 +509,14 @@ func aksBillingDetail(tier, region string, tierDefaulted bool, pools []aksPool) 
 	if len(pools) == 0 {
 		parts = append(parts, fmt.Sprintf(
 			"AKS %s control plane in %s, 730 hrs/month; node pools not included "+
-				"(only inline agentPoolProfiles are priced; standalone AgentPool resources are not included)",
+				"(only inline agentPoolProfiles and defaultNodePool are priced; "+aksStandalonePoolNote+")",
 			tier,
 			region,
 		))
 	} else {
 		parts = append(parts, fmt.Sprintf(
 			"AKS %s control plane and node pools in %s, 730 hrs/month; "+
-				"standalone AgentPool resources are not included",
+				aksStandalonePoolNote,
 			tier,
 			region,
 		))

@@ -48,7 +48,7 @@ READMEs
 VNets?
 camelCase
 (?i)addons?
-(?i)autoscal(?:er|es|ing)
+(?i)autoscal(?:ed|er|es|ing)
 (?i)bool(?:s|ean|eans)?
 (?i)burstable
 (?i)composable

@@ -14,7 +14,75 @@ const (
 	aksAgentPoolProfilesTag    = "agentPoolProfiles"
 	aksAgentPoolProfilesPrefix = aksAgentPoolProfilesTag + "."
 	aksDefaultPoolCount        = 1
+
+	aksDefaultNodePoolTag  = "defaultNodePool"
+	aksDefaultNodePoolName = "default"
 )
+
+// Usage inputs that set an AKS node count, as GetPricingSpec names them.
+const (
+	aksTagPoolCountInput     = "node_pool_N_count"
+	aksAgentPoolCountInput   = aksAgentPoolProfilesPrefix + "N.count"
+	aksDefaultPoolCountInput = aksDefaultNodePoolTag + ".nodeCount"
+)
+
+// aksCountFields names the node count properties of one pool shape.
+// zeroIsUnset is for the default pool: Azure requires at least one node there,
+// and Terraform state writes 0 for a number that was not set.
+type aksCountFields struct {
+	count       string
+	autoScaling []string
+	zeroIsUnset bool
+}
+
+func aksAgentPoolCountFields() aksCountFields {
+	return aksCountFields{count: "count", autoScaling: []string{"enableAutoScaling"}}
+}
+
+// aksDefaultPoolCountFields also reads enableAutoScaling, the name azurerm 3.x
+// and pulumi-azure 5.x use.
+func aksDefaultPoolCountFields() aksCountFields {
+	return aksCountFields{
+		count:       "nodeCount",
+		autoScaling: []string{"autoScalingEnabled", "enableAutoScaling"},
+		zeroIsUnset: true,
+	}
+}
+
+// aksDefaultNodePool reads the default node pool of a classic Pulumi or
+// Terraform cluster. Pulumi sends an object (defaultNodePool.vmSize), and
+// Terraform a list of one block (defaultNodePool.0.vmSize). The provider
+// schemas allow no Spot default pool, and name Windows only in osSku.
+func aksDefaultNodePool(tags map[string]string) ([]aksPool, error) {
+	if !hasBlockTag(tags, aksDefaultNodePoolTag) {
+		return nil, nil
+	}
+	prefix := aksDefaultNodePoolTag + "."
+	if hasBlockTag(tags, prefix+"0") {
+		prefix += "0."
+	}
+
+	vmSizeKey := prefix + "vmSize"
+	vmSize := pulumiTag(tags, vmSizeKey)
+	if vmSize == "" {
+		return nil, status.Errorf(codes.InvalidArgument, "missing %s", vmSizeKey)
+	}
+	name := pulumiTag(tags, prefix+"name")
+	if name == "" {
+		name = aksDefaultNodePoolName
+	}
+	count, note, err := aksInlinePoolCount(tags, prefix, name, aksDefaultPoolCountFields())
+	if err != nil {
+		return nil, err
+	}
+	return []aksPool{{
+		name:    name,
+		sku:     vmSize,
+		count:   count,
+		windows: strings.HasPrefix(strings.ToLower(pulumiTag(tags, prefix+"osSku")), "windows"),
+		note:    note,
+	}}, nil
+}
 
 // aksAgentPoolProfiles parses inline agentPoolProfiles.<i>.* entries from the
 // merged tag view in numeric index order and rejects missing vmSize values or
@@ -107,7 +175,7 @@ func aksAgentPoolAt(tags map[string]string, index int) (aksPool, error) {
 	if err != nil {
 		return aksPool{}, err
 	}
-	count, note, err := aksAgentPoolCount(tags, prefix, name)
+	count, note, err := aksInlinePoolCount(tags, prefix, name, aksAgentPoolCountFields())
 	if err != nil {
 		return aksPool{}, err
 	}
@@ -144,10 +212,19 @@ func aksAgentPoolPriority(tags map[string]string, key string) (string, error) {
 	return "", status.Errorf(codes.InvalidArgument, "unsupported %s %q", key, raw)
 }
 
-func aksAgentPoolCount(tags map[string]string, prefix, name string) (int, string, error) {
-	autoScaling := strings.EqualFold(pulumiTag(tags, prefix+"enableAutoScaling"), "true")
+// aksInlinePoolCount is the node count when set, else the autoscaling minimum,
+// else one node with a note.
+func aksInlinePoolCount(
+	tags map[string]string,
+	prefix, name string,
+	fields aksCountFields,
+) (int, string, error) {
+	autoScaling := false
+	for _, field := range fields.autoScaling {
+		autoScaling = autoScaling || strings.EqualFold(pulumiTag(tags, prefix+field), "true")
+	}
 
-	countVal, hasCount, err := parseOptionalNonNegativeInt(tags, prefix+"count")
+	countVal, hasCount, err := parseOptionalNonNegativeInt(tags, prefix+fields.count)
 	if err != nil {
 		return 0, "", err
 	}
@@ -158,6 +235,12 @@ func aksAgentPoolCount(tags map[string]string, prefix, name string) (int, string
 	maxVal, hasMax, err := parseOptionalNonNegativeInt(tags, prefix+"maxCount")
 	if err != nil {
 		return 0, "", err
+	}
+
+	if fields.zeroIsUnset {
+		hasCount = countVal > 0
+		hasMin = minVal > 0
+		hasMax = maxVal > 0
 	}
 
 	var count int

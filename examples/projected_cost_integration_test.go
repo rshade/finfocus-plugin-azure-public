@@ -13,6 +13,7 @@ import (
 
 	"github.com/rshade/finfocus-spec/sdk/go/pluginsdk"
 	finfocusv1 "github.com/rshade/finfocus-spec/sdk/go/proto/finfocus/v1"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	"github.com/rshade/finfocus-plugin-azure-public/internal/pricing"
 )
@@ -176,6 +177,41 @@ func TestGetProjectedCost_AKSFreeTierOneNodePool_ControlPlaneIsZero(t *testing.T
 		t.Fatalf("billing_detail = %q, want the unbilled Free meter note", resp.GetBillingDetail())
 	}
 	t.Logf("AKS Free eastus, 1x Standard_D2s_v3: $%.4f/month (control_plane=0)", resp.GetCostPerMonth())
+}
+
+// --- #164: AKS default node pool ---
+
+func TestGetProjectedCost_AKSDefaultNodePool_PricesAutoscalingMinimum(t *testing.T) {
+	skipIfDisabled(t)
+	t.Cleanup(rateLimitDelay)
+	nodeHourly := linuxOnDemandVMRate(t, "westeurope", "Standard_D4s_v5").RetailPrice
+	calc, _ := newTestCalculator(t)
+
+	const minCount = 2
+	attrs, err := structpb.NewStruct(map[string]any{
+		"skuTier": "Standard",
+		"defaultNodePool": []any{map[string]any{
+			"name": "default", "vmSize": "Standard_D4s_v5",
+			"autoScalingEnabled": true, "minCount": minCount, "maxCount": 5,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("attributes: %v", err)
+	}
+	resp := projectedCost(t, calc, &finfocusv1.ResourceDescriptor{
+		Provider:     "azure",
+		ResourceType: "azure:containerservice/kubernetesCluster:KubernetesCluster",
+		Region:       "westeurope",
+		Attributes:   attrs,
+	})
+	assertBreakdownKeys(t, resp, "control_plane", "node_pool_default")
+
+	breakdown := resp.GetCostBreakdown()
+	assertInRange(t, breakdown["control_plane"], refAKSStandardHourly*pluginsdk.HoursPerMonth)
+	assertMatchesLive(t, breakdown["node_pool_default"], minCount*nodeHourly*pluginsdk.HoursPerMonth)
+	if !strings.Contains(resp.GetBillingDetail(), "autoscales 2-5 nodes") {
+		t.Fatalf("billing_detail = %q, want the autoscaling range", resp.GetBillingDetail())
+	}
 }
 
 // projectedCost calls GetProjectedCost against the live API and checks the

@@ -422,11 +422,11 @@ the table says. The Pulumi unknown placeholder
 | Managed disk | classic `storageAccountType`, native `sku.name` (`Premium_LRS` is accepted). Size also reads native `diskSizeGB`. Pulumi `tier` is the performance tier: a higher Premium SSD tier (`P30` on a 256 GB disk) is billed instead of the size tier, a lower one is ignored, and a value that is not a P tier is `InvalidArgument` |
 | Storage account | `Sku`, then tag `sku`, before the classic properties. Native `sku.name` such as `Standard_GRS`, or classic `accountTier` plus `accountReplicationType`. The access tier is `accessTier`, `access_tier`, or `tier`, default Hot. `Premium` performance is `InvalidArgument`. Native `kind` or classic `accountKind` other than `StorageV2` (for example `Storage` or `BlobStorage`) is `InvalidArgument` |
 | App Service plan | classic `skuName`, native `sku.name`. Classic `osType` (any case) is Linux or Windows when `os` is empty. `WindowsContainer` is `InvalidArgument`. Monthly cost is multiplied by `workerCount`, or by `sku.capacity` when `workerCount` is absent. With neither, or an unknown value, one worker is priced and `billing_detail` says the count was not provided |
-| AKS | `Sku` (or tag `sku` / `sku.name`) wins unless it is native `sku.name` `Base`. Then native `sku.tier`, classic `skuTier`, or tag `tier`. With no tier supplied anywhere, the tier defaults to `Free` with a note (`tier not set; priced as Azure's default, Free`), while an unknown placeholder stays `InvalidArgument`. Native `Base` with no tier and `Automatic` (even with `sku.tier`) stay `InvalidArgument`. `Premium` bills `Standard Long Term Support`. `supportPlan=AKSLongTermSupport` needs `Premium` and is `InvalidArgument` on `Standard` or `Free` (explicit or defaulted). Inline `agentPoolProfiles` are priced as VMs (with `osType`, `scaleSetPriority`, count/autoscaling rules, and truncation check); `node_pool_N_*` tags remain an explicit override. With neither source the note names `agentPoolProfiles` and states that standalone `AgentPool` resources are not included |
+| AKS | `Sku` (or tag `sku` / `sku.name`) wins unless it is native `sku.name` `Base`. Then native `sku.tier`, classic `skuTier`, or tag `tier`. With no tier supplied anywhere, the tier defaults to `Free` with a note (`tier not set; priced as Azure's default, Free`), while an unknown placeholder stays `InvalidArgument`. Native `Base` with no tier and `Automatic` (even with `sku.tier`) stay `InvalidArgument`. `Premium` bills `Standard Long Term Support`. `supportPlan=AKSLongTermSupport` needs `Premium` and is `InvalidArgument` on `Standard` or `Free` (explicit or defaulted). Inline `agentPoolProfiles` are priced as VMs (with `osType`, `scaleSetPriority`, count/autoscaling rules, and truncation check); `node_pool_N_*` tags remain an explicit override. Classic Pulumi and Terraform `defaultNodePool` is read when neither is present. With no source the note names `agentPoolProfiles` and `defaultNodePool`, and states that standalone `AgentPool` and `KubernetesClusterNodePool` resources are not included |
 | SQL Database | classic `skuName` (`GP_Gen5_4`), native `sku.name` plus `sku.capacity` (`GP_Gen5` and 4 is `GP_Gen5_4`). Capacity is appended only to `GP_`, `BC_`, and `HS_` names. A vCore name with no count is a missing `sku.capacity` (`InvalidArgument`). A non-numeric or non-positive capacity is `InvalidArgument`. Pulumi `zoneRedundant` is read like `zone_redundant`. `licenseType` (empty, `LicenseIncluded`, or unknown placeholder = SQL licence included; `BasePrice` = Azure Hybrid Benefit; any other value is `InvalidArgument` naming `licenseType`) |
 
 A native plan with no `kind` and no `reserved` is still priced as Linux, and
-classic AKS `defaultNodePool` and standalone `AgentPool` resources are not
+standalone AKS node pools (`AgentPool`, `KubernetesClusterNodePool`) are not
 priced (AZ-7.5, AZ-7.6).
 
 ### Descriptor attributes
@@ -660,8 +660,18 @@ entries (from dotted tags or `attributes`) are read in numeric index order:
 a note. A cluster `priority=Spot` tag is not copied onto the nodes. Truncated
 dotted keys (`agentPoolProfiles incomplete`) and missing `vmSize` return
 `InvalidArgument`. Components `control_plane` and `node_pool_<name>` sum to
-the monthly cost, and `billing_detail` notes that standalone `AgentPool`
-resources are not included.
+the monthly cost, and `billing_detail` notes that standalone `AgentPool` and
+`KubernetesClusterNodePool` resources are not included.
+
+With neither source, `aksDefaultNodePool` reads `defaultNodePool` from classic
+Pulumi (`defaultNodePool.vmSize`) or Terraform (`defaultNodePool.0.vmSize`,
+because Terraform writes blocks as lists). It follows the same count rule with
+`nodeCount` and `autoScalingEnabled` (`enableAutoScaling` in `azurerm` 3.x),
+except that `0` means not set: Azure needs at least one node there, and
+Terraform state writes `0` for unset numbers. `osSku` starting with `Windows`
+selects the Windows meter, and the pool is never Spot. A `defaultNodePool` with
+no usable `vmSize` is `InvalidArgument`, even when only the collapsed name
+arrives, so the quote never leaves the nodes out silently.
 
 ### SQL Database Cost Estimation
 
@@ -943,7 +953,8 @@ Load Balancer with `rule_count=0` that there is no hourly rules charge).
 `size_gb`, `ru_per_second`, `request_units`, `executions`, `gb_seconds`,
 `vcpu_count`, `memory_gib`, `workerCount`, `instances`, `rule_count`,
 `data_processed_gb`, and `agentPoolProfiles.N.count` (or `node_pool_N_count`
-when `node_pool_N_*` override tags are used).
+when `node_pool_N_*` override tags are used, or `defaultNodePool.nodeCount`
+when `defaultNodePool` is priced).
 
 When the only missing fields are usage inputs that do not change the rate,
 `GetPricingSpec` quotes with a neutral value and returns the unit rate with an

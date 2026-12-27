@@ -274,7 +274,10 @@ applies Azure Hybrid Benefit, omits the SQL licence meter, and notes that the
 licence is already paid (any other `licenseType` value is rejected). AKS
 clusters with no tier default to `Free` with a note and price inline
 `agentPoolProfiles` node pools (including `osType`, `scaleSetPriority`, and
-autoscaling count rules; standalone `AgentPool` resources are not included).
+autoscaling count rules). Classic Pulumi and Terraform clusters have their
+`defaultNodePool` priced the same way, on demand. Standalone node pools
+(`AgentPool`, `KubernetesClusterNodePool`, and
+`azurerm_kubernetes_cluster_node_pool`) are not included.
 When `kubernetesVersion` is set on an AKS cluster, `GetProjectedCost` and
 `EstimateCost` also report `support_lifecycle` (`azure-kubernetes-service`) with
 the `STANDARD` and `EXTENDED` (Premium Long Term Support) monthly costs and no
