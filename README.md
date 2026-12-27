@@ -378,11 +378,12 @@ Terraform writes a nested block as a list of one. The plugin reads `sku`,
 `autoscale_configuration`, `high_availability`, `storage`, and `model` the same
 way as the Pulumi object.
 
-FinFocus core (checked with v0.5.19) leaves a whole block out of a plan when one
-value in it is unknown until apply. For a new resource, that has these effects:
+FinFocus core (checked after v0.5.18) leaves a whole block out of a plan when one
+value in it is unknown until apply (`rshade/finfocus#2693`). For a new resource,
+that has these effects:
 
-- `azurerm_kubernetes_cluster` is priced without its default node pool, and the
-  notes say that node pools are not included.
+- `azurerm_kubernetes_cluster` fails naming `defaultNodePool`, because a price
+  without the nodes would be too low.
 - `azurerm_mysql_flexible_server` fails naming `size_gb`, unless `storage` also
   sets `iops`.
 

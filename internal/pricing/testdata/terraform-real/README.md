@@ -17,10 +17,10 @@ plan with no `worker_count`, so `main.tf` sets it. It also drops autoscaling fro
 `autoscaled` cluster: the state has `node_count = 2` but `auto_scaling_enabled = false`, so only the
 plan shows the scaling range.
 
-The tests read `planned_values`, which holds every value the plan knows. FinFocus core (checked with
-v0.5.19) instead leaves out a whole block when one value in it is unknown until apply. So
-through core, both AKS clusters get no default node pool from this plan, and the MySQL server
-`default_iops` fails naming `size_gb`. From state, core gives the costs recorded here.
+The tests read `planned_values`, which holds every value the plan knows. FinFocus core (checked
+after v0.5.18) instead leaves out a whole block when one value in it is unknown until apply. So
+through core, both AKS clusters fail naming `defaultNodePool`, and the MySQL server `default_iops`
+fails naming `size_gb`. From state, core gives the costs recorded here.
 
 For Azure Cache for Redis the provider writes `replicas_per_master = 0` and
 `replicas_per_primary = 0` to state when neither is set. The plan-built file doesn't show that, so

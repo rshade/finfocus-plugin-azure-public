@@ -1116,11 +1116,13 @@ Terraform sends an unset nested block as `[]`, where Pulumi omits it. Core
 collapses it to an empty tag, or to `name:[]` inside a parent object, so check
 that a block has content, not that its key exists (`hasBlockTag`). An unknown
 value makes core drop the enclosing block, so a plan fixture can hide such a bug.
-Checked with core v0.5.19 on 2026-12-27: from the fixture plan both AKS clusters
-come to 73.00, without `defaultNodePool`, and MySQL without `iops` fails naming
-`size_gb`. State gives the full price. The plugin cannot tell that a block was
-dropped, so the fix belongs in core (`applyUnknown` in
-`internal/ingest/terraform_plan_values.go`).
+Core does name each dropped block, in the attribute `terraform:unknownProperties`
+(camel-cased paths, no list indexes). `terraformUnknown` reads it, and a cluster
+whose `defaultNodePool` is listed is `InvalidArgument`, not a price without nodes.
+MySQL without `iops` fails naming `size_gb`. State gives the full price for both.
+Checked with core `main` after v0.5.18 on 2026-12-27. Sending the known values
+needs a change in core (`rshade/finfocus#2693`). When a block is optional and
+changes the price, check `terraformUnknown` before pricing without it.
 
 Per-type input fields have no manifest field, and core reads none. DryRun
 `configuration_errors` name the identity fields, and `GetPricingSpec`
