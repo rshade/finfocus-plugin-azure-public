@@ -90,7 +90,7 @@ func selectVMItem(items []azureclient.PriceItem, spot bool) (azureclient.PriceIt
 }
 
 // selectVMProduct picks the on-demand or Spot row for the guest OS.
-// windows selects a product whose name contains Windows. The Linux call
+// windows selects a Windows product (isWindowsVMProduct). The Linux call
 // keeps an empty productName so a single test row still prices.
 func selectVMProduct(items []azureclient.PriceItem, spot, windows bool) (azureclient.PriceItem, error) {
 	for _, item := range items {
@@ -118,7 +118,14 @@ func vmProductMatches(productName string, windows bool) bool {
 	if strings.Contains(strings.ReplaceAll(name, " ", ""), "cloudservices") {
 		return false
 	}
-	return strings.Contains(name, "windows") == windows
+	return isWindowsVMProduct(name) == windows
+}
+
+// isWindowsVMProduct reports whether a product name is a Windows product. Azure
+// shortens Windows to Win in names such as "Virtual Machines NCCadsv5 Srs Win".
+// Win counts only as a whole word, not as letters inside another word.
+func isWindowsVMProduct(productName string) bool {
+	return strings.Contains(strings.ToLower(productName), "windows") || hasVMWord(productName, "win")
 }
 
 func vmProductAllowed(productName string) bool {
