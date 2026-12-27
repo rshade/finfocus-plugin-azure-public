@@ -71,6 +71,11 @@ merged on 2026-10-04 and wrote it. Do not edit the manifest by hand.
 Do not edit `CHANGELOG.md`. Release Please owns it. Do not tag a release
 from the task list. AZ-5.1 stays skipped.
 
+Before 1.0, `feat` and `fix` commits bump the patch version, and only a
+breaking change bumps the minor version (`bump-patch-for-minor-pre-major` and
+`bump-minor-pre-major`), as in FinFocus core. Releases 0.2.0 and 0.3.0 came
+from an earlier setting that bumped the minor version for every `feat`.
+
 Release tags must be `vX.Y.Z`. `release-please-config.json` sets
 `include-component-in-tag` to `false`. Without it, `package-name` makes
 the tag `finfocus-plugin-azure-public-vX.Y.Z`, GoReleaser rejects that as
