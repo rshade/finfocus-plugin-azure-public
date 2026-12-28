@@ -6,7 +6,7 @@
 go = "1.27.5"
 
 # Matches finfocus for consistency.
-golangci-lint = "2.14.0"
+golangci-lint = "2.16.0"
 
 # Vulnerability scanner for Go dependencies.
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.8.0"
