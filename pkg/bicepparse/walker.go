@@ -45,10 +45,14 @@ type source struct {
 }
 
 func (w *walker) warnf(code string, src source, format string, args ...any) {
+	message := fmt.Sprintf(format, args...)
+	if !w.budget.chargeBytes(len(message) + len(src.id)) {
+		return
+	}
 	w.out.Warnings = append(w.out.Warnings, Warning{
 		Severity: SeverityWarning,
 		Code:     code,
-		Message:  fmt.Sprintf(format, args...),
+		Message:  message,
 		SourceID: src.id,
 		File:     src.file,
 		Line:     src.line,
@@ -99,7 +103,7 @@ func (w *walker) forEach(env *evalEnv, loop *loopSpec, src source, visit func(so
 		return fmt.Errorf("%s: %w", src.id, err)
 	}
 	for i := range count {
-		if !w.budget.step() {
+		if !w.budget.step() || !w.budget.chargeBytes(len(src.id)) {
 			return w.budget.err
 		}
 		instance := src
@@ -159,7 +163,7 @@ func (w *walker) conditionHolds(env *evalEnv, cond exprNode, src source, kind st
 // visitResource expands a resource declaration. A nested child passes its
 // qualified type and its parent's location.
 func (w *walker) visitResource(sc scope, r *resourceDecl, qualifiedType, prefix, parentLocation string) error {
-	if !w.budget.step() {
+	if !w.budget.step() || !w.budget.chargeBytes(len(prefix)+len(r.Symbol)) {
 		return w.budget.err
 	}
 	if r.Existing && len(r.Children) == 0 {
@@ -177,7 +181,7 @@ func (w *walker) visitResource(sc scope, r *resourceDecl, qualifiedType, prefix,
 
 func (w *walker) warnSkippedChildren(r *resourceDecl, parent source) {
 	for _, child := range r.Children {
-		if child.Existing {
+		if child.Existing || w.budget.err != nil {
 			continue
 		}
 		src := source{id: parent.id + "/" + child.Symbol, file: parent.file, line: child.Line}
@@ -295,6 +299,9 @@ func (w *walker) emitInlineChildren(def armType, parent resourceMeta, attrs reso
 		name, _ := m[keyName].(string)
 		if name == "" {
 			name = fmt.Sprintf("%s_%d", def.inlineField, i)
+		}
+		if !w.budget.chargeBytes(len(parent.source.id) + len(name)) {
+			return
 		}
 		src := parent.source
 		src.id = w.claimSourceID(src.id + "/" + name)

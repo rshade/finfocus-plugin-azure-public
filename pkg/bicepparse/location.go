@@ -105,11 +105,7 @@ func (e *evalEnv) inheritedLocation(r *resourceDecl, rawType string) string {
 	parentName := name[:max(0, strings.LastIndex(name, "/"))]
 
 	var candidates []*resourceDecl
-	for _, other := range e.doc.Resources {
-		otherType, _ := splitTypeAndVersion(other.Type)
-		if !strings.EqualFold(otherType, parentType) {
-			continue
-		}
+	for _, other := range e.resourcesOfType(parentType) {
 		otherNameNode, _ := bodyProperty(other.Body, keyName)
 		otherName, _ := e.eval(otherNameNode, 0).value.(string)
 		if parentName != "" && strings.EqualFold(otherName, parentName) {
@@ -127,4 +123,16 @@ func (e *evalEnv) inheritedLocation(r *resourceDecl, rawType string) string {
 	default:
 		return ""
 	}
+}
+
+func (e *evalEnv) resourcesOfType(rawType string) []*resourceDecl {
+	if e.resourceTypes == nil {
+		e.resourceTypes = make(map[string][]*resourceDecl)
+		for _, r := range e.doc.Resources {
+			name, _ := splitTypeAndVersion(r.Type)
+			name = strings.ToLower(name)
+			e.resourceTypes[name] = append(e.resourceTypes[name], r)
+		}
+	}
+	return e.resourceTypes[strings.ToLower(rawType)]
 }

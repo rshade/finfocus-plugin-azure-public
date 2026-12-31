@@ -7,13 +7,21 @@ import (
 	"strings"
 )
 
+// isRedactedField reports properties that hold credentials or opaque payloads. No
+// price depends on them. Secure parameters are redacted by value instead.
 func isRedactedField(key string) bool {
-	switch strings.ToLower(key) {
-	case "adminpassword", "customdata", "userdata":
+	lower := strings.ToLower(key)
+	switch lower {
+	case "customdata", "userdata", "protectedsettings", "appsettings",
+		"connectionstrings", "sslcertificates", "secrets":
 		return true
-	default:
-		return false
 	}
+	for _, suffix := range []string{"password", "secret", "connectionstring", "sharedkey", "accesskey"} {
+		if strings.HasSuffix(lower, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 // isDeclarationField reports template syntax that is not a resource property.

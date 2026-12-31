@@ -146,13 +146,13 @@ func (w *walker) rootOverrides(root rootTemplate, declared map[string]bool) (map
 	if root.params != nil {
 		env := newEvalEnv(root.params, w.budget, w.opts.Location, nil)
 		for _, name := range sortedMapKeys(root.params.Params) {
-			if decl, ok := lookupKeyCaseInsensitive(root.doc.Params, name); ok {
+			if decl, ok := lookupKey(w.budget, root.doc.Params, name); ok {
 				out[decl.Name] = env.evalParam(name, 0).embed()
 			}
 		}
 	}
 	for _, name := range sortedMapKeys(w.opts.Parameters) {
-		decl, ok := lookupKeyCaseInsensitive(root.doc.Params, name)
+		decl, ok := lookupKey(w.budget, root.doc.Params, name)
 		if !ok {
 			continue
 		}

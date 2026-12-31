@@ -120,11 +120,16 @@ func (e *evalEnv) evalCollectionCall(name string, args []exprNode, depth int) ev
 	}
 }
 
+// evalArgs evaluates call arguments. It charges for string arguments because
+// most functions scan them.
 func (e *evalEnv) evalArgs(args []exprNode, depth int) ([]any, bool) {
 	vals := make([]any, 0, len(args))
 	for _, arg := range args {
 		res := e.eval(arg, depth+1)
 		if res.kind != evalResolved {
+			return nil, false
+		}
+		if s, ok := res.value.(string); ok && !e.budget.chargeBytes(len(s)) {
 			return nil, false
 		}
 		vals = append(vals, res.value)
@@ -144,13 +149,8 @@ func (e *evalEnv) fnParameters(args []exprNode, depth int) evalResult {
 	if !ok {
 		return unknownResult()
 	}
-	for declared := range e.doc.Params {
-		if strings.EqualFold(declared, name) {
-			name = declared
-			break
-		}
-	}
-	return e.evalParam(name, depth+1)
+	declared, _ := findKey(e.budget, e.doc.Params, name)
+	return e.evalParam(declared, depth+1)
 }
 
 func (e *evalEnv) fnVariables(args []exprNode, depth int) evalResult {
@@ -165,13 +165,8 @@ func (e *evalEnv) fnVariables(args []exprNode, depth int) evalResult {
 	if !ok {
 		return unknownResult()
 	}
-	for declared := range e.doc.Vars {
-		if strings.EqualFold(declared, name) {
-			name = declared
-			break
-		}
-	}
-	return e.evalVar(name, depth+1)
+	declared, _ := findKey(e.budget, e.doc.Vars, name)
+	return e.evalVar(declared, depth+1)
 }
 
 // fnScope evaluates resourceGroup() and deployment(). The request supplies only
@@ -454,7 +449,7 @@ func (e *evalEnv) fnStringPred(name string, args []exprNode, depth int) evalResu
 			if !isStr {
 				return unknownResult()
 			}
-			_, exists := lookupKeyCaseInsensitive(container, key)
+			_, exists := lookupKey(e.budget, container, key)
 			return resolvedResult(exists)
 		}
 	}
@@ -525,6 +520,9 @@ func (e *evalEnv) fnRange(args []exprNode, depth int) evalResult {
 	}
 	if err := checkLoopCount(count); err != nil {
 		e.budget.fail(err)
+		return unknownResult()
+	}
+	if !e.budget.chargeBytes(int(count) * valueSlotBytes) {
 		return unknownResult()
 	}
 	out := make([]any, count)

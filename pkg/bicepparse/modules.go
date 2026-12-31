@@ -122,7 +122,7 @@ func (w *walker) bindParamFiles(sortedPaths []string, isModule map[string]bool) 
 }
 
 func (w *walker) visitModule(sc scope, mod *moduleDecl) error {
-	if !w.budget.step() {
+	if !w.budget.step() || !w.budget.chargeBytes(len(sc.prefix)+len(mod.Symbol)) {
 		return w.budget.err
 	}
 	src := source{id: sc.prefix + mod.Symbol, file: sc.env.doc.Path, line: mod.Line}

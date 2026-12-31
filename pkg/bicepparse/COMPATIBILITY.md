@@ -29,7 +29,7 @@ Pure-Go, offline, zero-external-dependency parser for Azure Bicep (`.bicep`,
 | Local modules / nested deployments | Relative `.bicep` modules | Inline `Microsoft.Resources/deployments`, inner or outer scope | Cycle & depth guarded (`MaxModuleDepth = 8`) |
 | External modules / links | `br:`, `ts:` | `templateLink` | Skipped offline with `module_skipped` / `nested_deployment_skipped` |
 | Runtime expressions | `reference()`, `listKeys()`, `environment()`, `subscription()`, `uniqueString()`, and the name or ID of `resourceGroup()` and `deployment()` | Same | Omitted from `Attributes`; listed sorted in `UnknownProperties` |
-| Secrets / large payloads | `adminPassword`, `customData`, `userData` | Same | Redacted from `Attributes` |
+| Secrets / large payloads | Names ending in `password`, `secret`, `connectionString`, `sharedKey`, or `accessKey`; `customData`, `userData`, `protectedSettings`, `appSettings`, `connectionStrings`, `sslCertificates`, `secrets` | Same | Redacted from `Attributes` |
 
 ## Warnings
 

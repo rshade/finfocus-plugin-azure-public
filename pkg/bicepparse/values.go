@@ -105,17 +105,29 @@ func normalizeJSON(v any) any {
 	}
 }
 
-func lookupKeyCaseInsensitive[V any](m map[string]V, key string) (V, bool) {
-	if v, ok := m[key]; ok {
-		return v, true
+// findKey returns the key of m that equals key, ignoring case, or key itself
+// when there is none. An exact match wins, then the first in sorted order. It
+// charges for the scan that a key without an exact match needs.
+func findKey[V any](budget *evalBudget, m map[string]V, key string) (string, bool) {
+	if _, ok := m[key]; ok {
+		return key, true
 	}
-	for _, k := range sortedMapKeys(m) {
-		if strings.EqualFold(k, key) {
-			return m[k], true
+	if !budget.chargeBytes(len(m)) {
+		return key, false
+	}
+	found, ok := key, false
+	for k := range m {
+		if strings.EqualFold(k, key) && (!ok || k < found) {
+			found, ok = k, true
 		}
 	}
-	var zero V
-	return zero, false
+	return found, ok
+}
+
+func lookupKey[V any](budget *evalBudget, m map[string]V, key string) (V, bool) {
+	found, _ := findKey(budget, m, key)
+	v, ok := m[found]
+	return v, ok
 }
 
 // compareValues reports whether two values are equal. The result is unknown
@@ -127,6 +139,10 @@ func (e *evalEnv) compareValues(lv, rv any, foldCase bool) evalResult {
 	switch l := lv.(type) {
 	case unknownValue:
 		return unknownResult()
+	case string:
+		if !e.budget.chargeBytes(len(l)) {
+			return unknownResult()
+		}
 	case []any:
 		if r, ok := rv.([]any); ok {
 			return e.compareLists(l, r, foldCase)
@@ -177,7 +193,7 @@ func (e *evalEnv) compareObjects(l, r map[string]any, foldCase bool) evalResult 
 	}
 	keys := sortedMapKeys(l)
 	return allEqual(len(keys), func(i int) evalResult {
-		rv, ok := lookupKeyCaseInsensitive(r, keys[i])
+		rv, ok := lookupKey(e.budget, r, keys[i])
 		if !ok {
 			return resolvedResult(false)
 		}

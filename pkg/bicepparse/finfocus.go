@@ -139,16 +139,26 @@ func fitAttributes(values map[string]any) (*structpb.Struct, []string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	total := proto.Size(attrs)
+	if total <= pluginsdk.MaxAttributesBytes {
+		return attrs, nil, nil
+	}
+	fields := attrs.GetFields()
+	sizes := make(map[string]int, len(fields))
+	for key, val := range fields {
+		sizes[key] = proto.Size(&structpb.Struct{Fields: map[string]*structpb.Value{key: val}})
+	}
+	largestFirst := sortedMapKeys(sizes)
+	slices.SortStableFunc(largestFirst, func(a, b string) int { return sizes[b] - sizes[a] })
+
 	var dropped []string
-	for proto.Size(attrs) > pluginsdk.MaxAttributesBytes {
-		largest := ""
-		for _, key := range sortedMapKeys(attrs.GetFields()) {
-			if largest == "" || proto.Size(attrs.GetFields()[key]) > proto.Size(attrs.GetFields()[largest]) {
-				largest = key
-			}
+	for _, key := range largestFirst {
+		if total <= pluginsdk.MaxAttributesBytes {
+			break
 		}
-		delete(attrs.GetFields(), largest)
-		dropped = append(dropped, largest)
+		delete(fields, key)
+		total -= sizes[key]
+		dropped = append(dropped, key)
 	}
 	return attrs, dropped, nil
 }

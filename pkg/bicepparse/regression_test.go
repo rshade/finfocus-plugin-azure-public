@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	finfocusv1 "github.com/rshade/finfocus-spec/sdk/go/proto/finfocus/v1"
 	"github.com/stretchr/testify/assert"
@@ -1126,4 +1127,83 @@ func TestParse_SelfReferencingLoop_StopsAtStepBudget(t *testing.T) {
 resource r 'Microsoft.Compute/disks@2024-03-02' = [for x in [r[0].name]: { name: r[0].name, location: 'eastus' }]
 `}, nil)
 	assert.Equal(t, codes.ResourceExhausted, status.Code(err))
+}
+
+func TestParse_OversizedShapes_FinishQuickly(t *testing.T) {
+	t.Parallel()
+
+	const disk = "resource d 'Microsoft.Compute/disks@2024-03-02' = {\nname: 'd'\nlocation: 'eastus'\nproperties: {\n%s}\n}\n"
+	lines := func(format string) string {
+		var sb strings.Builder
+		for i := range 45000 {
+			fmt.Fprintf(&sb, format, i)
+		}
+		return sb.String()
+	}
+	for name, tc := range map[string]struct {
+		src  string
+		want codes.Code
+	}{
+		"long symbol in a loop": {"resource " + strings.Repeat("x", 900_000) +
+			" 'Microsoft.Compute/disks@2024-03-02' = [for i in range(0, 256): { name: 'd', location: 'eastus' }]\n",
+			codes.ResourceExhausted},
+		"blank lines inside a type": {"param x string" + strings.Repeat("\n", 300_000) + "| 'b'\n", codes.OK},
+		"many small properties":     {fmt.Sprintf(disk, lines("p%d: 'abcd'\n")), codes.OK},
+		"nested ranges": {fmt.Sprintf(disk,
+			"a: [for i in range(0, 256): [for j in range(0, 256): range(0, 256)]]\n"), codes.ResourceExhausted},
+		"missing key lookups": {"var o = {\n" + lines("k%d: 1\n") + "}\n" + fmt.Sprintf(disk,
+			"a: [for i in range(0, 256): [for j in range(0, 4): o.?zz ?? 1]]\n"), codes.ResourceExhausted},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			_, err := bicepparse.Parse(ctx,
+				contentReq(bicepparse.FormatBicep, map[string]string{"main.bicep": tc.src}, mustStruct(t, nil)))
+			assert.Equal(t, tc.want, status.Code(err))
+			assert.NoError(t, ctx.Err())
+		})
+	}
+}
+
+func TestParse_LargeOrdinaryTemplate_FitsBudgets(t *testing.T) {
+	t.Parallel()
+
+	var sb strings.Builder
+	for i := range 10 {
+		fmt.Fprintf(&sb, `
+resource vm%d 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(0, 200): {
+  name: 'vm-${i}'
+  location: 'eastus'
+  tags: { env: 'prod', index: string(i) }
+  properties: {
+    hardwareProfile: { vmSize: 'Standard_D4s_v5' }
+    storageProfile: { osDisk: { diskSizeGB: 128, managedDisk: { storageAccountType: 'Premium_LRS' } } }
+  }
+}]
+`, i)
+	}
+	assert.Len(t, parseBicep(t, sb.String()).GetResources(), 2000)
+}
+
+func TestParse_CredentialFields_AreRedacted(t *testing.T) {
+	t.Parallel()
+
+	const secret = "hunter2"
+	resp := parseBicep(t, `
+resource p 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
+  name: 'p'
+  location: 'eastus'
+  properties: {
+    administratorLoginPassword: '`+secret+`'
+    servicePrincipalProfile: { clientId: 'c', secret: '`+secret+`' }
+    siteConfig: { appSettings: [{ name: 'KEY', value: '`+secret+`' }] }
+    linuxConfiguration: { disablePasswordAuthentication: true }
+  }
+}
+`)
+	assert.NotContains(t, resp.String(), secret)
+	attrs := resp.GetResources()[0].GetResource().GetAttributes().AsMap()
+	assert.Equal(t, map[string]any{"clientId": "c"}, attrs["servicePrincipalProfile"])
+	assert.Equal(t, map[string]any{"disablePasswordAuthentication": true}, attrs["linuxConfiguration"])
 }

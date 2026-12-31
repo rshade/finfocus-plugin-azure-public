@@ -105,7 +105,8 @@ type evalEnv struct {
 	paramBusy      map[string]bool
 	varBusy        map[string]bool
 	resourceSyms   map[string]*resourceDecl
-	copyIndex      map[string]int64 // Lower-case ARM copy loop name to index; "" is the resource loop.
+	resourceTypes  map[string][]*resourceDecl // Lower-case type; built by resourcesOfType.
+	copyIndex      map[string]int64           // Lower-case ARM copy loop name to index; "" is the resource loop.
 }
 
 func newEvalEnv(
@@ -138,6 +139,7 @@ func newEvalEnv(
 // bindNestedSymbols makes nested resource symbols visible, as they are inside
 // their parent's body, and returns a function that hides them again.
 func (e *evalEnv) bindNestedSymbols(children []*resourceDecl) func() {
+	e.budget.chargeBytes(len(children))
 	undo := make([]func(), 0, len(children))
 	for _, child := range children {
 		undo = append(undo, bindScoped(e.resourceSyms, child.Symbol, child))
@@ -395,6 +397,9 @@ func (e *evalEnv) evalInterp(n *interpExpr, depth int) evalResult {
 }
 
 func (e *evalEnv) evalArray(n *arrayExpr, depth int) evalResult {
+	if !e.budget.chargeBytes(len(n.Elems) * valueSlotBytes) {
+		return unknownResult()
+	}
 	out := make([]any, 0, len(n.Elems))
 	for _, elem := range n.Elems {
 		spread, isSpread := elem.(*spreadExpr)
@@ -424,6 +429,9 @@ func (e *evalEnv) evalObject(n *objectExpr, depth int) evalResult {
 // unresolved spread can also replace every entry before it, so those become
 // unresolved too.
 func (e *evalEnv) evalEntries(entries []objectEntry, depth int) (map[string]any, bool) {
+	if !e.budget.chargeBytes(len(entries) * valueSlotBytes) {
+		return nil, false
+	}
 	out := make(map[string]any, len(entries))
 	complete := true
 	for _, entry := range entries {
@@ -465,17 +473,17 @@ func (e *evalEnv) evalMember(n *memberExpr, depth int) evalResult {
 	if target.kind == evalOmitted && isSafeChain(n.Target) {
 		return omittedResult()
 	}
-	return lookupMember(target, n.Property, n.Safe)
+	return e.lookupMember(target, n.Property, n.Safe)
 }
 
 // lookupMember reads a key from an evaluated object. Safe access turns a null
 // target or a missing key into null, but never an unresolved target.
-func lookupMember(target evalResult, key string, safe bool) evalResult {
+func (e *evalEnv) lookupMember(target evalResult, key string, safe bool) evalResult {
 	if target.kind == evalUnknown {
 		return unknownResult()
 	}
 	if m, ok := target.value.(map[string]any); ok {
-		if v, exists := lookupKeyCaseInsensitive(m, key); exists {
+		if v, exists := lookupKey(e.budget, m, key); exists {
 			return resolvedResult(v)
 		}
 	}
@@ -495,7 +503,7 @@ func (e *evalEnv) evalIndex(n *indexExpr, depth int) evalResult {
 		return unknownResult()
 	}
 	if key, ok := idx.value.(string); ok {
-		return lookupMember(target, key, n.Safe)
+		return e.lookupMember(target, key, n.Safe)
 	}
 	items, _ := target.value.([]any)
 	if i, ok := toInt64(idx.value); ok && i >= 0 && i < int64(len(items)) {
@@ -670,6 +678,9 @@ func (e *evalEnv) evalForExpr(n *forExpr, depth int) evalResult {
 		e.budget.fail(err)
 		return unknownResult()
 	}
+	if !e.budget.chargeBytes(len(items) * valueSlotBytes) {
+		return unknownResult()
+	}
 	out := make([]any, 0, len(items))
 	for i, item := range items {
 		undo := e.bindLoopVars(n.Loop, resolvedResult(item), resolvedResult(int64(i)))
@@ -694,6 +705,9 @@ func (e *evalEnv) evalCopyExpr(n *copyExpr, depth int) evalResult {
 	}
 	if err := checkLoopCount(count); err != nil {
 		e.budget.fail(err)
+		return unknownResult()
+	}
+	if !e.budget.chargeBytes(int(count) * valueSlotBytes) {
 		return unknownResult()
 	}
 	out := make([]any, 0, count)

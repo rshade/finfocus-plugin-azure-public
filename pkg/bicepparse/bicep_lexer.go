@@ -84,12 +84,17 @@ func newBicepLexer(file, src string) *bicepLexer {
 	}
 }
 
+// tokenize returns the file's tokens. A run of blank lines is one newline token,
+// so looking past newlines is a constant-time step.
 func (l *bicepLexer) tokenize() ([]bicepToken, error) {
 	var tokens []bicepToken
 	for {
 		tok, err := l.nextToken()
 		if err != nil {
 			return nil, err
+		}
+		if tok.kind == tokNewline && len(tokens) > 0 && tokens[len(tokens)-1].kind == tokNewline {
+			continue
 		}
 		tokens = append(tokens, tok)
 		if tok.kind == tokEOF {
