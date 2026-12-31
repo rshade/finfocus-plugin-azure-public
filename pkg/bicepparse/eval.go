@@ -430,7 +430,7 @@ func (e *evalEnv) evalEntries(entries []objectEntry, depth int) (map[string]any,
 	if !e.budget.chargeBytes(len(entries) * valueSlotBytes) {
 		return nil, false
 	}
-	out := make(map[string]any, len(entries))
+	out := newFoldedObject(e.budget, len(entries))
 	complete := true
 	for _, entry := range entries {
 		res := e.eval(entry.Value, depth+1)
@@ -438,13 +438,15 @@ func (e *evalEnv) evalEntries(entries []objectEntry, depth int) (map[string]any,
 			merged, ok := res.value.(map[string]any)
 			if !ok {
 				complete = false
-				maskValues(out)
+				out.mask()
 				continue
 			}
 			if !e.budget.chargeBytes(len(merged) * valueSlotBytes) {
-				return out, false
+				return out.values, false
 			}
-			mergeKeys(out, merged, func(_, v any) any { return v })
+			if !out.setAll(merged) {
+				return out.values, false
+			}
 			continue
 		}
 		key := entry.Key
@@ -452,14 +454,16 @@ func (e *evalEnv) evalEntries(entries []objectEntry, depth int) (map[string]any,
 			computed, ok := e.eval(entry.KeyExpr, depth+1).value.(string)
 			if !ok {
 				complete = false
-				maskValues(out)
+				out.mask()
 				continue
 			}
 			key = computed
 		}
-		out[key] = res.embed()
+		if !out.set(key, res.embed()) {
+			return out.values, false
+		}
 	}
-	return out, complete
+	return out.values, complete
 }
 
 func (e *evalEnv) evalMember(n *memberExpr, depth int) evalResult {

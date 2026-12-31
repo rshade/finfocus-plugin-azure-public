@@ -146,6 +146,10 @@ func (e *evalEnv) compareValues(lv, rv any, foldCase bool) evalResult {
 		if !e.budget.chargeBytes(len(l)) {
 			return unknownResult()
 		}
+	case bool:
+		if isNumber(rv) {
+			return unknownResult() // Microsoft does not document this comparison.
+		}
 	case []any:
 		if r, ok := rv.([]any); ok {
 			return e.compareLists(l, r, foldCase)
@@ -159,6 +163,14 @@ func (e *evalEnv) compareValues(lv, rv any, foldCase bool) evalResult {
 		return unknownResult()
 	}
 	return resolvedResult(scalarsEqual(lv, rv, foldCase))
+}
+
+func isNumber(v any) bool {
+	switch v.(type) {
+	case int, int64, float64:
+		return true
+	}
+	return false
 }
 
 func scalarsEqual(lv, rv any, foldCase bool) bool {
@@ -232,28 +244,54 @@ func (e *evalEnv) listContains(items []any, target any) evalResult {
 	return result
 }
 
-// maskValues makes every value of m unresolved.
-func maskValues(m map[string]any) {
-	for k := range m {
-		m[k] = unknownValue{}
+// foldedObject builds an object whose keys ignore case, as Bicep and ARM keys
+// do. A later key replaces an earlier one, value and casing.
+type foldedObject struct {
+	budget   *evalBudget
+	values   map[string]any
+	casing   map[string]string // Lower-case key to the key in values.
+	unmasked []string          // Keys set since the last mask.
+}
+
+func newFoldedObject(budget *evalBudget, size int) *foldedObject {
+	return &foldedObject{
+		budget: budget,
+		values: make(map[string]any, size),
+		casing: make(map[string]string, size),
 	}
 }
 
-// mergeKeys copies src into dst. A key that dst holds in another case is
-// replaced, value and casing, because Bicep and ARM ignore the case of keys.
-// The combine function gets the old value, or nil, and the new one.
-func mergeKeys(dst, src map[string]any, combine func(old, value any) any) {
-	existing := make(map[string]string, len(dst))
-	for k := range dst {
-		existing[strings.ToLower(k)] = k
+// set stores value under key and charges for the key. It reports false once the
+// budget is spent.
+func (o *foldedObject) set(key string, value any) bool {
+	if !o.budget.chargeBytes(len(key)) {
+		return false
 	}
+	lower := strings.ToLower(key)
+	if old, ok := o.casing[lower]; ok {
+		delete(o.values, old)
+	}
+	o.casing[lower] = key
+	o.values[key] = value
+	o.unmasked = append(o.unmasked, key)
+	return true
+}
+
+func (o *foldedObject) setAll(src map[string]any) bool {
 	for _, k := range sortedMapKeys(src) {
-		var old any
-		if match, ok := existing[strings.ToLower(k)]; ok {
-			old = dst[match]
-			delete(dst, match)
+		if !o.set(k, src[k]) {
+			return false
 		}
-		existing[strings.ToLower(k)] = k
-		dst[k] = combine(old, src[k])
 	}
+	return true
+}
+
+// mask makes every value set so far unresolved.
+func (o *foldedObject) mask() {
+	for _, k := range o.unmasked {
+		if _, ok := o.values[k]; ok {
+			o.values[k] = unknownValue{}
+		}
+	}
+	o.unmasked = o.unmasked[:0]
 }

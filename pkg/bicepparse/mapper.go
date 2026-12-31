@@ -5,12 +5,18 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // isRedactedField reports properties that hold credentials or opaque payloads. No
 // price depends on them. Secure parameters are redacted by value instead.
 func isRedactedField(key string) bool {
-	name := strings.NewReplacer("-", "", "_", "", ".", "").Replace(strings.ToLower(key))
+	name := strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return unicode.ToLower(r)
+		}
+		return -1
+	}, key)
 	switch name {
 	case "disablepasswordauthentication":
 		return false

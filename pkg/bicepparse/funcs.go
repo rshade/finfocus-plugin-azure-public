@@ -1,7 +1,6 @@
 package bicepparse
 
 import (
-	"maps"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -175,7 +174,11 @@ func (e *evalEnv) fnScope() evalResult {
 	if e.scopeLocation == "" {
 		return unknownResult()
 	}
-	return resolvedResult(map[string]any{optionLocationKey: e.scopeLocation})
+	scope := map[string]any{optionLocationKey: e.scopeLocation}
+	for _, key := range []string{"id", keyName, "type", "tags", "managedBy", "properties"} {
+		scope[key] = unknownValue{}
+	}
+	return resolvedResult(scope)
 }
 
 func (e *evalEnv) fnIf(args []exprNode, depth int) evalResult {
@@ -781,7 +784,7 @@ func (e *evalEnv) combineLists(name string, left, right []any) evalResult {
 	}
 	for _, item := range candidates {
 		keep := negate(e.listContains(out, item))
-		if name == fnNameIntersection {
+		if name == fnNameIntersection && keep.kind == evalResolved && keep.value == true {
 			keep = e.listContains(right, item)
 		}
 		if keep.kind != evalResolved {
@@ -798,16 +801,22 @@ func (e *evalEnv) mergeObjects(left, right map[string]any, depth int) evalResult
 	if depth > MaxNestingDepth || !e.budget.chargeBytes((len(left)+len(right))*valueSlotBytes) {
 		return unknownResult()
 	}
-	out := maps.Clone(left)
-	mergeKeys(out, right, func(old, value any) any {
-		lm, lok := old.(map[string]any)
+	out := newFoldedObject(e.budget, len(left)+len(right))
+	if !out.setAll(left) {
+		return unknownResult()
+	}
+	for _, k := range sortedMapKeys(right) {
+		value := right[k]
 		rm, rok := value.(map[string]any)
+		lm, lok := out.values[out.casing[strings.ToLower(k)]].(map[string]any)
 		if lok && rok {
-			return e.mergeObjects(lm, rm, depth+1).embed()
+			value = e.mergeObjects(lm, rm, depth+1).embed()
 		}
-		return value
-	})
-	return resolvedResult(out)
+		if !out.set(k, value) {
+			return unknownResult()
+		}
+	}
+	return resolvedResult(out.values)
 }
 
 func (e *evalEnv) intersectObjects(left, right map[string]any) evalResult {

@@ -982,6 +982,9 @@ func TestParse_DeploymentIdentity_StaysUnknown(t *testing.T) {
 	for _, condition := range []string{
 		"resourceGroup().name == 'production'",
 		"deployment().name == 'production'",
+		"(resourceGroup().?name ?? 'dev') == 'production'",
+		"(resourceGroup().?tags ?? 'dev') == 'production'",
+		"true == 1",
 		"subscription().subscriptionId == '1'",
 		"uniqueString('seed') == 'a'",
 	} {
@@ -1153,6 +1156,9 @@ func TestParse_OversizedShapes_FinishQuickly(t *testing.T) {
 			"a: [for i in range(0, 256): [for j in range(0, 256): range(0, 256)]]\n"), codes.ResourceExhausted},
 		"missing key lookups": {"var o = {\n" + lines("k%d: 1\n") + "}\n" + fmt.Sprintf(disk,
 			"a: [for i in range(0, 256): [for j in range(0, 4): o.?zz ?? 1]]\n"), codes.ResourceExhausted},
+		"long key merges": {"var o = { a" + strings.Repeat("X", 400_000) + ": 1 }\n" + fmt.Sprintf(disk,
+			"a: [for i in range(0, 256): union(o, { ...o })]\n"), codes.ResourceExhausted},
+		"many unresolved keys": {"param k string\n" + fmt.Sprintf(disk, lines("p%d: 1\n'${k}': 2\n")), codes.OK},
 		"long key lookups": {"var o = { a" + strings.Repeat("x", 400_000) + ": 1 }\n" + fmt.Sprintf(disk,
 			"a: [for i in range(0, 256): o.?A"+strings.Repeat("x", 400_000)+"]\n"), codes.ResourceExhausted},
 	} {
@@ -1200,6 +1206,7 @@ resource p 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     administratorLoginPassword: '`+secret+`'
     servicePrincipalProfile: { clientId: 'c', secret: '`+secret+`' }
     siteConfig: { appSettings: [{ name: 'KEY', value: '`+secret+`' }] }
+    'API Key': '`+secret+`'
     linuxConfiguration: { disablePasswordAuthentication: true }
     redisConfiguration: { 'rdb-storage-connection-string': '`+secret+`', 'aof-storage-connection-string-0': '`+secret+`' }
     windowsConfiguration: { additionalUnattendContent: [{ content: '`+secret+`' }] }
@@ -1225,6 +1232,8 @@ func TestParse_BicepOperatorsAndLiterals_MatchTheLanguage(t *testing.T) {
 		"union({ name: 'P' }, { Name: 'S' }).name":                 "S",
 		"{ name: 'P', ...{ Name: 'S' } }.name":                     "S",
 		"union({ a: { b: 'P' } }, { A: { B: 'S' } }).a.b":          "S",
+		"{ ...{ name: 'P' }, Name: 'S' }.name":                     "S",
+		"length(intersection(['a', 'a'], ['a'])) == 1 ? 'S' : 'P'": "S",
 		"length(union({ name: 1 }, { NAME: 2 })) == 1 ? 'S' : 'P'": "S",
 	} {
 		resp := parseBicep(
