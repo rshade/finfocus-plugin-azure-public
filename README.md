@@ -73,7 +73,7 @@ Supported `Parse` options:
 
 ### Prerequisites
 
-- Go 1.27.1 or higher
+- Go 1.27.3 or higher
 - Internet connection (to fetch pricing data)
 
 ### Installation

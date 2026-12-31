@@ -34,10 +34,10 @@ This document defines the technical guardrails and architectural scope of the `f
     *   **Resiliency**: Robust retry logic (exponential backoff) for HTTP 429/503 responses.
 
 ## Key Technologies
-*   **Language**: Go 1.27.1
+*   **Language**: Go 1.27.3
 *   **Transport**: `github.com/hashicorp/go-retryablehttp`
 *   **Protocol**: `google.golang.org/grpc`
-*   **Spec**: `github.com/rshade/finfocus-spec` (v0.8.8)
+*   **Spec**: `github.com/rshade/finfocus-spec` (v0.8.11)
 
 ## Change Process
 *   **OpenSpec**: Behavior changes go through an OpenSpec change (propose, apply, verify, archive). `openspec/specs/` holds current behavior only, and every requirement names the tests that prove it.
