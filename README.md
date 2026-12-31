@@ -47,6 +47,28 @@ No plugin matches that provider, so core falls back to every installed
 plugin, and this plugin still accepts and prices those resources. A plan fixture with one
 resource for each priced type is in `testdata/pulumi/azure-plan.json`.
 
+### Bicep & ARM Template Parsing
+
+This plugin implements `finfocus.v1.CostParseService/Parse` for formats `bicep`
+(`.bicep`, `.bicepparam`) and `arm` (ARM deployment JSON and
+`*.parameters.json`) in both `content` and root-confined `path` modes (up to
+1 MiB cumulative input), backed by the standalone exported `pkg/bicepparse`
+package. It evaluates parameters, variables, conditions, bounded loops, local
+relative `.bicep` modules, and child resource location inheritance offline
+without requiring `az`, the `bicep` CLI, or Azure credentials. Anything it
+cannot evaluate is reported as a warning or an unknown property, never priced
+from a guessed value without one. See
+[`pkg/bicepparse/COMPATIBILITY.md`](pkg/bicepparse/COMPATIBILITY.md) for the
+supported syntax and warning codes.
+
+Supported `Parse` options:
+
+- `options.location`: supplies `resourceGroup().location` and
+  `deployment().location` (required only when emitting regional priced
+  resources without a literal `location`).
+- `options.parameters`: scalar overrides taking precedence over parameter files
+  and template defaults.
+
 ## Getting Started
 
 ### Prerequisites

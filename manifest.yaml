@@ -21,6 +21,7 @@ specification:
     - dry_run
     - resolve_resource_types
     - recommendations
+    - cost_parse
     - caching
   service_definition:
     methods:

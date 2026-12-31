@@ -1229,6 +1229,43 @@ through `withAttributeTags` without logging `attributes`):
   `SortRecommendations` (when `sort_by` is set), `PaginateRecommendations`, and
   `CalculateRecommendationSummary` for the returned page.
 
+## Bicep & ARM Template Parsing (`pkg/bicepparse`)
+
+`Calculator` implements `pluginsdk.CostParseProvider` (`internal/pricing/parse.go`)
+backed by the exported, standalone `pkg/bicepparse` package (zero `internal/*`
+imports, zero new external Go modules). It advertises
+`PLUGIN_CAPABILITY_COST_PARSE` with `parse_formats=bicep,arm`,
+`parse_input_modes=content,path`, and `parse_max_input_bytes=1048576` in
+`PluginInfo()` and `ServeConfig.PluginInfo` (inherited by `SupportPolicyPlugin`).
+
+- `bicep`: `.bicep` and `.bicepparam` files, including local relative module
+  expansion within `root_path` (with cycle and depth caps, root-entrypoint
+  deduplication, and `module_skipped` warnings for `br:`/`ts:` registry modules).
+- `arm`: ARM JSON deployment templates (array and `languageVersion: "2.0"`
+  symbolic-name forms) and `*.parameters.json` files, with JSON comment
+  stripping and `nested_deployment_skipped` warnings for `templateLink` entries.
+- Options allowlist: `options.location` (for `resourceGroup().location` and
+  `deployment().location`) and `options.parameters` (scalar overrides over
+  parameter files and defaults).
+- `ARMMappings()` exports the 32 `Microsoft.*` to `azure-native:` (and
+  conditional Function App) mappings. Attributes are never logged, and neither
+  is a parse error, whose text can quote the template.
+- `armTypes()` (`mappings.go`) is the one table of types. A new type goes there,
+  with `zeroCost` or `inlineField` when they apply, plus a resource in both
+  `testdata/bicep-arm/main.*` fixtures and an entry in
+  `TestBicepAndARMFixtures_EveryMappedType_PricedOrNamesMissingInput`.
+- An unresolved value stays unknown and is never replaced by a default, `0`, or
+  one instance without a warning. `unknownValue` marks it inside lists,
+  objects, and parameter overrides. `COMPATIBILITY.md` lists the warning codes.
+- `unknown_properties` cannot name a list element, so a list whose objects have
+  an unknown member is kept and gets `property_unresolved`. Dropping it would
+  hide priced data, such as every node of an AKS `agentPoolProfiles`.
+- The ARM resource `type` and `apiVersion` stay out of attributes. The VPN
+  gateway estimator reads `type` as the gateway type and refused every ARM
+  template gateway while it was there. Empty objects stay in, because
+  `windowsConfiguration: {}` marks a Windows guest. Cloud tags go only in
+  `attributes.tags`: descriptor tags are pricing inputs.
+
 ## AKS Support Policy Calendar
 
 When `FINFOCUS_PLUGIN_AZURE_PUBLIC_SUPPORT_POLICY` is `advisory` or `mandatory`,
