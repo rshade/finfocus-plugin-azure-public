@@ -10,6 +10,9 @@
     "before 4am on monday"
   ],
   "timezone": "UTC",
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "packageRules": [
     {
       "matchDepNames": ["go"],

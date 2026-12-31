@@ -1,0 +1,100 @@
+name: Renovate manifests
+
+# manifest.json and manifest.yaml record the finfocus-spec version. Renovate
+# updates go.mod but cannot regenerate them, so its spec updates failed CI.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - go.mod
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate-manifests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs code from the updated dependencies, so it gets no write access.
+  generate:
+    name: Regenerate manifests
+    if: >-
+      startsWith(github.head_ref, 'renovate/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v2
+        with:
+          install_args: go
+
+      - name: Regenerate manifests
+        run: go test ./internal/pricing -run TestExpectedManifest_CommittedFiles -update-manifest
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet -- manifest.json manifest.yaml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: steps.diff.outputs.changed == 'true'
+        with:
+          name: manifests
+          path: |
+            manifest.json
+            manifest.yaml
+          retention-days: 1
+
+  # Holds the token that can push, so it runs no code from the pull request.
+  push:
+    name: Push manifests
+    needs: generate
+    if: needs.generate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # A push made with GITHUB_TOKEN starts no workflows, so CI would not run
+      # on the new commit. There is no fallback to it for that reason.
+      - name: Check for the push token
+        env:
+          PUSH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -z "$PUSH_TOKEN" ]; then
+            echo "::error::RELEASE_PLEASE_TOKEN is not set, so the regenerated manifests cannot be pushed."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: manifests
+          path: ${{ runner.temp }}/manifests
+
+      # The push is not forced: it fails when the branch has moved, and the run
+      # for the newer commit takes over.
+      - name: Commit and push
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          MANIFESTS: ${{ runner.temp }}/manifests
+        run: |
+          cp "$MANIFESTS/manifest.json" manifest.json
+          cp "$MANIFESTS/manifest.yaml" manifest.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "fix(deps): regenerate manifests" -- manifest.json manifest.yaml
+          git push origin "HEAD:refs/heads/$HEAD_REF"

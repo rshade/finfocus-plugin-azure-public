@@ -1064,6 +1064,14 @@ go test ./internal/pricing -run TestExpectedManifest_CommittedFiles -update-mani
 
 Pass the flag to `./internal/pricing` only.
 
+Renovate cannot run that command, so `.github/workflows/renovate-manifests.yml`
+does it on `renovate/*` pull requests that change `go.mod` and pushes the result
+to the branch. The job that runs the updated dependencies has a read-only token;
+a second job, which runs no pull request code, commits the two files. It pushes
+with `RELEASE_PLEASE_TOKEN`, because a `GITHUB_TOKEN` push starts no CI.
+`gitIgnoredAuthors` in `renovate.json` lets Renovate keep updating a branch that
+holds that commit. The workflow does not update spec versions named in the docs.
+
 The files are the canonical form `pluginsdk.SaveManifest` writes from
 `finfocus-spec` v0.7.2 and later: snake case keys, the installation method as `binary`,
 keys sorted, and the same bytes for the same manifest. The test compares the
