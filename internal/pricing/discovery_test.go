@@ -52,6 +52,7 @@ func wantCapabilities() []finfocusv1.PluginCapability {
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_DRY_RUN,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RESOLVE_RESOURCE_TYPES,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RECOMMENDATIONS,
+		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_COST_PARSE,
 	}
 }
 
@@ -102,6 +103,15 @@ func TestGetPluginInfo_OverGRPC_SendsExplicitCapabilitiesAndType(t *testing.T) {
 			metadata["supports_recommendations"],
 			metadata,
 		)
+	}
+	for key, want := range map[string]string{
+		"parse_formats":         "bicep,arm",
+		"parse_input_modes":     "content,path",
+		"parse_max_input_bytes": "1048576",
+	} {
+		if got := metadata[key]; got != want {
+			t.Fatalf("metadata %s = %q, want %q (metadata=%v)", key, got, want, metadata)
+		}
 	}
 	for _, key := range []string{"supports_batch_cost", "max_batch_size"} {
 		if value, ok := metadata[key]; ok {

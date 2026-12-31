@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 
 	"github.com/rshade/finfocus-plugin-azure-public/internal/azureclient"
 	"github.com/rshade/finfocus-plugin-azure-public/internal/logging"
+	"github.com/rshade/finfocus-plugin-azure-public/pkg/bicepparse"
 	"github.com/rshade/finfocus-plugin-azure-public/pkg/typeregistry"
 )
 
@@ -98,6 +100,7 @@ func PluginCapabilities() []finfocusv1.PluginCapability {
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_DRY_RUN,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RESOLVE_RESOURCE_TYPES,
 		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_RECOMMENDATIONS,
+		finfocusv1.PluginCapability_PLUGIN_CAPABILITY_COST_PARSE,
 	}
 }
 
@@ -105,12 +108,14 @@ func PluginCapabilities() []finfocusv1.PluginCapability {
 // serves it, and the binary passes it as pluginsdk.ServeConfig.PluginInfo,
 // whose Capabilities feed the SDK's Supports capabilities_enum.
 func PluginInfo() *pluginsdk.PluginInfo {
+	metadata := map[string]string{pluginMetadataType: pluginTypePublicPricing}
+	maps.Copy(metadata, bicepparse.ParseMetadata())
 	return &pluginsdk.PluginInfo{
 		Name:         "azure-public",
 		Version:      pluginVersion,
 		SpecVersion:  pluginsdk.SpecVersion,
 		Providers:    []string{providerAzure},
-		Metadata:     map[string]string{pluginMetadataType: pluginTypePublicPricing},
+		Metadata:     metadata,
 		Capabilities: PluginCapabilities(),
 	}
 }

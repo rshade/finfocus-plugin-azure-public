@@ -23,7 +23,8 @@ This document defines the technical guardrails and architectural scope of the `f
 *   **Zero-cost resources**: Ten Azure resource types with no direct charge return 0 directly with no Retail Prices API request, `HIGH` confidence in `GetActualCost`, and no FOCUS record.
 
 ## Interaction Model
-*   **Protocol**: gRPC (implementing `finfocus.v1.CostSourceService`).
+*   **Protocol**: gRPC (implementing `finfocus.v1.CostSourceService` and `finfocus.v1.CostParseService`).
+*   **Template parsing**: Standalone exported `pkg/bicepparse` (zero `internal/*` imports, zero new external Go modules) parses `.bicep`/`.bicepparam` (`bicep`) and ARM JSON (`arm`) offline with no external CLI or Azure credentials.
 *   **Lifecycle**: Orchestrated as a subprocess by FinFocus Core.
 *   **Discovery**: Announces its listening port via `stdout` (format: `PORT=XXXXX`).
 *   **Telemetry**: Structured JSON logging (via `zerolog`) sent exclusively to `stderr` to avoid corrupting the port discovery channel.
