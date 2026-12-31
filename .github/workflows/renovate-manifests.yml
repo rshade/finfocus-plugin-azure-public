@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: renovate-manifests-${{ github.head_ref }}
+  group: renovate-manifests-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -57,21 +57,28 @@ jobs:
             manifest.yaml
           retention-days: 1
 
-  # Holds the write token, so it runs no code from the pull request.
+  # Holds the token that can push, so it runs no code from the pull request.
   push:
     name: Push manifests
     needs: generate
     if: needs.generate.outputs.changed == 'true'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       # A push made with GITHUB_TOKEN starts no workflows, so CI would not run
-      # on the new commit. RELEASE_PLEASE_TOKEN does start them.
+      # on the new commit. There is no fallback to it for that reason.
+      - name: Check for the push token
+        env:
+          PUSH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if [ -z "$PUSH_TOKEN" ]; then
+            echo "::error::RELEASE_PLEASE_TOKEN is not set, so the regenerated manifests cannot be pushed."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
       - uses: actions/download-artifact@v8
         with:
