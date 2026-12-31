@@ -212,7 +212,17 @@ func (w *walker) visitInstance(
 	if region == "" && !attrs.isUnresolved(optionLocationKey) {
 		region = parentLocation
 		if region == "" {
-			region = sc.env.inheritedLocation(r, rawType)
+			var assumed bool
+			region, assumed = sc.env.inheritedLocation(r, rawType)
+			if assumed {
+				w.warnf(
+					WarningLocationAssumed,
+					src,
+					"parent of %q could not be identified; location %s taken from the declared candidates",
+					src.id,
+					region,
+				)
+			}
 		}
 	}
 	w.emit(resourceMeta{
@@ -341,7 +351,12 @@ func (w *walker) visitDeployment(sc scope, r *resourceDecl, src source) error {
 // template's.
 func nestedEnv(parent *evalEnv, nested *nestedTemplate, properties exprNode) *evalEnv {
 	if strings.EqualFold(nested.Scope, "inner") || nested.Scope == "" && parent.doc.InnerScopeDefault {
-		return newEvalEnv(nested.Doc, parent.budget, parent.scopeLocation, deploymentParams(parent, properties))
+		return newEvalEnv(
+			nested.Doc,
+			parent.budget,
+			parent.scopeLocation,
+			deploymentParams(parent, nested.Doc, properties),
+		)
 	}
 	doc := *nested.Doc
 	doc.Params = parent.doc.Params
@@ -351,18 +366,25 @@ func nestedEnv(parent *evalEnv, nested *nestedTemplate, properties exprNode) *ev
 	return env
 }
 
-func deploymentParams(env *evalEnv, properties exprNode) map[string]any {
-	out := make(map[string]any)
+// deploymentParams evaluates the parameters a nested deployment passes, keyed by
+// the names target declares. ARM ignores the case of parameter names.
+func deploymentParams(env *evalEnv, target *templateDocument, properties exprNode) map[string]any {
 	node, ok := bodyProperty(properties, optionParametersKey)
 	if !ok {
-		return out
+		return nil
 	}
-	params, _ := env.eval(node, 0).value.(map[string]any)
-	for name, entry := range params {
-		out[name] = unknownValue{}
-		if m, isMap := entry.(map[string]any); isMap {
+	res := env.eval(node, 0)
+	if res.kind == evalUnknown {
+		return withUnresolvedParams(env.budget, target, nil)
+	}
+	params, _ := res.value.(map[string]any)
+	out := make(map[string]any, len(params))
+	for _, name := range sortedMapKeys(params) {
+		declared, _ := findKey(env.budget, target.Params, name)
+		out[declared] = unknownValue{}
+		if m, isMap := params[name].(map[string]any); isMap {
 			if val, exists := m["value"]; exists {
-				out[name] = val
+				out[declared] = val
 			}
 		}
 	}

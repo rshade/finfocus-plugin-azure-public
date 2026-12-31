@@ -10,14 +10,18 @@ import (
 // isRedactedField reports properties that hold credentials or opaque payloads. No
 // price depends on them. Secure parameters are redacted by value instead.
 func isRedactedField(key string) bool {
-	lower := strings.ToLower(key)
-	switch lower {
-	case "customdata", "userdata", "protectedsettings", "appsettings",
-		"connectionstrings", "sslcertificates", "secrets":
+	name := strings.NewReplacer("-", "", "_", "", ".", "").Replace(strings.ToLower(key))
+	switch name {
+	case "disablepasswordauthentication":
+		return false
+	case "customdata", "userdata", "additionalunattendcontent", "protectedsettings", "appsettings", "sslcertificates":
 		return true
 	}
-	for _, suffix := range []string{"password", "secret", "connectionstring", "sharedkey", "accesskey"} {
-		if strings.HasSuffix(lower, suffix) {
+	for _, fragment := range []string{
+		"password", "secret", "token", "credential", "connectionstring",
+		"privatekey", "apikey", "accesskey", "accountkey", "sharedkey",
+	} {
+		if strings.Contains(name, fragment) {
 			return true
 		}
 	}

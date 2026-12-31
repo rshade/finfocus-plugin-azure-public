@@ -87,17 +87,19 @@ func (e *evalEnv) declaredLocation(r *resourceDecl, hops int) string {
 // takes from its parent: the one its parent property names, or the ARM sibling
 // its "parent/child" name points to. A parent outside the template is assumed to
 // be in the scope location. Top-level types inherit nothing. A nested Bicep
-// child already had its parent's location, which was unresolved.
-func (e *evalEnv) inheritedLocation(r *resourceDecl, rawType string) string {
+// child already had its parent's location, which was unresolved. When a name is
+// unresolved, the location that every possible parent shares is used, and the
+// second result is true.
+func (e *evalEnv) inheritedLocation(r *resourceDecl, rawType string) (string, bool) {
 	if r.Enclosing != nil {
-		return ""
+		return "", false
 	}
 	if r.Parent != nil {
-		return e.referencedLocation(r.Parent, 0)
+		return e.referencedLocation(r.Parent, 0), false
 	}
 	parentType := rawType[:max(0, strings.LastIndex(rawType, "/"))]
 	if !strings.Contains(parentType, "/") {
-		return ""
+		return "", false
 	}
 
 	nameNode, _ := bodyProperty(r.Body, keyName)
@@ -109,20 +111,22 @@ func (e *evalEnv) inheritedLocation(r *resourceDecl, rawType string) string {
 		otherNameNode, _ := bodyProperty(other.Body, keyName)
 		otherName, _ := e.eval(otherNameNode, 0).value.(string)
 		if parentName != "" && strings.EqualFold(otherName, parentName) {
-			return e.declaredLocation(other, 0)
+			return e.declaredLocation(other, 0), false
 		}
 		if parentName == "" || otherName == "" {
 			candidates = append(candidates, other)
 		}
 	}
-	switch len(candidates) {
-	case 0:
-		return e.scopeLocation
-	case 1:
-		return e.declaredLocation(candidates[0], 0)
-	default:
-		return ""
+	if len(candidates) == 0 {
+		return e.scopeLocation, false
 	}
+	location := e.declaredLocation(candidates[0], 0)
+	for _, other := range candidates[1:] {
+		if e.declaredLocation(other, 0) != location {
+			return "", false
+		}
+	}
+	return location, location != ""
 }
 
 func (e *evalEnv) resourcesOfType(rawType string) []*resourceDecl {

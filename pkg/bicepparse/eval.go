@@ -2,7 +2,6 @@ package bicepparse
 
 import (
 	"context"
-	"maps"
 	"strings"
 )
 
@@ -425,9 +424,8 @@ func (e *evalEnv) evalObject(n *objectExpr, depth int) evalResult {
 }
 
 // evalEntries evaluates object entries. It reports false when a computed key or
-// a spread is unresolved, since the object may then hold other properties. An
-// unresolved spread can also replace every entry before it, so those become
-// unresolved too.
+// a spread is unresolved, since the object may then hold other properties. It
+// can also replace any entry before it, so those become unresolved too.
 func (e *evalEnv) evalEntries(entries []objectEntry, depth int) (map[string]any, bool) {
 	if !e.budget.chargeBytes(len(entries) * valueSlotBytes) {
 		return nil, false
@@ -440,15 +438,13 @@ func (e *evalEnv) evalEntries(entries []objectEntry, depth int) (map[string]any,
 			merged, ok := res.value.(map[string]any)
 			if !ok {
 				complete = false
-				for k := range out {
-					out[k] = unknownValue{}
-				}
+				maskValues(out)
 				continue
 			}
 			if !e.budget.chargeBytes(len(merged) * valueSlotBytes) {
 				return out, false
 			}
-			maps.Copy(out, merged)
+			mergeKeys(out, merged, func(_, v any) any { return v })
 			continue
 		}
 		key := entry.Key
@@ -456,6 +452,7 @@ func (e *evalEnv) evalEntries(entries []objectEntry, depth int) (map[string]any,
 			computed, ok := e.eval(entry.KeyExpr, depth+1).value.(string)
 			if !ok {
 				complete = false
+				maskValues(out)
 				continue
 			}
 			key = computed
@@ -506,7 +503,11 @@ func (e *evalEnv) evalIndex(n *indexExpr, depth int) evalResult {
 		return e.lookupMember(target, key, n.Safe)
 	}
 	items, _ := target.value.([]any)
-	if i, ok := toInt64(idx.value); ok && i >= 0 && i < int64(len(items)) {
+	i, ok := toInt64(idx.value)
+	if n.FromEnd {
+		i = int64(len(items)) - i
+	}
+	if ok && i >= 0 && i < int64(len(items)) {
 		return resolvedResult(items[i])
 	}
 	if n.Safe {

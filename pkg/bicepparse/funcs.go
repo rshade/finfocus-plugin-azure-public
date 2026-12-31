@@ -626,9 +626,10 @@ func (e *evalEnv) fnFirstLast(name string, args []exprNode, depth int) evalResul
 		if !isStr {
 			return unknownResult()
 		}
-		for _, r := range runes {
-			items = append(items, string(r))
+		if len(runes) == 0 {
+			return resolvedResult("")
 		}
+		items = []any{string(runes[0]), string(runes[len(runes)-1])}
 	}
 	if len(items) == 0 {
 		return omittedResult()
@@ -798,15 +799,14 @@ func (e *evalEnv) mergeObjects(left, right map[string]any, depth int) evalResult
 		return unknownResult()
 	}
 	out := maps.Clone(left)
-	for _, k := range sortedMapKeys(right) {
-		lm, lok := out[k].(map[string]any)
-		rm, rok := right[k].(map[string]any)
+	mergeKeys(out, right, func(old, value any) any {
+		lm, lok := old.(map[string]any)
+		rm, rok := value.(map[string]any)
 		if lok && rok {
-			out[k] = e.mergeObjects(lm, rm, depth+1).embed()
-			continue
+			return e.mergeObjects(lm, rm, depth+1).embed()
 		}
-		out[k] = right[k]
-	}
+		return value
+	})
 	return resolvedResult(out)
 }
 

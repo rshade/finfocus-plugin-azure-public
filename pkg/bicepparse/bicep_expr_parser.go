@@ -45,9 +45,10 @@ const (
 	precNullCoal = 1
 	precOr       = 2
 	precAnd      = 3
-	precCompare  = 4
-	precAddSub   = 5
-	precMulDiv   = 6
+	precEquality = 4
+	precCompare  = 5
+	precAddSub   = 6
+	precMulDiv   = 7
 )
 
 func binaryPrec(kind tokKind) int {
@@ -58,7 +59,9 @@ func binaryPrec(kind tokKind) int {
 		return precOr
 	case tokAnd:
 		return precAnd
-	case tokEq, tokNeq, tokEqCI, tokNeqCI, tokLt, tokLte, tokGt, tokGte:
+	case tokEq, tokNeq, tokEqCI, tokNeqCI:
+		return precEquality
+	case tokLt, tokLte, tokGt, tokGte:
 		return precCompare
 	case tokPlus, tokMinus:
 		return precAddSub
@@ -523,6 +526,10 @@ func (p *bicepParser) parseIndexPostfix(expr exprNode, depth int) (exprNode, err
 	if safe {
 		p.next()
 	}
+	fromEnd := p.peek().kind == tokCaret
+	if fromEnd {
+		p.next()
+	}
 	idx, err := p.parseExpr(depth + 1)
 	if err != nil {
 		return nil, err
@@ -530,5 +537,5 @@ func (p *bicepParser) parseIndexPostfix(expr exprNode, depth int) (exprNode, err
 	if _, err = p.expect(tokRBracket); err != nil {
 		return nil, err
 	}
-	return &indexExpr{Target: expr, Index: idx, Safe: safe, Line: tok.line}, nil
+	return &indexExpr{Target: expr, Index: idx, Safe: safe, FromEnd: fromEnd, Line: tok.line}, nil
 }

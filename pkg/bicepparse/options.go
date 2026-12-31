@@ -129,7 +129,11 @@ func scalarOptionValue(paramKey string, val *structpb.Value) (any, error) {
 // coerceOption converts an options.parameters scalar to the declared parameter
 // type. FinFocus core sends every command-line parameter as a string.
 func coerceOption(decl *paramDecl, val any) (any, error) {
-	text, _ := formatScalar(val)
+	text, ok := formatScalar(val)
+	if !ok {
+		return nil, errInvalid("options.%s.%s has type %T; use a string, bool, int, int64, or float64",
+			optionParametersKey, decl.Name, val)
+	}
 	typ := strings.ToLower(strings.TrimSuffix(decl.Type, "?"))
 	switch {
 	case typ == "int":

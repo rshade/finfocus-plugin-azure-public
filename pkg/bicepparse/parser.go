@@ -178,13 +178,12 @@ func (w *walker) selectARMRoots(sortedPaths []string) []rootTemplate {
 	paramFiles := make(map[string]*templateDocument)
 	for _, p := range sortedMapKeys(w.docs) {
 		if doc := w.docs[p]; doc.IsParams {
-			paramFiles[strings.TrimSuffix(strings.ToLower(p), armParamsFileSuffix)] = doc
+			paramFiles[trimSuffixFold(p, armParamsFileSuffix)] = doc
 		}
 	}
 	applied := make(map[*templateDocument]bool)
 	for i, root := range roots {
-		base := strings.TrimSuffix(strings.ToLower(root.doc.Path), extJSON)
-		if params, ok := paramFiles[base]; ok {
+		if params, ok := lookupKey(w.budget, paramFiles, trimSuffixFold(root.doc.Path, extJSON)); ok {
 			roots[i].params = params
 			applied[params] = true
 		}
@@ -207,4 +206,11 @@ func (w *walker) selectARMRoots(sortedPaths []string) []rootTemplate {
 func (w *walker) warnUnusedParams(params *templateDocument, reason string) {
 	w.warnf(WarningParametersSkipped, source{id: params.Path, file: params.Path},
 		"parameter file %s not applied: %s", params.Path, reason)
+}
+
+func trimSuffixFold(s, suffix string) string {
+	if cut := len(s) - len(suffix); cut >= 0 && strings.EqualFold(s[cut:], suffix) {
+		return s[:cut]
+	}
+	return s
 }

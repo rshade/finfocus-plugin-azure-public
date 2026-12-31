@@ -36,13 +36,44 @@ func loadARMDocument(filePath string, raw []byte) (*templateDocument, error) {
 	switch {
 	case !ok:
 		return nil, nil //nolint:nilnil // No document for an unrelated file.
-	case isARMParamsDoc(filePath, obj):
+	case isARMParamsDoc(filePath, obj) && !hasSchema(obj, armSchemaTemplateMarker):
 		return buildARMParamsDoc(filePath, obj), nil
 	case isARMTemplateDoc(obj):
-		return buildARMTemplateDoc(filePath, obj, 0)
+		doc, buildErr := buildARMTemplateDoc(filePath, obj, 0)
+		return doc, locateExprError(buildErr, filePath, raw)
 	default:
 		return nil, nil //nolint:nilnil // No document for an unrelated file.
 	}
+}
+
+func hasSchema(obj map[string]any, marker string) bool {
+	schema, _ := obj["$schema"].(string)
+	return strings.Contains(strings.ToLower(schema), marker)
+}
+
+// exprError is a syntax error in the ARM expression text. Decoded JSON has no
+// positions, so locateExprError finds the line afterward.
+type exprError struct {
+	text string
+	err  error
+}
+
+func (e *exprError) Error() string { return e.err.Error() }
+func (e *exprError) Unwrap() error { return e.err }
+
+// locateExprError adds the source line of an expression syntax error. An
+// expression whose JSON text has escapes keeps the error as it is.
+func locateExprError(err error, filePath string, raw []byte) error {
+	var syntax *exprError
+	if !errors.As(err, &syntax) {
+		return err
+	}
+	offset := bytes.Index(raw, []byte(`"`+syntax.text+`"`))
+	if offset < 0 {
+		return err
+	}
+	detail := strings.TrimPrefix(syntax.Error(), filePath+":1: ")
+	return errInvalid("%s:%d: %s", filePath, byteOffsetToLine(raw, int64(offset)), detail)
 }
 
 // mentionsARM reports whether text that failed to decode looks like a template.
@@ -173,6 +204,7 @@ func skipJSONComment(src []byte, i int, out *[]byte) (int, bool) {
 		if i+1 >= len(src) {
 			return len(src) + 1, true
 		}
+		*out = append(*out, ' ') // Keeps the tokens on each side apart.
 		return i + 1, true
 	default:
 		return i, false
@@ -180,10 +212,8 @@ func skipJSONComment(src []byte, i int, out *[]byte) (int, bool) {
 }
 
 func isARMParamsDoc(filePath string, obj map[string]any) bool {
-	if schema, ok := obj["$schema"].(string); ok {
-		if strings.Contains(strings.ToLower(schema), armSchemaParamsMarker) {
-			return true
-		}
+	if hasSchema(obj, armSchemaParamsMarker) {
+		return true
 	}
 	if !strings.HasSuffix(strings.ToLower(filePath), armParamsFileSuffix) {
 		return false
@@ -193,10 +223,8 @@ func isARMParamsDoc(filePath string, obj map[string]any) bool {
 }
 
 func isARMTemplateDoc(obj map[string]any) bool {
-	if schema, ok := obj["$schema"].(string); ok {
-		if strings.Contains(strings.ToLower(schema), armSchemaTemplateMarker) {
-			return true
-		}
+	if hasSchema(obj, armSchemaTemplateMarker) {
+		return true
 	}
 	if rawRes, ok := obj["resources"].([]any); ok {
 		return sliceHasMicrosoftResource(rawRes)
@@ -468,7 +496,11 @@ func armValueToExpr(v any, line int, filePath string, depth int) (exprNode, erro
 	case float64:
 		return &literalExpr{Val: val, Line: line}, nil
 	case string:
-		return parseARMExprString(val, line, filePath)
+		expr, err := parseARMExprString(val, line, filePath)
+		if err != nil {
+			return nil, &exprError{text: val, err: err}
+		}
+		return expr, nil
 	case []any:
 		elems := make([]exprNode, 0, len(val))
 		for _, item := range val {

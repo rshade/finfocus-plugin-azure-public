@@ -150,10 +150,11 @@ type spreadExpr struct {
 func (e *spreadExpr) exprLine() int { return e.Line }
 
 type indexExpr struct {
-	Target exprNode
-	Index  exprNode
-	Safe   bool
-	Line   int
+	Target  exprNode
+	Index   exprNode
+	Safe    bool
+	FromEnd bool // [^n] counts back from the end, starting at 1.
+	Line    int
 }
 
 func (e *indexExpr) exprLine() int { return e.Line }

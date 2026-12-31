@@ -25,6 +25,10 @@ const (
 	// UnknownProperties cannot name, such as a member of an object in a list.
 	WarningPropertyUnresolved = "property_unresolved"
 
+	// WarningLocationAssumed indicates a child whose parent could not be
+	// identified, so it took the location of the only declared candidates.
+	WarningLocationAssumed = "location_assumed"
+
 	// WarningParametersSkipped indicates a parameter file, or an
 	// options.parameters entry, that applies to no template.
 	WarningParametersSkipped = "parameters_skipped"

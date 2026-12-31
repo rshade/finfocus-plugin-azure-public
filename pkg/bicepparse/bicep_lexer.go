@@ -57,6 +57,7 @@ const (
 	tokArrow
 	tokSpread
 	tokDoubleColon
+	tokCaret
 )
 
 type bicepToken struct {
@@ -211,6 +212,11 @@ func (l *bicepLexer) scanMultilineString(line int) (bicepToken, error) {
 	var sb strings.Builder
 	for l.pos < len(l.src) {
 		if strings.HasPrefix(l.src[l.pos:], "'''") {
+			// The last three quotes of a run end the string; the rest are text.
+			for strings.HasPrefix(l.src[l.pos:], "''''") {
+				sb.WriteByte('\'')
+				l.pos++
+			}
 			l.pos += 3
 			return bicepToken{kind: tokString, text: sb.String(), line: line}, nil
 		}
@@ -352,6 +358,7 @@ func punctuation() []bicepToken {
 		{kind: tokSlash, text: "/"},
 		{kind: tokPercent, text: "%"},
 		{kind: tokPipe, text: "|"},
+		{kind: tokCaret, text: "^"},
 	}
 }
 

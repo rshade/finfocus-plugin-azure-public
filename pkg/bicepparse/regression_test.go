@@ -1153,6 +1153,8 @@ func TestParse_OversizedShapes_FinishQuickly(t *testing.T) {
 			"a: [for i in range(0, 256): [for j in range(0, 256): range(0, 256)]]\n"), codes.ResourceExhausted},
 		"missing key lookups": {"var o = {\n" + lines("k%d: 1\n") + "}\n" + fmt.Sprintf(disk,
 			"a: [for i in range(0, 256): [for j in range(0, 4): o.?zz ?? 1]]\n"), codes.ResourceExhausted},
+		"long key lookups": {"var o = { a" + strings.Repeat("x", 400_000) + ": 1 }\n" + fmt.Sprintf(disk,
+			"a: [for i in range(0, 256): o.?A"+strings.Repeat("x", 400_000)+"]\n"), codes.ResourceExhausted},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -1199,6 +1201,8 @@ resource p 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
     servicePrincipalProfile: { clientId: 'c', secret: '`+secret+`' }
     siteConfig: { appSettings: [{ name: 'KEY', value: '`+secret+`' }] }
     linuxConfiguration: { disablePasswordAuthentication: true }
+    redisConfiguration: { 'rdb-storage-connection-string': '`+secret+`', 'aof-storage-connection-string-0': '`+secret+`' }
+    windowsConfiguration: { additionalUnattendContent: [{ content: '`+secret+`' }] }
   }
 }
 `)
@@ -1206,4 +1210,120 @@ resource p 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
 	attrs := resp.GetResources()[0].GetResource().GetAttributes().AsMap()
 	assert.Equal(t, map[string]any{"clientId": "c"}, attrs["servicePrincipalProfile"])
 	assert.Equal(t, map[string]any{"disablePasswordAuthentication": true}, attrs["linuxConfiguration"])
+}
+
+func TestParse_BicepOperatorsAndLiterals_MatchTheLanguage(t *testing.T) {
+	t.Parallel()
+
+	for expr, want := range map[string]string{
+		"true == 1 < 2 ? 'S' : 'P'":                                "S",
+		"'''hello'''' == 'hello\\'' ? 'S' : 'P'":                   "S",
+		"['P', 'S'][^1]":                                           "S",
+		"['S'][?^5] ?? 'P'":                                        "P",
+		"empty(first('') ?? 'P') ? 'S' : 'P'":                      "S",
+		"empty(last('') ?? 'P') ? 'S' : 'P'":                       "S",
+		"union({ name: 'P' }, { Name: 'S' }).name":                 "S",
+		"{ name: 'P', ...{ Name: 'S' } }.name":                     "S",
+		"union({ a: { b: 'P' } }, { A: { B: 'S' } }).a.b":          "S",
+		"length(union({ name: 1 }, { NAME: 2 })) == 1 ? 'S' : 'P'": "S",
+	} {
+		resp := parseBicep(
+			t,
+			"resource d 'Microsoft.Compute/disks@2024-03-02' = {\n name: 'd'\n location: 'eastus'\n sku: { name: "+
+				expr+" }\n}\noutput last string = ['a'][^1]\n",
+		)
+		assert.Equal(t, map[string]string{"d": want}, skus(resp), expr)
+	}
+}
+
+func TestParse_UnresolvedComputedKey_HidesEarlierProperties(t *testing.T) {
+	t.Parallel()
+
+	resp := parseBicep(t, `
+param key string
+resource d 'Microsoft.Compute/disks@2024-03-02' = {
+  name: 'd'
+  location: 'eastus'
+  properties: { diskSizeGB: 128, '${key}': 256 }
+}
+`)
+	assert.Equal(t, []string{"diskSizeGB"}, resp.GetResources()[0].GetUnknownProperties())
+}
+
+func TestParse_NestedDeploymentParameters_NeverFallBackToDefaults(t *testing.T) {
+	t.Parallel()
+
+	nested := func(parameters string) string {
+		return `[{"type":"Microsoft.Resources/deployments","name":"n","properties":{
+			"expressionEvaluationOptions":{"scope":"inner"},"parameters":` + parameters + `,
+			"template":{"parameters":{"size":{"type":"string","defaultValue":"Standard_B1s"}},"resources":[
+			 {"type":"Microsoft.Compute/virtualMachines","name":"v","location":"eastus",
+			  "properties":{"hardwareProfile":{"vmSize":"[parameters('size')]"}}}]}}}]`
+	}
+	resp := parseARM(t, `"parameters":{"overrides":{"type":"object"}},`, nested(`"[parameters('overrides')]"`))
+	assert.Equal(t, map[string]string{"n/v": ""}, skus(resp))
+	resp = parseARM(t, "", nested(`{"SIZE":{"value":"Standard_D4s_v5"}}`))
+	assert.Equal(t, map[string]string{"n/v": "Standard_D4s_v5"}, skus(resp))
+}
+
+func TestParse_ARMFileHandling_FollowsContent(t *testing.T) {
+	t.Parallel()
+
+	parse := func(files map[string]string) (*finfocusv1.ParseResponse, error) {
+		return parseContent(t, bicepparse.FormatARM, files, nil)
+	}
+	const disk = `[{"type":"Microsoft.Compute/disks","name":"d","location":"eastus",%s}]`
+
+	_, err := parse(map[string]string{"main.json": armTemplate("",
+		fmt.Sprintf(disk, `"properties":{"diskSizeGB":1/*c*/2}`))})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err), "a comment must not join two numbers")
+
+	resp, err := parse(map[string]string{"main.parameters.json": armTemplate(`"parameters":{},`,
+		fmt.Sprintf(disk, `"sku":{"name":"Premium_LRS"}`))})
+	require.NoError(t, err)
+	assert.Len(t, resp.GetResources(), 1, "the schema outranks the file name")
+
+	_, err = parse(map[string]string{"main.json": armTemplate("",
+		"[\n{\"type\":\"Microsoft.Compute/disks\",\"location\":\"eastus\",\n\"name\":\"[concat('a',]\"}]")})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	require.ErrorContains(t, err, "main.json:3:")
+
+	template := armTemplate(`"parameters":{"sku":{"type":"string"}},`,
+		fmt.Sprintf(disk, `"sku":{"name":"[parameters('sku')]"}`))
+	resp, err = parse(map[string]string{
+		"A.json": template, "a.json": template,
+		"A.parameters.json": `{"parameters":{"sku":{"value":"Premium_LRS"}}}`,
+		"a.parameters.json": `{"parameters":{"sku":{"value":"Standard_LRS"}}}`,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"A.json:d": "Premium_LRS", "a.json:d": "Standard_LRS"}, skus(resp))
+}
+
+func TestParse_AssumedParentLocation_Warns(t *testing.T) {
+	t.Parallel()
+
+	const child = `{"type":"Microsoft.Sql/servers/databases","name":"[concat(parameters('s'),'/db')]"}`
+	server := func(name, location string) string {
+		return `{"type":"Microsoft.Sql/servers","name":"` + name + `","location":"` + location + `"},`
+	}
+	const params = `"parameters":{"s":{"type":"string"}},`
+	resp := parseARM(t, params, "["+server("a", "eastus")+child+"]")
+	assert.Contains(t, resp.String(), bicepparse.WarningLocationAssumed)
+	assert.Equal(t, "eastus", resp.GetResources()[0].GetResource().GetRegion())
+
+	resp = parseARM(t, params, "["+server("a", "eastus")+server("b", "eastus")+child+"]")
+	assert.Equal(t, "eastus", resp.GetResources()[0].GetResource().GetRegion())
+
+	_, err := parseContent(t, bicepparse.FormatARM, map[string]string{"main.json": armTemplate(params,
+		"["+server("a", "eastus")+server("b", "westus2")+child+"]")}, nil)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func TestParseFiles_UnsupportedOptionType_ReturnsInvalidInput(t *testing.T) {
+	t.Parallel()
+
+	_, err := bicepparse.ParseFiles(context.Background(), bicepparse.FormatBicep,
+		map[string][]byte{"main.bicep": []byte("param n string\n")},
+		bicepparse.Options{Parameters: map[string]any{"n": int32(2)}})
+	require.ErrorIs(t, err, bicepparse.ErrInvalidInput)
 }

@@ -190,27 +190,30 @@ func moduleOverrides(mod *moduleDecl, target *templateDocument, env *evalEnv) ma
 	if mod.Params == nil {
 		return nil
 	}
-	var overrides map[string]any
-	var complete bool
 	if obj, ok := mod.Params.(*objectExpr); ok {
-		overrides, complete = env.evalEntries(obj.Entries, 0)
-	} else {
-		overrides, complete = env.eval(mod.Params, 0).value.(map[string]any)
-		overrides = maps.Clone(overrides)
-	}
-	if complete {
-		return overrides
-	}
-	if overrides == nil {
-		overrides = make(map[string]any, len(target.Params))
-	}
-	if !env.budget.chargeBytes(len(target.Params) * valueSlotBytes) {
-		return overrides
-	}
-	for name := range target.Params {
-		if _, set := overrides[name]; !set {
-			overrides[name] = unknownValue{}
+		overrides, complete := env.evalEntries(obj.Entries, 0)
+		if !complete {
+			overrides = withUnresolvedParams(env.budget, target, overrides)
 		}
+		return overrides
+	}
+	overrides, ok := env.eval(mod.Params, 0).value.(map[string]any)
+	if !ok {
+		return withUnresolvedParams(env.budget, target, nil)
 	}
 	return overrides
+}
+
+// withUnresolvedParams returns overrides with every other parameter of target
+// unresolved.
+func withUnresolvedParams(budget *evalBudget, target *templateDocument, overrides map[string]any) map[string]any {
+	if !budget.chargeBytes(len(target.Params) * valueSlotBytes) {
+		return overrides
+	}
+	out := make(map[string]any, len(target.Params))
+	for name := range target.Params {
+		out[name] = unknownValue{}
+	}
+	maps.Copy(out, overrides)
+	return out
 }

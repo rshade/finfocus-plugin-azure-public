@@ -107,16 +107,19 @@ func normalizeJSON(v any) any {
 
 // findKey returns the key of m that equals key, ignoring case, or key itself
 // when there is none. An exact match wins, then the first in sorted order. It
-// charges for the scan that a key without an exact match needs.
+// charges for the bytes it compares, since a key can be as long as the input.
 func findKey[V any](budget *evalBudget, m map[string]V, key string) (string, bool) {
+	if !budget.chargeBytes(len(key)) {
+		return key, false
+	}
 	if _, ok := m[key]; ok {
 		return key, true
 	}
-	if !budget.chargeBytes(len(m)) {
-		return key, false
-	}
 	found, ok := key, false
 	for k := range m {
+		if !budget.chargeBytes(min(len(k), len(key)) + 1) {
+			return key, false
+		}
 		if strings.EqualFold(k, key) && (!ok || k < found) {
 			found, ok = k, true
 		}
@@ -227,4 +230,30 @@ func (e *evalEnv) listContains(items []any, target any) evalResult {
 		}
 	}
 	return result
+}
+
+// maskValues makes every value of m unresolved.
+func maskValues(m map[string]any) {
+	for k := range m {
+		m[k] = unknownValue{}
+	}
+}
+
+// mergeKeys copies src into dst. A key that dst holds in another case is
+// replaced, value and casing, because Bicep and ARM ignore the case of keys.
+// The combine function gets the old value, or nil, and the new one.
+func mergeKeys(dst, src map[string]any, combine func(old, value any) any) {
+	existing := make(map[string]string, len(dst))
+	for k := range dst {
+		existing[strings.ToLower(k)] = k
+	}
+	for _, k := range sortedMapKeys(src) {
+		var old any
+		if match, ok := existing[strings.ToLower(k)]; ok {
+			old = dst[match]
+			delete(dst, match)
+		}
+		existing[strings.ToLower(k)] = k
+		dst[k] = combine(old, src[k])
+	}
 }
